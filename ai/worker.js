@@ -1,14 +1,22 @@
-// BFF's AI server: a free Cloudflare Worker with Workers AI (the free plan includes 10,000 Neurons a day, roughly 300
+// BFF's AI server: a free Cloudflare Worker with Workers AI (the free plan includes 10,000 Neurons a day, a few hundred
 // Ask BFF answers; past that, Ask BFF gives its quick answers until midnight UTC). The page sends BFF's rules, the facts
-// for the question and the last few messages; this runs Qwen3 30B-A3B (Apache 2.0) on them and streams the reply back.
-// Nothing is stored. Only BFF's own pages may call it, requests and replies are capped, and one visitor can ask 20
-// questions in 10 minutes. Setup: Workers & Pages > Create > Hello World, name it bff-ai, paste this code, then
-// Settings > Bindings > Add > Workers AI with the name AI, and deploy. Put its address in accounts.json ("ai").
+// for the question and the last few messages; this runs an open model on them and streams the reply back. Nothing is
+// stored. Only BFF's own pages may call it, requests and replies are capped, and one visitor can ask 20 questions in 10
+// minutes. Setup: Workers & Pages > Create > Hello World, name it bff-ai, paste this code, then Settings > Bindings > Add >
+// Workers AI with the name AI, and deploy. Put its address in accounts.json ("ai").
+// Models, tried in order (Cloudflare retires models: Qwen3 30B, the first one, was deprecated on Nov 20, 2026). A model
+// that is retired or unknown is skipped automatically; thinking is turned off where the model allows it (faster, cheaper).
 const ORIGINS = ['https://bengasparian.github.io'];
-const MODEL = '@cf/qwen/qwen3-30b-a3b-fp8';
+const MODELS = [
+  ['@cf/zai-org/glm-4.7-flash', { chat_template_kwargs: { enable_thinking: false } }],   // GLM-4.7-Flash (MIT), 30B-A3B
+  ['@cf/google/gemma-4-26b-a4b-it', {}],                                                // Gemma 4 26B-A4B
+  ['@cf/openai/gpt-oss-20b', {}],                                                        // gpt-oss-20b (Apache 2.0)
+];
 const SEEN = new Map();
 const cors = o => ({ 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin' });
 const json = (o, s, b) => new Response(JSON.stringify(b), { status: s, headers: { ...cors(o), 'content-type': 'application/json' } });
+const gone = e => /deprecat|5028|5007|no such model|not found|unknown model|invalid model/i.test(String((e && e.message) || e));
+const badArg = e => /chat_template_kwargs|additional propert|unexpected|schema|5006/i.test(String((e && e.message) || e));
 export default {
   async fetch(req, env) {
     const o = req.headers.get('Origin') || '', ok = ORIGINS.includes(o);
@@ -22,10 +30,17 @@ export default {
     const sys = String(b.system || ''), msgs = Array.isArray(b.messages) ? b.messages.slice(-6) : [];
     const tot = sys.length + msgs.reduce((s, m) => s + String((m && m.content) || '').length, 0);
     if (!sys.startsWith('You are Ask BFF') || sys.length > 8000 || !msgs.length || tot > 40000) return json(o, 400, { error: 'bad' });
-    try {
-      const s = await env.AI.run(MODEL, { messages: [{ role: 'system', content: sys }].concat(msgs.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '') }))),
-        max_tokens: Math.min(1400, +b.max_tokens || 700), temperature: Math.min(1, Math.max(0, +b.temperature || 0.4)), stream: true });
-      return new Response(s, { headers: { ...cors(o), 'content-type': 'text/event-stream', 'cache-control': 'no-store' } });
-    } catch (e) { return json(o, 503, { error: 'ai', detail: String((e && e.message) || e).slice(0, 200) }); }
+    const input = { messages: [{ role: 'system', content: sys }].concat(msgs.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').replace(/\s*\/no_think\s*$/, '') }))),
+      max_tokens: Math.min(1400, +b.max_tokens || 700), temperature: Math.min(1, Math.max(0, +b.temperature || 0.4)), stream: true };
+    let last = null;
+    for (const [model, extra] of MODELS) {
+      for (const x of (Object.keys(extra).length ? [extra, {}] : [{}])) {
+        try {
+          const s = await env.AI.run(model, { ...input, ...x });
+          return new Response(s, { headers: { ...cors(o), 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-bff-model': model } });
+        } catch (e) { last = e; if (gone(e)) break; if (!(badArg(e) && Object.keys(x).length)) return json(o, 503, { error: 'ai', detail: String((e && e.message) || e).slice(0, 200) }); }
+      }
+    }
+    return json(o, 503, { error: 'ai', detail: String((last && last.message) || last).slice(0, 200) });
   }
 };

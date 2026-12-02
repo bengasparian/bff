@@ -33,7 +33,7 @@ something changed).
 | BFF's own models and writing | the projection model, BFF value, trade and waiver calls, prop lines, kickers and defenses, every BFF Original | |
 | Headline links (CBS Sports, Pro Football Talk, RotoBaller, PFF, Sharp Football Analysis) | the News tab | the headline and a link to the publisher's own page only; `BFF_NEWS_LINKS` turns them off |
 | [Tesseract.js](https://github.com/naptha/tesseract.js) 6.0.1 | reading league screenshots in the browser | Apache 2.0 |
-| BFF's AI: [Qwen3](https://huggingface.co/Qwen) on Cloudflare Workers AI, or [WebLLM](https://github.com/mlc-ai/web-llm) + Qwen3.5 on the visitor's device | Ask BFF | Apache 2.0 models |
+| BFF's AI: [GLM-4.7-Flash](https://huggingface.co/zai-org) (MIT) on Cloudflare Workers AI, or [WebLLM](https://github.com/mlc-ai/web-llm) + Qwen3.5 on the visitor's device | Ask BFF | Apache 2.0 models |
 | [Google Fonts](https://fonts.google.com) | the page's typefaces | open font licenses |
 | Firebase (optional) | accounts | Google's terms; your own free project |
 
@@ -131,7 +131,7 @@ counts).
   cheat sheet show each player's fantasy points for it in a badge by his name ("Final"), scored with your scoring.
 - **BFF's AI (Ask BFF):** Ask BFF talks like a person: any wording, follow-ups ("what about him next week?"),
   comparisons, "why", small talk, all from BFF's numbers. Since Nov 7, 2026 it answers through **BFF's AI server** (an
-  open model, Qwen3 30B, on a free Cloudflare Worker; see **BFF's AI** below), so it works on every phone and computer
+  open model, GLM-4.7-Flash, on a free Cloudflare Worker; see **BFF's AI** below), so it works on every phone and computer
   with nothing to download. The page hands the model the facts for the question, and **every number in a reply is
   checked against those facts** before it shows (a made-up number gets one retry, then the quick answer); on start/sit
   questions the verdict must also match BFF's call. When the day's free answers run out, when the server can't be
@@ -572,14 +572,16 @@ Gambling Helpline.
 
 ## BFF's AI (a free Cloudflare Worker, about 5 minutes)
 Ask BFF understands questions in any wording through **BFF's AI server**, `ai/worker.js`: a Cloudflare Worker that runs
-an open model, Qwen3 30B-A3B (Apache 2.0, `@cf/qwen/qwen3-30b-a3b-fp8`), on Cloudflare Workers AI. The page sends BFF's
+an open model on Cloudflare Workers AI: GLM-4.7-Flash (MIT, `@cf/zai-org/glm-4.7-flash`, thinking off), with Gemma 4
+26B-A4B and gpt-oss-20b next in line. Cloudflare retires models (Qwen3 30B, the first one, on Nov 20, 2026, which made Ask
+BFF fall back to its quick answers until the worker was updated); the worker now skips a retired model on its own. The page sends BFF's
 rules, the facts for the question (BFF's numbers, calls and news for the players, teams and games it names) and the
 last few messages; the reply streams back.
 - **Checked against BFF:** every number in a reply must be in the facts and a start/sit verdict must match BFF's call
   (one retry each, then BFF's quick answer with the reason). If it needs a player the question did not name, it asks
   for him (LOOKUP) and gets his facts.
-- **Free:** the free plan includes 10,000 Neurons a day (Cloudflare's pricing, Nov 2026: 4,625 Neurons per million
-  tokens read and 30,475 per million written for this model), roughly 300 answers a day. Past that, Workers AI refuses
+- **Free:** the free plan includes 10,000 Neurons a day (Cloudflare's pricing, Dec 2026: 5,500 Neurons per million
+  tokens read and 36,400 per million written for GLM-4.7-Flash), roughly 250-300 answers a day. Past that, Workers AI refuses
   requests until 00:00 UTC (on the free plan it never bills), and Ask BFF gives its quick answers with a note until
   then. More needs the Workers Paid plan ($0.011 per 1,000 Neurons over the allowance).
 - **Limits:** only `https://bengasparian.github.io` pages may call it (browsers enforce this; a script can fake it, and
@@ -588,7 +590,7 @@ last few messages; the reply streams back.
 - **Privacy:** the Worker stores nothing and logs no questions; Cloudflare does not train models on Workers AI content
   or keep it after answering ([Cloudflare: data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)).
   The site's privacy policy and Ask BFF's settings say what is sent. A visitor can choose **Quick answers only**.
-- **Setup** (done Nov 7, 2026; the first live test answered in 0.3 s): [dash.cloudflare.com](https://dash.cloudflare.com) > **Workers & Pages > Create >
+- **Setup** (done Nov 7, 2026; model updated Dec 2, 2026): [dash.cloudflare.com](https://dash.cloudflare.com) > **Workers & Pages > Create >
   Worker**, name it `bff-ai`, **Deploy**; **Settings > Bindings > Add > Workers AI**, name `AI`; **Edit code**: replace
   the code with `ai/worker.js`, **Deploy**. Put its address in `accounts.json` as `"ai"`. Opening the address in a browser
   shows `BFF AI: alive`.
@@ -656,7 +658,7 @@ Settings > Secrets and variables > Actions > Variables. Each takes effect on the
   real prop lines read by hand (Oct 2026) from a public props page and [scoresandodds.com](https://www.scoresandodds.com/nfl/props).
 - Kicker and D/ST scoring: the common default league settings, as [Yahoo's help page](https://help.yahoo.com/kb/SLN6489.html)
   lists them.
-- BFF's AI: Qwen3 30B-A3B on [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) (`ai/worker.js`), or
+- BFF's AI: GLM-4.7-Flash (MIT; Gemma 4 and gpt-oss-20b as fallbacks) on [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) (`ai/worker.js`), or
   [WebLLM](https://github.com/mlc-ai/web-llm) 0.2.86 running [Qwen3.5](https://huggingface.co/mlc-ai) on your device (Apache 2.0).
 - Gambling help: the National Problem Gambling Helpline, [1-800-MY-RESET](https://ncpgambling.org/help-treatment/national-helpline-1-800-522-4700/).
 - BFF is a free, non-commercial fan site, not affiliated with the NFL, its teams, or any source listed here.
