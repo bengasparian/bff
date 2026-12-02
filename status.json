@@ -1,0 +1,24 @@
+{
+ "date": "2026-11-16",
+ "failing_since": null,
+ "last_good": "2026-11-16",
+ "ok": true,
+ "season": {
+  "asof": "2026-11-16",
+  "phase": "season",
+  "schedule": true,
+  "season": 2026
+ },
+ "steps": {
+  "articles": "success",
+  "calls": "success",
+  "check": "success",
+  "fetch": "success",
+  "game": "success",
+  "kdst": "success",
+  "lines": "success",
+  "page": "success",
+  "produce": "success",
+  "save": "success"
+ }
+}
