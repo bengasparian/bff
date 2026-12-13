@@ -101,7 +101,7 @@ def team_games(sport):
     try:
         D = json.load(open(os.path.join(OUT, f"{sport}.json")))
         n = {"nba": 82, "nhl": 82, "mlb": 162}[sport]
-        return {t: {"gp": v.get("gp", 0), "left": max(n - (v.get("w", 0) + v.get("l", 0) + v.get("t", 0) + (v.get("otl") or 0)), 0), "ab": v.get("ab")} for t, v in D["teams"].items()}, D.get("state")
+        return {t: {"gp": v.get("gp", 0), "left": int(max(n - (v.get("w", 0) + v.get("l", 0) + v.get("t", 0) + (v.get("otl") or 0)), 0)), "ab": v.get("ab")} for t, v in D["teams"].items()}, D.get("state")
     except Exception:
         return {}, None
 
@@ -162,6 +162,9 @@ def build_inseason(sport, season, players, settings, tg):
     return out
 
 
+TG0 = {}     # team id -> abbreviation for the MLB rows (set in build)
+
+
 def build_mlb_pre(season, players, settings, proj_players, tg=None):
     """MLB: Marcel-style rates from the last three seasons (5/4/3), regressed toward the league average. Before the
     season: Marcel playing time, blended 50/50 with ESPN's projection if any. During the season (tg given): the current
@@ -211,7 +214,7 @@ def build_mlb_pre(season, players, settings, proj_players, tg=None):
         if ep:
             for sid in list(tot_): tot_[sid] = 0.5 * tot_[sid] + 0.5 * ep.get(sid, tot_[sid])
         if pitcher: tot_["hbb"] = tot_.get(37, 0.0) + tot_.get(39, 0.0)
-        row = {"id": str(pl["id"]), "n": pl.get("fullName"), "tid": str(pl.get("proTeamId")), "pos": pos, "grp": "pit" if pitcher else "bat",
+        row = {"id": str(pl["id"]), "n": pl.get("fullName"), "tid": str(pl.get("proTeamId")), "tm": (tg or TG0).get(str(pl.get("proTeamId")), {}).get("ab"), "pos": pos, "grp": "pit" if pitcher else "bat",
                "el": sorted({MLB_SLOT[s] for s in pl.get("eligibleSlots", []) if s in MLB_SLOT}, key=list(MLB_SLOT.values()).index),
                "inj": None if pl.get("injuryStatus") in (None, "ACTIVE", "NORMAL") else pl.get("injuryStatus"),
                "own": r2((pl.get("ownership") or {}).get("percentOwned"), 1), "adp": r2((pl.get("ownership") or {}).get("averageDraftPosition"), 1),
@@ -242,6 +245,7 @@ def build(sport):
             old = os.path.join(OUT, f"{sport}_fantasy.json")
             settings[key] = json.load(open(old))["scoring"][key] if os.path.exists(old) else {"items": []}
     players = S.fantasy_players(game, season, limit=1000 if sport == "mlb" else 800)
+    if sport == "mlb": TG0.update(tg)
     if sport == "mlb" and pre:
         nxt = []
         try: nxt = S.fantasy_players(game, season + 1, limit=600)

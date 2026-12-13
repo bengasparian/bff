@@ -346,17 +346,18 @@ def preview_story(sport, D):
     if not nx: return None
     def quality(g): return (T[g["h"]]["P"] + T[g["a"]]["P"]) - 3 * abs(g["p"] - .5) * 10
     g = max(nx, key=quality); h, a = g["h"], g["a"]; u = UNIT[sport]
-    when = day(g["t"]).strftime("%A, %B %-d, %-I:%M %p ET")
+    when = (pd.Timestamp(g["date"]).tz_convert(ET) if g.get("date") else day(g["t"]).round("min")).strftime("%A, %B %-d, %-I:%M %p ET")
+    th = the(sport)
     fav, dog = (h, a) if g["p"] >= .5 else (a, h); pf = max(g["p"], 1 - g["p"])
     rows = []
     for k, lab in (("P", "BFS Power"), ("off", "Offense"), ("def", "Defense"), ("sos", "Schedule faced")):
         if T[h].get(k) is not None and T[a].get(k) is not None: rows.append({"k": lab, "a": T[a][k], "b": T[h][k]})
     blocks = [{"p": f"**{nm(D, a, False)}** ({T[a]['rec']}, {ordinal(T[a]['rk'])} in BFS Power) {'vs' if g.get('neu') else 'at'} **{nm(D, h, False)}** "
                     f"({T[h]['rec']}, {ordinal(T[h]['rk'])}), {when}" + (f", {g['tv']}" if g.get("tv") else "") + ". "
-                    f"BFS makes the **{nm(D, fav)}** a **{pct(pf, 0)}** favorite" + (" (home edge included)" if not g.get("neu") else " (neutral site)") + "."},
+                    f"BFS makes {th}**{nm(D, fav)}** a **{pct(pf, 0)}** favorite" + (" (home edge included)" if not g.get("neu") else " (neutral site)") + "."},
               {"chart": {"type": "versus", "title": "How they compare (BFS numbers, in " + u + " vs an average team)", "rows": rows,
                          "left": nm(D, a), "right": nm(D, h), "lc": "#" + (T[a].get("c") or "888888"), "rc": "#" + (T[h].get("c") or "888888")}},
-              {"p": f"Form: the {nm(D, a)} are {T[a].get('l10', '-')} in their last ten ({T[a].get('strk', '')}), the {nm(D, h)} {T[h].get('l10', '-')} ({T[h].get('strk', '')})."
+              {"p": f"Form: {th}{nm(D, a)} {'are' if th else 'is'} {T[a].get('l10', '-')} in their last ten ({T[a].get('strk', '')}), {th}{nm(D, h)} {T[h].get('l10', '-')} ({T[h].get('strk', '')})."
                     + (f" The betting line on ESPN: {g['line']}." if g.get("line") else "")}]
     return story(f"{sport}-preview-{g['id']}", sport, "preview", f"Game to watch: {nm(D, a)} {'vs' if g.get('neu') else 'at'} {nm(D, h)}",
                  f"BFS: {nm(D, fav)} {pct(pf, 0)}. The matchup in numbers.", blocks, teams=[a, h], game=g["id"])
@@ -372,7 +373,9 @@ def poll_story(sport, D):
     over = sorted(pts, key=lambda p: p["x"] - p["y"])[:3]; under = sorted(pts, key=lambda p: p["y"] - p["x"])[:3]
     rho = float(pd.Series([p["x"] for p in pts]).corr(pd.Series([p["y"] for p in pts]), method="spearman"))
     blocks = [{"p": f"The AP poll is a vote of sportswriters; BFS Power is a formula that only looks at results and opponents. They agree more than they "
-                    f"disagree (rank correlation **{rho:.2f}**), but the gaps are where the interesting teams are."},
+                    f"disagree (rank correlation **{rho:.2f}**), but the gaps are where the interesting teams are." if rho >= .7 else
+                    f"The AP poll is a vote of sportswriters; BFS Power is a formula that only looks at results and opponents. Right now they agree only "
+                    f"partly (rank correlation **{rho:.2f}**, where 1 would be the same order), so the gaps say a lot about who is over- or underrated."},
               {"chart": {"type": "scatter", "title": "AP rank vs BFS rank", "x": "AP poll rank", "y": "BFS Power rank", "pts": pts, "diag": True, "inv": True,
                          "note": "On the diagonal: BFS and the voters agree. Far above or below it: they disagree."}},
               {"p": "Voters like them more than BFS does: " + "; ".join(f"**{nm(D, p['id'], False)}** (AP {p['x']}, BFS {p['y']}: {T[p['id']]['rec']}, schedule faced {f1(T[p['id']].get('sos'))})" for p in over) + "."},

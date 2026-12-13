@@ -205,7 +205,8 @@ def build(sport):
             else:
                 rh, ra = rest[ups.index(u)]
                 p = M.prob(P_all[h], P_all[a], hfaP, u.get("neutral", False), rh, ra)
-            row = {"id": str(u["id"]), "t": r1(u["t"], 3), "h": h, "a": a, "p": pr(p), "neu": int(bool(u.get("neutral")))}
+            row = {"id": str(u["id"]), "t": r1(u["t"], 5), "h": h, "a": a, "p": pr(p), "neu": int(bool(u.get("neutral")))}
+            if u.get("date"): row["date"] = u["date"]
             for k in ("note", "tv", "state", "detail", "week", "spread"):
                 if u.get(k): row[k] = u[k]
             if u.get("odds") and u["odds"].get("line"): row["line"] = u["odds"]["line"]

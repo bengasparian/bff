@@ -36,8 +36,8 @@ def cell_info(c):
 
 def parse(w):
     w = clean(w); out = []
-    for m in re.finditer(r"^===\s*(.+?)\s*===\s*$", w, re.M):
-        title = re.sub(r"\s*\(.*$", "", m.group(1)).replace("''", "").strip()
+    for m in re.finditer(r"^(={2,3})\s*([^=].*?)\s*\1\s*$", w, re.M):       # men's page: === Division ===; women's: == Division ==
+        title = re.sub(r"\s*\(.*$", "", m.group(2)).replace("''", "").strip()
         start = m.end(); nxt = re.search(r"^==", w[start:], re.M)
         sec = w[start: start + nxt.start()] if nxt else w[start:]
         tb = re.search(r"\{\{\s*WBCstart[^}]*\}\}([\s\S]*?)(\{\{\s*end\s*\}\}|\|\})", sec)

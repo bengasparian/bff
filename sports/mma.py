@@ -6,7 +6,7 @@ Rating: an Elo rating for every fighter, built bout by bout in date order (a fig
     R_a += K * m * (result - expected),  m = finish bonus for a KO/TKO or submission win (judges' decisions m = 1),
     K is larger for a fighter's first few UFC bouts (new fighters are less known), shrinking as they fight more.
 K, the finish bonus and the newcomer boost are chosen on 2014-2020 bouts only and scored on 2021 onward (never used
-to choose them), against two simple baselines: a coin flip and "the fighter with the better record wins".
+to choose them), against two simple baselines: a coin flip and "the fighter with the better UFC record so far wins".
 The win chance shown is P = 1 / (1 + 10^(-s * (R_a - R_b) / 400)) with s fit on the training bouts.
     python -m sports.mma
 """
@@ -131,14 +131,19 @@ def tune(bouts):
     _, K, fin, newk, s = best
     X, *_ = run_elo(done, K, fin, newk)
     p = 1 / (1 + 10 ** (-s * X / 400))
-    # baseline: better record (wins minus losses at the time ESPN lists) picked; ties -> 50%
-    rb = []
+    # baseline: the fighter with the better UFC record so far (wins minus losses in earlier UFC bouts) is picked; ties 50%.
+    # (ESPN's scoreboards list each fighter's record as it is today, even for old events, so that record would leak the
+    # future into the test; this baseline uses only bouts before each one.)
+    rec = {}; rb = []
     for b in done:
-        wa, la = wl(b["a"]["rec"]); wb, lb = wl(b["b"]["rec"])
-        if None in (wa, la, wb, lb): rb.append(.5); continue
-        da = (wa - la) - (wb - lb); rb.append(.5 + .1 * np.sign(da))
+        a_, c_ = b["a"]["id"], b["b"]["id"]
+        da = rec.get(a_, 0) - rec.get(c_, 0)
+        rb.append(.5 + .1 * np.sign(da))
+        if b["res"] in (0.0, 1.0):
+            w = a_ if b["res"] == 1.0 else c_; l = c_ if w == a_ else a_
+            rec[w] = rec.get(w, 0) + 1; rec[l] = rec.get(l, 0) - 1
     rb = np.array(rb)
-    test = {"BFS Elo": scores(p[te], y[te]), "Better record": scores(rb[te], y[te]), "Coin flip": scores(np.full(te.sum(), .5), y[te])}
+    test = {"BFS Elo": scores(p[te], y[te]), "Better UFC record so far": scores(rb[te], y[te]), "Coin flip": scores(np.full(te.sum(), .5), y[te])}
     return {"K": K, "fin": fin, "newk": newk, "s": s, "train": [2014, 2020], "test_from": 2021, "test": test}
 
 

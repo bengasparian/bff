@@ -120,7 +120,7 @@ def merge_espn(sport, g, ev):
     if sport in ("nhl", "mlb") and len(g):
         for i, h, a, t in zip(g.id, g.home, g.away, g.t):
             key.setdefault((h, a), []).append((t, i))
-    rows = []; upcoming = []
+    rows = []; upcoming = []; seen_up = set()
     for e in ev:
         h, a = e["home"]["id"], e["away"]["id"]
         t = float(tdays(pd.Series([e["date"]])).iloc[0])
@@ -135,8 +135,8 @@ def merge_espn(sport, g, ev):
             rows.append({"id": e["id"], "t": t, "season": int(e["season"] or 0), "post": e.get("stype") == 3, "home": h, "away": a,
                          "hs": hs, "as_": as_, "margin": m, "neutral": e["neutral"], "done": True, "src": "espn"})
             have_id.add(e["id"])
-        elif e["state"] in ("pre", "in") and e.get("stype") in (2, 3, None):
-            upcoming.append({**e, "t": t})
+        elif e["state"] in ("pre", "in") and e.get("stype") in (2, 3, None) and e["id"] not in seen_up:
+            seen_up.add(e["id"]); upcoming.append({**e, "t": t})    # (college football's scoreboard returns a whole week per date)
     if rows:
         g = pd.concat([g, pd.DataFrame(rows)], ignore_index=True)
     return g, upcoming
