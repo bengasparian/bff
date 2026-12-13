@@ -1,56 +1,96 @@
-# BFF · Ben's Fantasy Football: auto-updating version
+# BFS · Best Friend Sports
 
-BFF (Ben's Fantasy Football) is a **free, non-commercial fan site** at **https://bengasparian.github.io/bff/** that keeps
-itself up to date all year, with nothing to edit from one season to the next. It shows no ads, sells nothing and takes
-no tips (GitHub Pages does not host commercial sites). Two GitHub workflows do the work, no API keys needed:
+BFS is a **free, non-commercial sports site** at **https://bengasparian.github.io/bfs/** for the NFL, NBA, NHL, MLB,
+college football, men's college basketball, the UFC and boxing. It updates itself all year: nothing needs editing from
+one season to the next. No ads, nothing for sale, no tips (GitHub Pages does not host commercial sites).
 
+What it has, for every sport:
+- **Live scores** (ESPN's public scoreboard, read by each visitor's browser every 30 seconds while games are on), game
+  pages with box scores and player photos, standings, and BFS's win chance for every game.
+- **BFS Power Rankings**: an original, tested rating (below) for every team sport; UFC fighter ratings; boxing's world
+  champions and who is undisputed.
+- **Fantasy rankings** for the NBA, NHL and MLB (points and categories), next to the NFL fantasy tools BFS started with.
+- **BFS Stories**: articles written by the data job from the numbers, with their own charts: power rankings, "is this
+  streak real?" (margins, schedule, the box-score four factors in basketball, PDO in hockey), luck reports (margin vs
+  record, with the correlation), upsets, game previews, players heating up or cooling off, BFS vs the AP poll, UFC
+  previews and recaps, boxing's belt tracker. Every number in a story is computed from the data; nothing is made up.
+- **Community**, Twitter-style: a feed (everyone, or people you follow), likes, reposts and quotes, threaded replies,
+  hashtags and trending, game threads, profiles with follows, and direct messages.
+- **Ask BFS**: the site's AI, answering from BFS's own numbers for every sport.
+
+## How the sports pages stay up to date
 | Workflow | File | When | What it does |
 |---|---|---|---|
-| **Update BFF** | `update.yml` | every 6 hours (02:23, 08:23, 14:23, 20:23 UTC) and Sunday 16:41 UTC (11:41 am Eastern, for the morning's injury news) | downloads the latest NFL data and the other sites' numbers, rebuilds every projection, ranking, trend and prop line, kickers and defenses, saves and grades the weekly calls, writes and updates BFF Originals, checks the page, saves it |
-| **Scores, news and lines** | `scores.yml` | every 2 hours, and hourly on Sunday afternoons and evenings (Eastern) | official final scores, box scores and scoring plays after each game, headline links, pulls prop lines for players reported out, BFF Originals (breaking news, previews, recaps); only saves when something changed |
+| **Sports data (BFS)** | `sports.yml` | every hour (GitHub runs scheduled jobs when it has room, so some hours run late) | `python -m sports.build` (ratings, results, schedules, picks for NBA, NHL, MLB, college football and basketball, NFL), `sports.fantasy`, `sports.mma`, `sports.boxing`, `sports.stories`, then `sports.check` checks every file (a file that fails goes back to its last good version) and saves `data/` |
+| **Update BFS** | `update.yml` | every 6 hours | the NFL fantasy engine (projections, news, prop lines, the page itself) |
+| **Scores, news and lines** | `scores.yml` | every 2 hours | NFL final scores and box scores, news, lines |
 
-**Live scores during games** (score, quarter, clock, down and distance, ball position, last play and live fantasy
-points) come from ESPN's public scoreboard, read by each visitor's own browser: every 30 seconds while a game is on. No
-GitHub job runs during games. The two workflows share one queue, so they never save at the same moment, and each run
-starts from the newest saved data. Before anything is saved, `check_page.py` checks the page (data readable, enough
-players, no script errors) and the small data files; anything broken is put back to the last good version, so the
-published site never breaks.
+Sources (all free and public): ESPN's public site and fantasy APIs (scoreboards, standings, rankings, player stats and
+projections, photos, logos), the [sportsdataverse](https://github.com/sportsdataverse/sportsdataverse-data) open data
+releases (every game and box score since 2012, rebuilt daily from ESPN, the NHL and MLB), [nflverse](https://github.com/nflverse/nfldata)
+(NFL games and lines), Wikipedia's lists of current boxing champions (CC BY-SA 4.0) and ESPN's boxing headlines.
 
-**Light on GitHub (December 2026).** The old site (`bengasparian/bengasparian.github.io`) was disabled by GitHub on
-November 23, 2026, most likely because it showed ads (GitHub Pages is not for commercial sites) and ran heavy
-automation: a live-score job polling for up to six hours on game days and data jobs every 30 minutes, started every 15
-minutes by an outside timer. This version is non-commercial, has no outside timer and no long-running jobs, and saves
-far less often (about 4 data updates and up to 12 score checks a day, each a few minutes, committing only when
-something changed).
+## BFS Power: the formula and how it was tested (`sports/`, `research/`)
+1. **The BFS rating** (`sports/ratings.py`): a ridge regression of every game's margin on the two teams and a home edge,
+   with blowouts capped (cap·tanh(margin/cap)), recent games weighted more (a half-life in days) and last season carried
+   over at a fraction. **An Elo rating** (FiveThirtyEight's method: margin-of-victory multiplier, preseason reversion).
+2. A **logistic regression** (both weights kept positive) combines the two ratings with rest (back-to-backs, days off,
+   byes) into the win chance; **BFS Power** puts both ratings on one scale, in points (goals, runs) better than an
+   average team on a neutral field.
+3. Every setting was chosen on training seasons only (2013–2020; NFL 2010–2018) by `research/bt_power.py` and
+   `research/combine.py`, and scored on later seasons that were never used to fit anything, each game predicted from
+   earlier games only. The site's "How BFS Power works" box shows the test table for each sport; `sports/params.json`
+   holds the settings and the results. Pythagorean exponents (expected win % from points for and against) were fit the
+   same way (`research/pyth.py`).
+
+Fantasy projections (`sports/fantasy.py`) blend the season so far, the last 15 days and ESPN's projection with weights
+fit on past seasons (`research/fantasy_bt.py`); MLB before its season uses a Marcel-style projection. UFC ratings
+(`sports/mma.py`) are Elo ratings tuned on 2014–2020 bouts and tested on 2021 onward.
+
+## Setting up the community and the AI (one time)
+- **Community rules**: paste `firestore.rules` into Firebase console > Firestore Database > Rules and press Publish.
+  Until then the community keeps working the old way and the new buttons (likes, replies, follows, messages) stay hidden.
+- **Ask BFS's AI**: deploy `ai/worker.js` as a Cloudflare Worker with a Workers AI binding named `AI`, and put its
+  address in `accounts.json` (`"ai"`).
+
+## Checks
+Every run, `sports/check.py` checks each data file before it is saved: the ranked teams, ranks 1..n in order, BFS Power
+sorted and centred, records that add up, every win chance between 0 and 1, enough players and fighters, no missing
+numbers in stories, no NaN anywhere. A file that fails goes back to its last good version, so the site never shows a
+broken number.
+
+---
+
+# The NFL fantasy engine (from BFF, the site BFS grew out of)
 
 ## A free fan site: where everything comes from
 | What | Used for | Notes |
 |---|---|---|
 | [nflverse data](https://github.com/nflverse/nflverse-data) | play-by-play, weekly player stats, snap counts, rosters (height, weight, college, draft), depth charts, injury reports, the player table (with ESPN's player ids), and the schedule with final scores and the Vegas spread and total | [CC BY 4.0](https://github.com/nflverse/nflverse-data/blob/master/LICENSE.md), credited on the Sources page |
-| ESPN | weekly projections (one of the four in the projection blend), live scores and box scores during games, player headshots and team logos, league linking for public ESPN leagues | ESPN's public APIs and image server; headshots and logos are shown from ESPN, never copied into this repository ("Photos and logos" in the menu turns them off and shows BFF's own team badges and jerseys) |
+| ESPN | weekly projections (one of the four in the projection blend), live scores and box scores during games, player headshots and team logos, league linking for public ESPN leagues | ESPN's public APIs and image server; headshots and logos are shown from ESPN, never copied into this repository ("Photos and logos" in the menu turns them off and shows BFS's own team badges and jerseys) |
 | [Sleeper](https://sleeper.com) | weekly projections (one of the four), the most-added players in the last 24 hours, league linking by username or league ID | Sleeper's public API ([docs](https://docs.sleeper.com)) |
-| FantasyPros expert consensus, via [DynastyProcess](https://github.com/dynastyprocess/data) | this week's positional ranks (one of the four) and rest-of-season ranks (blended into BFF value) | DynastyProcess collects them and publishes them openly on GitHub |
-| BFF's own models and writing | the projection model, BFF value, trade and waiver calls, prop lines, kickers and defenses, every BFF Original | |
+| FantasyPros expert consensus, via [DynastyProcess](https://github.com/dynastyprocess/data) | this week's positional ranks (one of the four) and rest-of-season ranks (blended into BFS value) | DynastyProcess collects them and publishes them openly on GitHub |
+| BFS's own models and writing | the projection model, BFS value, trade and waiver calls, prop lines, kickers and defenses, every BFS Original | |
 | Headline links (CBS Sports, Pro Football Talk, RotoBaller, PFF, Sharp Football Analysis) | the News tab | the headline and a link to the publisher's own page only; `BFF_NEWS_LINKS` turns them off |
 | [Tesseract.js](https://github.com/naptha/tesseract.js) 6.0.1 | reading league screenshots in the browser | Apache 2.0 |
-| BFF's AI: [GLM-4.7-Flash](https://huggingface.co/zai-org) (MIT) on Cloudflare Workers AI, or [WebLLM](https://github.com/mlc-ai/web-llm) + Qwen3.5 on the visitor's device | Ask BFF | Apache 2.0 models |
+| BFS's AI: [GLM-4.7-Flash](https://huggingface.co/zai-org) (MIT) on Cloudflare Workers AI, or [WebLLM](https://github.com/mlc-ai/web-llm) + Qwen3.5 on the visitor's device | Ask BFS | Apache 2.0 models |
 | [Google Fonts](https://fonts.google.com) | the page's typefaces | open font licenses |
 | Firebase (optional) | accounts | Google's terms; your own free project |
 
-BFF is not affiliated with the NFL, ESPN, Sleeper, FantasyPros or any team; their names and logos belong to their owners.
+BFS is not affiliated with the NFL, ESPN, Sleeper, FantasyPros or any team; their names and logos belong to their owners.
 `ext_sources.py` reads ESPN, Sleeper and the FantasyPros consensus each data run and writes `ext.json`; every source is
-optional (when one cannot be read, its last good copy is kept, else BFF blends the others, and its own model always
+optional (when one cannot be read, its last good copy is kept, else BFS blends the others, and its own model always
 counts).
 
 ## What's on the site
 - **Home:** the player rankings screen with the week built in: the week header (dates, games), the week's games strip,
-  and **Quick hits** (your team or a link-your-league card, the latest BFF Originals, injury watch, buy low and sell
+  and **Quick hits** (your team or a link-your-league card, the latest BFS Originals, injury watch, buy low and sell
   high, and the week's top touchdown chances). Its sections: **This week** (rankings),
-  **Trade values** (the rest-of-season BFF value chart, tiered, for your league settings), **Start/sit** (cheat sheet)
+  **Trade values** (the rest-of-season BFS value chart, tiered, for your league settings), **Start/sit** (cheat sheet)
   and **Favorites**. Every player has a card with projections, usage, game logs, schedule, VORP, news and this week's
   prop lines.
-- **New on BFF:** on wide screens the home page's left side spotlights what the site does that others don't (Spin
-  Draft, kickers and defenses, BFF's prop lines, Ask BFF, linking any league, the graded weekly calls), one card at a
+- **New on BFS:** on wide screens the home page's left side spotlights what the site does that others don't (Spin
+  Draft, kickers and defenses, BFS's prop lines, Ask BFS, linking any league, the graded weekly calls), one card at a
   time; on narrower screens it is a strip under the top story. The numbers on the cards come from the data, so they
   stay true as things change.
 - **Kickers and team defenses (`ff_kdst.py`):** Players has **K** and **D/ST** buttons with this week's ranks, the season's
@@ -60,7 +100,7 @@ counts).
   game, points come from the official box score (`live.json`: field goals by distance, extra points, sacks, takeaways,
   touchdowns, safeties, blocked kicks and points allowed; checked on 2026 weeks 1-6: kickers 186 of 186 exact, D/ST 184
   of 186), and the official numbers from `ff_kdst.py` replace them on the next data run; until a game's stats are out,
-  lineups use the projection. They stay out of BFF's trade values, buy/sell calls, waiver targets and prop lines.
+  lineups use the projection. They stay out of BFS's trade values, buy/sell calls, waiver targets and prop lines.
   **Scoring** (the most common default league settings): field goals 0-39 yards 3, 40-49 yards 4, 50+ yards 5, extra
   points 1; D/ST sack 1, interception 2, fumble recovery 2, touchdown 6, safety 2, blocked kick 2, points allowed 0:
   10, 1-6: 7, 7-13: 4, 14-20: 1, 21-27: 0, 28-34: -1, 35+: -4, where points allowed leave out touchdowns the other
@@ -98,7 +138,7 @@ counts).
   quarterbacks, top performers, box score). Past and future weeks too.
 - **News:** a sports-site layout with a top story, lead stories and rails. Outside stories are **headline links only**
   (CBS Sports, Pro Football Talk, RotoBaller, PFF, Sharp Football Analysis): the publisher's headline, linked to its own
-  page; the labels (Breaking, Injury alert, Waiver wire...) and "fantasy impact" notes are BFF's. **BFF Originals**
+  page; the labels (Breaking, Injury alert, Waiver wire...) and "fantasy impact" notes are BFS's. **BFS Originals**
   (below) lead the feed while fresh, with their own panel, and the official injury report and roster moves (nflverse)
   are in the feed too. A headline's status is tied to the player it names: "Saquon Barkley set to play, DeVonta Smith
   ruled out" marks only Smith as out.
@@ -111,10 +151,10 @@ counts).
   (loaded from jsDelivr only when used, about 6 MB the first time). The typed format still works: one line per team,
   "Team name: Player, Player, ..."
 - **Draft:** **Mock draft** against AI teams with different strategies (graded at the end), the pick-by-pick **Draft
-  guide** for your league settings, and draft tips. BFF uses no outside draft-position data: the board is BFF value, and
+  guide** for your league settings, and draft tips. BFS uses no outside draft-position data: the board is BFS value, and
   the AI teams draft from it with their own needs and some randomness.
 - **Fantasy Help:** the in-season toolkit: **Weekly calls** (below), Trends (buy & sell, usage, proof), Matchups (this
-  week, defenses, schedules), waivers & trades, the trade analyzer with **Find trades**, BFF's prop lines, and tips.
+  week, defenses, schedules), waivers & trades, the trade analyzer with **Find trades**, BFS's prop lines, and tips.
 - **Weekly calls:** every week's must starts, must sits, buy lows and sell highs, saved by `calls_update.py`. Start and
   sit calls keep updating until that player's game kicks off, then lock; buy and sell calls lock at the week's first
   kickoff. After the games each call is graded with official stats: a must start hits when he finishes as a starter
@@ -125,28 +165,28 @@ counts).
 - **Favorites:** star any player to track him in Home → Favorites (this week's outlook, his points once his game is
   final, status, props, news). Saved in each visitor's own browser (and in their account, if they have one).
 - **Scoring:** PPR, half PPR, standard, or **Custom** (the Scoring menu): TE premium, 6-point passing touchdowns, points
-  per carry or first down, interception and fumble penalties, and the rest. Every projection, ranking, BFF value, trade
+  per carry or first down, interception and fumble penalties, and the rest. Every projection, ranking, BFS value, trade
   value, draft pick and waiver target re-scores for it.
 - **Points by every name:** once a game's official stats are out, the home page's This week list and the start/sit
   cheat sheet show each player's fantasy points for it in a badge by his name ("Final"), scored with your scoring.
-- **BFF's AI (Ask BFF):** Ask BFF talks like a person: any wording, follow-ups ("what about him next week?"),
-  comparisons, "why", small talk, all from BFF's numbers. Since Nov 7, 2026 it answers through **BFF's AI server** (an
-  open model, GLM-4.7-Flash, on a free Cloudflare Worker; see **BFF's AI** below), so it works on every phone and computer
+- **BFS's AI (Ask BFS):** Ask BFS talks like a person: any wording, follow-ups ("what about him next week?"),
+  comparisons, "why", small talk, all from BFS's numbers. Since Nov 7, 2026 it answers through **BFS's AI server** (an
+  open model, GLM-4.7-Flash, on a free Cloudflare Worker; see **BFS's AI** below), so it works on every phone and computer
   with nothing to download. The page hands the model the facts for the question, and **every number in a reply is
   checked against those facts** before it shows (a made-up number gets one retry, then the quick answer); on start/sit
-  questions the verdict must also match BFF's call. When the day's free answers run out, when the server can't be
-  reached, or with "Quick answers only", the classic Ask BFF answers. A visitor can instead run an AI entirely on their
+  questions the verdict must also match BFS's call. When the day's free answers run out, when the server can't be
+  reached, or with "Quick answers only", the classic Ask BFS answers. A visitor can instead run an AI entirely on their
   own device (Qwen3.5 through WebLLM, downloaded once; needs WebGPU), and then nothing typed leaves the device.
-- **Classic Ask BFF, powered by BFF Brain, in Ben's voice:** BFF's own question model, trained here and running inside
+- **Classic Ask BFS, powered by BFS Brain, in Ben's voice:** BFS's own question model, trained here and running inside
   the page (no outside AI and no key): a logistic-regression intent model over words, word pairs and letter groups (so
   typos still work), trained on about 16,200 football questions (`research/brain/`), that sorts a question into 28
   kinds. On 94 hand-written questions it never trained on it picked the right kind 96% of the time. The numbers,
-  verdicts and reasons always come from BFF's own functions; asked whether it is a person, it says plainly that it is a
+  verdicts and reasons always come from BFS's own functions; asked whether it is a person, it says plainly that it is a
   bot Ben built. A **football knowledge base** (61 topics) is searched by meaning, it **remembers the conversation**,
   and it **asks instead of guessing** ("Which Allen do you mean?").
 - **Player cards** show height, weight, birthday, college, draft slot and NFL season (nflverse) next to the number, depth
   chart role, age and bye, and the player's photo with its credit when a free one exists.
-- **Learn:** how everything works, accuracy (including how BFF compares with the big sites), and **Sources & citations**
+- **Learn:** how everything works, accuracy (including how BFS compares with the big sites), and **Sources & citations**
   for every number, story and photo.
 - **Updates bar:** on wider screens, a broadcast-style bar at the bottom cycles through updates that fit the page
   (Home: everything; Scores: results and top performers; News: news; Fantasy Help: fantasy and betting updates; My
@@ -161,7 +201,7 @@ counts).
   Checked automatically at nine screen sizes, from a 360-pixel phone to a 1920-pixel monitor.
 
 ## Projections
-- **BFF's own model (version 5, `ff_feat.py` + `ff_model.py`)**: gradient-boosted decision trees trained on every QB, RB,
+- **BFS's own model (version 5, `ff_feat.py` + `ff_model.py`)**: gradient-boosted decision trees trained on every QB, RB,
   WR and TE game of the 13 completed seasons before this one (2013-2025 in 2026: about 72,000 player-games), retrained
   every run. Two kinds of trees are averaged: one predicts total PPR points, the other predicts each scoring stat, which
   are then added up with the scoring rules. Each is averaged over 3 random seeds and stops training when a held-out
@@ -174,16 +214,16 @@ counts).
   implied team total, home, dome, rest, division game, the depth chart, his own injury report and practice
   participation, and teammates ruled out. Weeks ahead without betting lines use each team's points scored and allowed.
 - **This week's projection is a blend (back since December 2026).** `ff_produce.py` stacks four sources that
-  `ext_sources.py` brings in: BFF's model, ESPN's and Sleeper's projections and the FantasyPros experts' consensus rank.
+  `ext_sources.py` brings in: BFS's model, ESPN's and Sleeper's projections and the FantasyPros experts' consensus rank.
   Within each position and week, each source becomes a z-score (how many spreads above that group's average it puts a
-  player); a player's strength is the weighted average of the z-scores he has (BFF 0.3, Sleeper 0.3, ESPN 0.3, experts
+  player); a player's strength is the weighted average of the z-scores he has (BFS 0.3, Sleeper 0.3, ESPN 0.3, experts
   0.1, re-normalised when a source does not project him); the k-th strongest player then gets the k-th highest of the
-  players' average points across BFF, Sleeper and ESPN, so the blend keeps the sources' shared points scale. The group
+  players' average points across BFS, Sleeper and ESPN, so the blend keeps the sources' shared points scale. The group
   is the players the experts rank that week (as in the research), else those ESPN or Sleeper project; a player who is
   out, away or projected for nothing keeps 0. The weights were chosen on 2020-2022 only (`research/bt_sites.py`). Each
-  player card shows the blend's parts ("BFF's model 14.1, ESPN 15.2, Sleeper 13.8, FantasyPros experts' rank WR18").
-  Later weeks are BFF's model. With no outside source (all unreadable), the projection is BFF's model alone.
-- **How it compares (honest numbers).** Every player-game that ESPN, Sleeper, the FantasyPros experts and BFF all
+  player card shows the blend's parts ("BFS's model 14.1, ESPN 15.2, Sleeper 13.8, FantasyPros experts' rank WR18").
+  Later weeks are BFS's model. With no outside source (all unreadable), the projection is BFS's model alone.
+- **How it compares (honest numbers).** Every player-game that ESPN, Sleeper, the FantasyPros experts and BFS all
   projected, graded on the real PPR points (research; ESPN's and Sleeper's past projections read from their public APIs,
   ESPN re-scored to full PPR; every season predicted by models trained only on earlier seasons):
 
@@ -192,10 +232,10 @@ counts).
   | FantasyPros experts | 0.565 | 62.1% | (ranks only) |
   | ESPN | 0.565 | 62.3% | 4.75 |
   | Sleeper | 0.561 | 62.1% | 4.86 |
-  | BFF's model alone | 0.556 | 61.6% | 4.82 |
-  | **All four combined (BFF's projection)** | **0.577** | **62.7%** | **4.71** |
+  | BFS's model alone | 0.556 | 61.6% | 4.82 |
+  | **All four combined (BFS's projection)** | **0.577** | **62.7%** | **4.71** |
 
-  2026 weeks 1-6 (1,631): experts 0.552, ESPN 0.554 / 4.81, Sleeper 0.560 / 4.81, BFF's model 0.550 / 4.86. So BFF's
+  2026 weeks 1-6 (1,631): experts 0.552, ESPN 0.554 / 4.81, Sleeper 0.560 / 4.81, BFS's model 0.550 / 4.86. So BFS's
   own projection is within about 1-2% of the big sites, a little behind on ranking, between ESPN and Sleeper on the
   average miss. Combining all four was the only thing that beat every site, and that needs their data.
 - **Why no one can be 10% more accurate:** weekly scoring is mostly noise no forecast can see. Ranking each player by his
@@ -220,12 +260,12 @@ counts).
   leaves the news feed within a day or two; a later report that he is playing ends one. A headline that says he is
   playing is never read as an absence. A report that he has been **ruled out (or is doubtful) for his next game** counts
   before the official report has game statuses (they come on Friday for a Sunday game): Nov 4, 2026, RotoBaller had
-  "Sam Darnold Ruled Out vs. Cardinals", but BFF still projected him to start until Friday's report; now he is Out
+  "Sam Darnold Ruled Out vs. Cardinals", but BFS still projected him to start until Friday's report; now he is Out
   ("Reported ruled out for week 9") and Drew Lock is Seattle's expected starter. Only the player the status is about
   counts, never a guess, an in-game ruling ("rest of the game"), a report from during one of his games, or a report
   naming another week; it never softens a status, and an official game status wins unless the news came after the day
   before kickoff. A negated ruling ("Deshaun Watson not ruled out yet") is not a ruling, for the projections, the
-  headline tags and BFF Originals. These rulings are kept in `news_state.json` until that game (a story leaves the
+  headline tags and BFS Originals. These rulings are kept in `news_state.json` until that game (a story leaves the
   news feed within about two days). A quarterback **named the starter** for the next game in the news ("Shedeur Sanders
   gets nod over Deshaun Watson") is the expected starter for it and the depth chart's starter is projected 0 that week
   (his later weeks stay); only when the name comes right before the words ("Sanders gets nod", "Lock to start").
@@ -247,13 +287,13 @@ counts).
   is not out). When the starter missed his last game and his team has no injury report for the next one yet (Monday to
   Wednesday), he is projected for the measured chance he plays and the next quarterback for the rest, so the team's
   quarterback total stays whole; once the official report sets a status, the normal rule takes over.
-- **Recent form (quarterbacks):** for the games after the next one, a quarterback's projection is 85% BFF's model and
+- **Recent form (quarterbacks):** for the games after the next one, a quarterback's projection is 85% BFS's model and
   15% his recent form (this season's games, the latest weighted most, a blow-up game counted at most about 1.6 times his
   usual, weighted against his last two seasons). Tested on 2023-2025 rest-of-season order (`research/bt_recency.py`):
   better or equal in every season for quarterbacks (0.625 to 0.638); for running backs, receivers and tight ends the same
   formula, alone or blended, made the order less accurate, so they keep the model (the formula alone: RB 0.54 vs 0.61).
 - **Proven producers (running backs and receivers):** the trees (150+ games in each leaf) squeeze the very top toward
-  the middle, so a back or receiver projected 10+ who has outscored BFF's projection this season (4+ games) and last
+  the middle, so a back or receiver projected 10+ who has outscored BFS's projection this season (4+ games) and last
   season (4+ games) has his level raised by the smaller of the two gaps (in full once this season's gap is 5+ points a
   game and last season's 1+; nothing below 3 and 0), every game scaled alike. In Nov 2026 this raised Jaxon
   Smith-Njigba (27.5 points a game over 8 games, 21.2 last season) from 18.4 to 21.2 a game. Tested on 2023-2025
@@ -261,7 +301,7 @@ counts).
   the order of the top 24 receivers was better in every season (0.25 to 0.27, 0.40 to 0.42, 0.15 to 0.29), the full
   order and the error better in two of three (2023 about even). Not used for tight ends (worse in 2023) or
   quarterbacks (no such squeeze).
-- **Half PPR and standard:** a projection loses the catches BFF's own stat-by-stat model has in it (each game's
+- **Half PPR and standard:** a projection loses the catches BFS's own stat-by-stat model has in it (each game's
   catches as a share of its points, so the chance he plays or a fill-in role scales both). Tested on 2023-2025 games
   (`research/bt_format.py`, each season predicted by models trained only on earlier ones): lower error than the old
   estimate (his catches a game so far, scaled by how far the projection regressed his scoring) in every season, position
@@ -274,9 +314,9 @@ counts).
 
 ## Common sense: fill-ins, buy low and sell high
 Numbers alone can be silly: a backup running back who piled up usage while the starter was hurt looks like a buy low
-right when the starter comes back. BFF checks for that and a few other things, and every check was tested on 2020-25.
+right when the starter comes back. BFS checks for that and a few other things, and every check was tested on 2020-25.
 - **Fill-ins** (`ff_produce.py`, research `research/bt_fillin.py`): a back or receiver who took a starter's snaps while
-  that starter missed 1-6 games, and who ranks below him. Once the starter was back, BFF's model over-projected such
+  that starter missed 1-6 games, and who ranks below him. Once the starter was back, BFS's model over-projected such
   fill-ins 73% of the time: they scored 79% (RB), 80% (WR) and 75% (TE) of their projection. So each of a fill-in's
   weeks is scaled by that share, in proportion to the chance the starter plays that week (2023-25 check, fit on
   2020-22 only: average miss 3.82 -> 3.44 points, bias +1.37 -> +0.13).
@@ -284,10 +324,10 @@ right when the starter comes back. BFF checks for that and a few other things, a
   within two games, on two games played, on a player whose snaps are falling, or on a player whose usage is already top
   6 at his position. With the checks, buy-low calls were right 69% of the time (60% without). A fill-in still scoring 8+
   a game when his starter returns is a sell (68% of them scored less from then on). The Trends page shows who was left
-  off and why, and the player card, the dashboard, Ask BFF and the weekly calls use the same rules.
+  off and why, and the player card, the dashboard, Ask BFS and the weekly calls use the same rules.
 
-## BFF value: trade values and rankings
-- For every week from now through week 17, BFF value adds up the starting-lineup points a player should give you over
+## BFS value: trade values and rankings
+- For every week from now through week 17, BFS value adds up the starting-lineup points a player should give you over
   the best player at his position who would **not** start in your league (your lineup slots times your league size,
   with flex and superflex filled by projection). Each week counts `0.98 x 0.985^weeks-away` times the expected points
   above that level, allowing for weekly ups and downs (a bell curve with a spread of half the replacement level), and
@@ -313,26 +353,26 @@ right when the starter comes back. BFF checks for that and a few other things, a
   72.5% -> 73.3% (better in every season, and with two quarterbacks a team too), rank 0.445 -> 0.453, R² 0.263 ->
   0.274, position bias QB -16% -> -4%, RB +4% -> +1% (`research/results_qbvalue_final.json`).
 - **Blended with the FantasyPros rest-of-season consensus (back since December 2026).** The experts' positional ranks
-  (`ext_sources.py`, via DynastyProcess) are put on BFF's own value curve position by position (the expert's k-th
-  running back gets the value of BFF's k-th running back, so the position rules above still set how much each position
-  is worth), moved by half of how much the player's BFF level has changed since the consensus was taken, and blended in:
+  (`ext_sources.py`, via DynastyProcess) are put on BFS's own value curve position by position (the expert's k-th
+  running back gets the value of BFS's k-th running back, so the position rules above still set how much each position
+  is worth), moved by half of how much the player's BFS level has changed since the consensus was taken, and blended in:
   60% experts in PPR (50% half PPR, 40% standard), more for players with 2 or fewer games this season and for running
   backs. Backtest, 2023-2025 (15 checkpoints; only what was known at the time; truth = the real starting-lineup points
   each player added over the best free agent in 10 simulated 12-team leagues per checkpoint), before the position rules:
 
-  | Measure | FantasyPros experts | BFF's own value | **Blend** |
+  | Measure | FantasyPros experts | BFS's own value | **Blend** |
   | --- | --- | --- | --- |
   | Rank accuracy | 0.448 | 0.432 | **0.454** |
   | Lopsided trades called right | 73.4% | 72.0% | **73.5%** |
   | Fit (R²) | 0.257 | 0.225 | **0.259** |
 
-  Reproduce with `research/bt_value_v5.py`. Players the experts do not rank keep BFF's own value (capped just below the
-  last ranked player at their position), and with no consensus (DynastyProcess unreadable for 3 weeks) BFF value is
-  BFF's own.
+  Reproduce with `research/bt_value_v5.py`. Players the experts do not rank keep BFS's own value (capped just below the
+  last ranked player at their position), and with no consensus (DynastyProcess unreadable for 3 weeks) BFS value is
+  BFS's own.
 - **Injured reserve:** nothing before his estimated return, then (chance he plays) x (value if he plays), using what
   really happened to such players in 2023-2025.
-- Packages: the best player counts fully, then 80%, 60%, 45%. A trade is **fair** only when BFF value is within 10% (or
-  2 points) and BFF's projections within 50%; labels run Even / Slightly favors / Favors / Heavily favors.
+- Packages: the best player counts fully, then 80%, 60%, 45%. A trade is **fair** only when BFS value is within 10% (or
+  2 points) and BFS's projections within 50%; labels run Even / Slightly favors / Favors / Heavily favors.
 - **Value over replacement (VORP):** the points a player should score from now to week 17 over the best player at his
   position likely to be on waivers in your league (in a 12-team league with one QB, two RB, two WR, one TE and a flex:
   about the 20th quarterback, the 61st running back and wide receiver, and the 20th tight end). On every player card,
@@ -340,20 +380,20 @@ right when the starter comes back. BFF checks for that and a few other things, a
 - **Lineup fit:** trade suggestions count a player only if he would crack the lineup of the team that gets him (with
   your league linked, its best lineup in at least 35% of his remaining games). **Looking for: a QB** (or RB, WR, TE) in
   the trade analyzer lifts that rule for the position you need.
-- The same value drives the Trade values chart, BFF rank on player cards, Find trades, the trade analyzer, the mock
-  draft board, the draft guide, waiver targets and Ask BFF.
+- The same value drives the Trade values chart, BFS rank on player cards, Find trades, the trade analyzer, the mock
+  draft board, the draft guide, waiver targets and Ask BFS.
 
-## BFF Originals: our own articles (`articles.py`)
-Data-driven fantasy articles written by BFF's own writer (credited "BFF Data Desk"; no outside service, no key) and
-published on their own, mixed into the News tab (gold "BFF Original" label, lead story while fresh, their own panel, a
+## BFS Originals: our own articles (`articles.py`)
+Data-driven fantasy articles written by BFS's own writer (credited "BFS Data Desk"; no outside service, no key) and
+published on their own, mixed into the News tab (gold "BFS Original" label, lead story while fresh, their own panel, a
 Home card, and on each mentioned player's card). Each opens in a full-screen reader with linked players, a byline, the
-time, update notes and sources, and has its own link (`#news/a/<id>`). Every number comes from BFF's projections and
+time, update notes and sources, and has its own link (`#news/a/<id>`). Every number comes from BFS's projections and
 lines, the official injury reports and the official box scores; no other site's text or pictures are used (an outlet's
 report is linked as a source, never quoted).
 
 Written like an analyst, not a stat sheet: each player's game opens with a verdict that matches the numbers ("stole the
 show", "delivered", "cleared a low bar", "came up short", "had a modest day"), then the line in plain words ("caught all
-four of his targets for 130 yards and a touchdown"), then what it means (the points against BFF's projection, a season
+four of his targets for 130 yards and a touchdown"), then what it means (the points against BFS's projection, a season
 high, a bell-cow workload or a committee, a true number-one target share). Recaps tell the game: who struck first, the
 score that put the winner ahead for good, and a second half that broke it open ("After halftime the Commanders
 outscored the Eagles 14-0, with Rachaad White's 1-yard touchdown run"). Previews explain the Vegas line in words, and
@@ -369,9 +409,9 @@ recaps still in their window.
 | **Sunday recap** (every score, the top performances, game by game, stock, injuries to watch, early waiver look, what is still to come) | once the afternoon games are final and their box scores are out |
 | **Sunday night recap** | after the night game's box score is out |
 | **Monday outlook** and **Monday recap** | Monday 8 AM (updated until kickoff), and after the Monday game |
-| **Fantasy landscape** (MVPs, risers, fallers, injury fallout, waiver priorities, buy low / sell high, byes and best matchups ahead, BFF's calls scorecard) | Tuesday 10 AM, once the week is complete |
+| **Fantasy landscape** (MVPs, risers, fallers, injury fallout, waiver priorities, buy low / sell high, byes and best matchups ahead, BFS's calls scorecard) | Tuesday 10 AM, once the week is complete |
 | **Other game days** (Saturday games late in the season, holidays, international games) | outlook that morning, recap the next |
-| **Breaking news** (a relevant player ruled out or doubtful for his next game, out for the season, placed on or activated from injured reserve, traded or released) | on the next run after the news reaches BFF (every 2 hours for headlines, hourly on Sunday afternoons; every 6 hours for the official data) |
+| **Breaking news** (a relevant player ruled out or doubtful for his next game, out for the season, placed on or activated from injured reserve, traded or released) | on the next run after the news reaches BFS (every 2 hours for headlines, hourly on Sunday afternoons; every 6 hours for the official data) |
 
 - **Publishes itself:** both workflows run `articles.py` and save `articles.json`, so new articles appear on the live site
   within about 2 hours of their time (an hour on Sunday afternoons). If the writer ever fails, the rest of the run still saves, the data run is marked
@@ -406,42 +446,42 @@ recaps still in their window.
   during those games, and Breece Hall twice), Emeka Egbuka's "doubtful" written as "ruled out", and Lamar Jackson "done
   for the season" from a report that said the injury could end his season (he went to injured reserve, at least four
   games).
-- **Injuries are named by their source:** an official listing by its name ("questionable"); BFF's own estimate between
+- **Injuries are named by their source:** an official listing by its name ("questionable"); BFS's own estimate between
   reports by what really happened ("missed week 6, status not set yet"), so it never reads like an official listing.
 - Articles older than 21 days are cleared. A failure here never stops scores, news or the page from saving.
 
 ## Trade analyzer and waivers
-- **Trade analyzer** (Fantasy Help, and "Analyze in depth" on every offer in My League): a card for each player (BFF
+- **Trade analyzer** (Fantasy Help, and "Analyze in depth" on every offer in My League): a card for each player (BFS
   value, points a game, next 4 weeks, playoff weeks 15-17, bye, injury, usage signal, boom/bust, VORP and whether he
   would start for you), **Looking for** (lineup fit, or a QB, RB, WR or TE), the package math, the fairness checks, your
   starting lineup's change week by week, the other team's change, the roster spots each side must open or can fill,
   startable depth by position, and the single additions that would make an unfair offer fair.
 - **Trade ideas (My League > Trades):** they show up on their own when the tab opens (no button needed; they are found
-  again when a roster or your settings change). Each one is fair by BFF value and the projection check, puts every
+  again when a roster or your settings change). Each one is fair by BFS value and the projection check, puts every
   player in the lineup of the team that gets him, raises your rest-of-season lineup by more than 2 points without
   costing theirs more than 1, and comes with **Why it works**: the lineup points a week you add (at your thinnest spot,
   or how often he would start for you) and what the other team gets (lineup points, or the need it fills). Ideas that
   fill your own need or theirs rank higher, and one player you send appears in at most 3 ideas.
-- **Waivers:** every target shows its BFF value, the value of the player you would drop, and a FAAB guide based on the
+- **Waivers:** every target shows its BFS value, the value of the player you would drop, and a FAAB guide based on the
   lineup points he adds the rest of the season (30+ points: 25-40% of your budget; 15-30: 12-25%; 8-15: 5-12%;
   3-8: 1-5%; less: a minimum bid). Targets need a real role. With your league linked, "free" means not on a roster in
-  it; without one, a player outside BFF's top 20 QB, 50 RB, 60 WR or 20 TE by rest-of-season value counts as likely
-  free (BFF uses no outside roster rates).
+  it; without one, a player outside BFS's top 20 QB, 50 RB, 60 WR or 20 TE by rest-of-season value counts as likely
+  free (BFS uses no outside roster rates).
 
 ## Look and pictures
 - **Street art at night:** night mode is the default (the theme button offers day mode or your device's setting): a
-  brick wall, two club spotlights, a faded BFF tag, spray-paint underlines, neon glow and marker-style tags. All of it
+  brick wall, two club spotlights, a faded BFS tag, spray-paint underlines, neon glow and marker-style tags. All of it
   stops for anyone who asks their device for less motion, and the heavy parts stay off on phones and low-power devices.
 - **Player headshots and team logos (back since December 2026):** ESPN's, shown straight from ESPN's image server by each
   player's ESPN id (from nflverse's player table) and each team's ESPN abbreviation; nothing is copied into this
   repository. ESPN's headshots already have a clear background, so player cards show them as cut-outs in front of paint
   sprayed in the team's second color. A player without one (or when a picture does not load) gets a spray-paint stencil
-  in his team's colors with his number, and a team logo that does not load falls back to BFF's own team badge.
-  "Photos and logos" in the menu turns all of them off (BFF's badges and jerseys then). The Wikimedia Commons photo job
+  in his team's colors with his number, and a team logo that does not load falls back to BFS's own team badge.
+  "Photos and logos" in the menu turns all of them off (BFS's badges and jerseys then). The Wikimedia Commons photo job
   (`photos.py`) and its photos are retired; a copy of the site that still has `photos/credits.json` uses those first.
-- **Graffiti look (Nov 2026):** the logo is a football with "BFF" sprayed on by hand in pink (strokes, not a font, with
+- **Graffiti look (Nov 2026):** the logo is a football with "BFS" sprayed on by hand in pink (strokes, not a font, with
   overspray and drips); headings, tabs and buttons use Sedgwick Ave Display (SIL Open Font License, from Google Fonts),
-  buttons and panels are cut by hand, page titles get a sprayed underline that drips, and BFF's own faded spray art sits
+  buttons and panels are cut by hand, page titles get a sprayed underline that drips, and BFS's own faded spray art sits
   on the wall behind the page (off in the lighter mode for slow phones). Numbers, tables, articles and small labels keep
   the clean fonts.
 - **Readable text on every picture:** text on artwork sits on a dark scrim sized to the text block, so white text keeps
@@ -468,16 +508,16 @@ free Google Firebase project that you own:
 5. In GitHub: **Settings > Secrets and variables > Actions > Variables > New repository variable**, name it
    `BFF_FIREBASE` and paste the snippet. Optional variables: `BFF_TERMS_STATE` (the state whose law governs the terms;
    California if not set) and `BFF_CONTACT` (an email address or link where people can reach you about their data).
-6. Run **Update BFF** once. The account button now offers **Create account** and **Sign in**.
+6. Run **Update BFS** once. The account button now offers **Create account** and **Sign in**.
 
 **Members (Nov 2026):** an account has a **username** (3-20 letters, numbers or underscores; swearing, slurs and
-reserved names like "admin" or "BFF" are refused, and one person per name) and a **picture**: one of 16 BFF designs, or
+reserved names like "admin" or "BFS" are refused, and one person per name) and a **picture**: one of 16 BFS designs, or
 their own picture (cropped and compressed on their device, up to 60 KB, stored in their profile; it shows to others only
 after the site owner approves it, and changing it takes the approval away). Free Firestore only: no Cloud Storage, no
 server code, no card on file.
 - **Community tab:** everyone reads; a member with a username and a verified email (the site sends the link at sign-up)
-  posts takes, mock trades (attached from the Trade Analyzer, with BFF's fairness call), parlays (attached from the
-  betting slip, with BFF's chances) and lineup questions (with a screenshot). A content filter on the page, repeated in
+  posts takes, mock trades (attached from the Trade Analyzer, with BFS's fairness call), parlays (attached from the
+  betting slip, with BFS's chances) and lineup questions (with a screenshot). A content filter on the page, repeated in
   `firestore.rules` so a modified page cannot skip it, allows trash talk about teams and games ("fuck the chargers")
   but blocks slurs, sexual talk aimed at a person ("im gonna fuck you", also spelled with symbols or spaces), threats,
   explicit content, hate slogans, phone numbers, email addresses and links to unknown sites. One post every 20 seconds
@@ -486,7 +526,7 @@ server code, no card on file.
   format, in the Spin Draft and the Community tab, under their usernames. A score that could not be saved (signed out,
   offline, no username yet) waits on the device and is sent at the next sign-in; the game says when a score is saved
   or why it is waiting.
-- **Sign-up prompt:** after 5 minutes of use without an account, BFF asks the visitor to create one (or sign in); the
+- **Sign-up prompt:** after 5 minutes of use without an account, BFS asks the visitor to create one (or sign in); the
   prompt cannot be closed without an account. Search engines, ad crawlers and automated browsers never see it, so
   search listings and ads keep working.
 - Deleting an account removes its profile, username, posts and leaderboard scores too. Tested end to end against a
@@ -522,34 +562,34 @@ bff-timer > Settings > Delete); it only pointed at the disabled repository.
 - **Efficient runs:** the model's features for the 13 completed seasons are built once a season (about 6 minutes) and
   cached between runs; after that each run downloads only the last five seasons. The score job downloads the season's
   stats and play-by-play only when a finished game still lacks its box score or scoring plays.
-- **Prop lines close at kickoff:** a game's lines leave the betting page and Ask BFF the moment it kicks off.
+- **Prop lines close at kickoff:** a game's lines leave the betting page and Ask BFS the moment it kicks off.
 - **When GitHub runs the schedule late:** GitHub starts scheduled workflows on a best-effort basis and can delay or drop
   runs when it is busy. Nothing breaks (each run catches up on everything since the last), and live scores never wait on
   it (they come from ESPN in the browser). No outside timer is used (see **No outside timer**).
 
 ## Predicted prop lines (`ff_lines.py`)
-BFF predicts where books will post each line, from its own numbers only. These are predictions, not picks: BFF makes
-no picks and suggests no parlays (the build-your-own slip stays, with each leg's chance from BFF's model). For
+BFS predicts where books will post each line, from its own numbers only. These are predictions, not picks: BFS makes
+no picks and suggests no parlays (the build-your-own slip stays, with each leg's chance from BFS's model). For
 entertainment, 21+ where legal. Gambling problem? Call or text 1-800-MY-RESET (1-800-697-3738), the National Problem
 Gambling Helpline.
 - **The model line:** expected volume x efficiency x this game (opponent, Vegas implied team total), times a fixed factor,
   rounded down to .5. Two stats take one more step fit to real posted lines (`research/bt_lines_bff.py`): **passing
   yards** 0.1459 x the model line + 0.2713 x his season average + 0.4071 x the model line x (implied team total / 22 -
-  1) + 130.705, and **receiving yards** 1.1093 x the model line (books post receiving lines about 11% above BFF's model),
+  1) + 130.705, and **receiving yards** 1.1093 x the model line (books post receiving lines about 11% above BFS's model),
   each rounded down to .5. Each was adopted only because it beat the plain model line on both samples of real lines,
   scored on players it never saw; the same kind of step did not help rushing yards or receptions, so those stay the
   model line. Passing touchdowns: 0.5 below 0.70 expected, 1.5 below 2.55, else 2.5.
 - **How close (week 7 of 2026, real lines read by hand):** two samples, one book's lines read Oct 21-23 and each player's
-  lowest and highest line across books on Sunday (scoresandodds.com), against BFF's own model lines. BFF's lines sat an
+  lowest and highest line across books on Sunday (scoresandodds.com), against BFS's own model lines. BFS's lines sat an
   average of 4.96 and 5.72 receiving yards from the books' (the books themselves sat 3.21 apart), 9.06 and 8.16 rushing
   yards (books 3.58), 0.60 receptions (books 0.40) and 7.43 and 9.20 passing yards (books 6.96); passing-TD lines matched
-  21 of 25. Lines built from ESPN's and Sleeper's projections (what BFF used until November 2026) sat closer, by 1.4 to
-  4.8 yards and 0.35 receptions: that is the cost of using only BFF's own numbers. **A correction:** the first version
-  of this check (Nov 2) compared Sunday's real lines with the market lines BFF had published that day instead of BFF's
-  own, which made BFF's own lines look closer than they are (it quoted 3.23 receiving yards); the numbers above are the
-  corrected ones, and the passing-yard step was refit on BFF's own lines.
-- **More props** (`research/bt_props_bff.py`): pass attempts (0.3856 x BFF's expected attempts + 20.26), completions
-  (0.4581 x expected completions + 11.27), rush attempts and targets (BFF's expected volume, targets x 0.975), each
+  21 of 25. Lines built from ESPN's and Sleeper's projections (what BFS used until November 2026) sat closer, by 1.4 to
+  4.8 yards and 0.35 receptions: that is the cost of using only BFS's own numbers. **A correction:** the first version
+  of this check (Nov 2) compared Sunday's real lines with the market lines BFS had published that day instead of BFS's
+  own, which made BFS's own lines look closer than they are (it quoted 3.23 receiving yards); the numbers above are the
+  corrected ones, and the passing-yard step was refit on BFS's own lines.
+- **More props** (`research/bt_props_bff.py`): pass attempts (0.3856 x BFS's expected attempts + 20.26), completions
+  (0.4581 x expected completions + 11.27), rush attempts and targets (BFS's expected volume, targets x 0.975), each
   rounded down to .5. Against week 7's real lines, scored on players they never saw: pass attempts 1.48 from the books'
   (books 1.12 apart), completions 1.02 (0.54), rush attempts 1.57 (0.52). Few books post targets, so those were set so
   overs hit about as often as receptions'. Interceptions and touchdowns are chances of 1 or more with fair odds:
@@ -558,43 +598,43 @@ Gambling Helpline.
   player's own scoring history (2026: expected 22.2% to score, 22.4% did; 2025: 22.2% and 22.0%); 1st-half TD takes the
   share of touchdowns scored before halftime.
 - **Chances:** "Over chance" on each passing, rushing and receiving line comes from how real results spread around
-  projections like his (`prop_qs.json`), at BFF's expected value and BFF's line, pulled halfway toward 50% and kept within
-  38-62% (BFF's projection is not a sure thing); passing TDs use the same with a Poisson count. For pass attempts,
+  projections like his (`prop_qs.json`), at BFS's expected value and BFS's line, pulled halfway toward 50% and kept within
+  38-62% (BFS's projection is not a sure thing); passing TDs use the same with a Poisson count. For pass attempts,
   completions, rush attempts and targets it is how often overs hit at lines built this way in 2025-2026; touchdowns and
-  interceptions are Poisson chances of 1 or more. At BFF's model lines (before the passing- and receiving-yard steps),
+  interceptions are Poisson chances of 1 or more. At BFS's model lines (before the passing- and receiving-yard steps),
   2025 overs hit 46.8% for receptions, 44.4% for receiving yards, 49.1% for rushing yards, 50.0% for passing yards and
   47.2% for passing TDs. A line you type in (your book's) gets its chance by shifting ours by the usual spread of
   outcomes between the two lines.
 - **Updates:** every 6 hours with the projections; the score job pulls a player's lines when he is reported out (as
   books do), never for a ruling during his last game. Each line keeps its opening number and the reason for every move.
 - **To follow real sportsbook lines directly**, a licensed odds feed is needed (for example The Odds API, with a free
-  tier and your own key); BFF does not scrape sportsbooks.
+  tier and your own key); BFS does not scrape sportsbooks.
 
-## BFF's AI (a free Cloudflare Worker, about 5 minutes)
-Ask BFF understands questions in any wording through **BFF's AI server**, `ai/worker.js`: a Cloudflare Worker that runs
+## BFS's AI (a free Cloudflare Worker, about 5 minutes)
+Ask BFS understands questions in any wording through **BFS's AI server**, `ai/worker.js`: a Cloudflare Worker that runs
 an open model on Cloudflare Workers AI: GLM-4.7-Flash (MIT, `@cf/zai-org/glm-4.7-flash`, thinking off), with Gemma 4
 26B-A4B and gpt-oss-20b next in line. Cloudflare retires models (Qwen3 30B, the first one, on Nov 20, 2026, which made Ask
-BFF fall back to its quick answers until the worker was updated); the worker now skips a retired model on its own. The page sends BFF's
-rules, the facts for the question (BFF's numbers, calls and news for the players, teams and games it names) and the
+BFS fall back to its quick answers until the worker was updated); the worker now skips a retired model on its own. The page sends BFS's
+rules, the facts for the question (BFS's numbers, calls and news for the players, teams and games it names) and the
 last few messages; the reply streams back.
-- **Checked against BFF:** every number in a reply must be in the facts and a start/sit verdict must match BFF's call
-  (one retry each, then BFF's quick answer with the reason). If it needs a player the question did not name, it asks
+- **Checked against BFS:** every number in a reply must be in the facts and a start/sit verdict must match BFS's call
+  (one retry each, then BFS's quick answer with the reason). If it needs a player the question did not name, it asks
   for him (LOOKUP) and gets his facts.
 - **Free:** the free plan includes 10,000 Neurons a day (Cloudflare's pricing, Dec 2026: 5,500 Neurons per million
   tokens read and 36,400 per million written for GLM-4.7-Flash), roughly 250-300 answers a day. Past that, Workers AI refuses
-  requests until 00:00 UTC (on the free plan it never bills), and Ask BFF gives its quick answers with a note until
+  requests until 00:00 UTC (on the free plan it never bills), and Ask BFS gives its quick answers with a note until
   then. More needs the Workers Paid plan ($0.011 per 1,000 Neurons over the allowance).
 - **Limits:** only `https://bengasparian.github.io` pages may call it (browsers enforce this; a script can fake it, and
   the most it can do is use up the day's allowance), requests and replies are capped, and one visitor gets about 20
   questions in 10 minutes (counted on each Cloudflare server, so it is a rough cap).
 - **Privacy:** the Worker stores nothing and logs no questions; Cloudflare does not train models on Workers AI content
   or keep it after answering ([Cloudflare: data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)).
-  The site's privacy policy and Ask BFF's settings say what is sent. A visitor can choose **Quick answers only**.
+  The site's privacy policy and Ask BFS's settings say what is sent. A visitor can choose **Quick answers only**.
 - **Setup** (done Nov 7, 2026; model updated Dec 2, 2026): [dash.cloudflare.com](https://dash.cloudflare.com) > **Workers & Pages > Create >
   Worker**, name it `bff-ai`, **Deploy**; **Settings > Bindings > Add > Workers AI**, name `AI`; **Edit code**: replace
   the code with `ai/worker.js`, **Deploy**. Put its address in `accounts.json` as `"ai"`. Opening the address in a browser
-  shows `BFF AI: alive`.
-- Without an address (a copy of the site, or the claude.ai copy) Ask BFF gives quick answers, and a visitor with a
+  shows `BFS AI: alive`.
+- Without an address (a copy of the site, or the claude.ai copy) Ask BFS gives quick answers, and a visitor with a
   capable device can still download an on-device AI (WebLLM; Qwen3.5 0.8B to 9B, 0.45 to 5.1 GB once, needs WebGPU).
 - Tested: `tests/aisrvtest.py` (a stand-in for the server: what is sent, streaming, the checks, LOOKUP, follow-ups,
   out of answers, unreachable, quick answers only, copies without a server) and `tests/aitest.py` (the on-device AI).
@@ -604,7 +644,7 @@ If Claude has access to your repository it pushes updates itself. By hand: repla
 except your `*_history.json`, `lines.json`, `bet_inputs.json`, `articles.json`, `news.json`, `news_state.json`,
 `ext.json` and `live.json`, which your workflows keep up to date), delete the retired `photos/` folder, `photos.py`,
 `live_now.py`, `ads.json`, `ads.txt`, `cron/`, `bff/` and the workflows `.github/workflows/photos.yml` and `live.yml`, and
-run **Update BFF** once.
+run **Update BFS** once.
 
 ## One-time setup (about 10 minutes)
 This is how the live site was set up on December 2, 2026 (repository `bengasparian/bff`):
@@ -615,11 +655,11 @@ This is how the live site was set up on December 2, 2026 (repository `bengaspari
    file**, since the web upload skips hidden folders).
 3. **Settings > Actions > General > Workflow permissions:** **Read and write permissions**, **Save**.
 4. **Settings > Pages:** Source **Deploy from a branch**, branch `main`, folder `/ (root)`, **Save**. The site is at
-   `https://bengasparian.github.io/bff/` a minute later.
-5. **Actions** tab: if GitHub asks, **I understand my workflows, go ahead and enable them**. Then **Update BFF > Run
+   `https://bengasparian.github.io/bfs/` a minute later.
+5. **Actions** tab: if GitHub asks, **I understand my workflows, go ahead and enable them**. Then **Update BFS > Run
    workflow** (about 10 to 15 minutes the first time), and **Scores, news and lines > Run workflow** once.
 6. Accounts (optional): the Firebase project's **Authentication > Settings > Authorized domains** must list
-   `bengasparian.github.io` (it does; the old site used the same domain). Ask BFF's AI server accepts pages from
+   `bengasparian.github.io` (it does; the old site used the same domain). Ask BFS's AI server accepts pages from
    `https://bengasparian.github.io` (its `ORIGINS`), which includes `/bff/`.
 
 ## Switches (repository variables)
@@ -632,7 +672,7 @@ Settings > Secrets and variables > Actions > Variables. Each takes effect on the
 | `BFF_NEWS_LINKS` | `off` | no outside headline links (the next score run empties them) |
 
 ## Good to know
-- GitHub Pages has a soft limit of 10 site builds per hour; BFF saves at most about twice an hour (Sunday afternoons) and
+- GitHub Pages has a soft limit of 10 site builds per hour; BFS saves at most about twice an hour (Sunday afternoons) and
   usually a few times a day. GitHub can also delay scheduled runs at busy times.
 - Final scores and box scores appear when nflverse publishes them, usually a few hours after a game; play-by-play and
   player stats by the next morning. Live scores come from ESPN every 30 seconds during games; kickoff times, Vegas lines
@@ -658,7 +698,7 @@ Settings > Secrets and variables > Actions > Variables. Each takes effect on the
   real prop lines read by hand (Oct 2026) from a public props page and [scoresandodds.com](https://www.scoresandodds.com/nfl/props).
 - Kicker and D/ST scoring: the common default league settings, as [Yahoo's help page](https://help.yahoo.com/kb/SLN6489.html)
   lists them.
-- BFF's AI: GLM-4.7-Flash (MIT; Gemma 4 and gpt-oss-20b as fallbacks) on [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) (`ai/worker.js`), or
+- BFS's AI: GLM-4.7-Flash (MIT; Gemma 4 and gpt-oss-20b as fallbacks) on [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) (`ai/worker.js`), or
   [WebLLM](https://github.com/mlc-ai/web-llm) 0.2.86 running [Qwen3.5](https://huggingface.co/mlc-ai) on your device (Apache 2.0).
 - Gambling help: the National Problem Gambling Helpline, [1-800-MY-RESET](https://ncpgambling.org/help-treatment/national-helpline-1-800-522-4700/).
-- BFF is a free, non-commercial fan site, not affiliated with the NFL, its teams, or any source listed here.
+- BFS is a free, non-commercial fan site, not affiliated with the NFL, its teams, or any source listed here.

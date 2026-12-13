@@ -45,18 +45,26 @@ def check_page():
         if n < 300: raise ValueError(f'only {n} players in the data')
         for k in ('asof', 'sched', 'dvp', 'model'):
             if k not in D: raise ValueError(f'data is missing "{k}"')
-        a = h.rindex('<script>') + 8; js = h[a:h.index('</script>', a)]   # the page's own script (the Spin Draft data follows it)
+        # every script of the page: the BFS sports pages, the main script, the community (the Spin Draft data is JSON)
+        scripts = []; i = 0
+        while True:
+            a = h.find('<script>', i)
+            if a < 0: break
+            a += 8; e = h.index('</script>', a); scripts.append(h[a:e]); i = e
+        scripts = [x for x in scripts if len(x) > 2000]
+        if len(scripts) < 3: raise ValueError(f'expected the sports, main and community scripts, found {len(scripts)}')
         g0 = h.find('<script type="application/json" id="sdgame">')
         if g0 >= 0:
             G = json.loads(h[g0 + 44:h.index('</script>', g0)].replace('<\\/', '</'))
             if not G.get('t') or len(G['t']) < 20: raise ValueError('Spin Draft data looks incomplete')
         node = shutil.which('node')
         if node:
-            with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as t: t.write(js)
-            r = subprocess.run([node, '--check', t.name], capture_output=True, text=True); os.unlink(t.name)
-            if r.returncode != 0:
-                L = r.stderr.strip().splitlines(); msg = next((l for l in L if 'Error' in l), L[-1] if L else '')
-                raise ValueError('script syntax error: ' + msg[:200])
+            for k, js in enumerate(scripts):
+                with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as t: t.write(js)
+                r = subprocess.run([node, '--check', t.name], capture_output=True, text=True); os.unlink(t.name)
+                if r.returncode != 0:
+                    L = r.stderr.strip().splitlines(); msg = next((l for l in L if 'Error' in l), L[-1] if L else '')
+                    raise ValueError(f'script {k + 1} syntax error: ' + msg[:200])
         else: print('node not found; skipped the script syntax check')
     except Exception as e:
         restore(f, e); return 1

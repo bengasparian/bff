@@ -1,11 +1,19 @@
 rules_version = '2';
-// BFF's database rules (paste into Firebase console > Firestore Database > Rules, then Publish).
+// BFS's database rules (paste into Firebase console > Firestore Database > Rules, then Publish).
 // - users/{uid}: each account's own saved data (leagues, favorites, settings): only that account reads and writes it.
 // - profiles/{uid} and usernames/{name}: public username and picture. A picture shows to others only once the site
 //   owner approves it (picOk), and changing the picture takes the approval away.
 // - posts/{id}: the Community tab. Anyone reads; a signed-in member with a username and a verified email posts, at most
 //   once every 20 seconds, within the content filter below. The author or the site owner deletes; three reports hide a
 //   post on the page until the owner reviews it.
+// - posts also carry the Twitter-style parts: sport, hashtags (tags), replies (reply = the post answered, root = the
+//   thread's first post), quotes and reposts (quote = the post shared; a repost is a post of kind 'repost' with no text),
+//   game threads (game = 'nba:<ESPN id>'), and counts of likes, replies and reposts that members can only move by one,
+//   together with the write that justifies it (a like document, or a reply or repost posted in the same commit).
+// - posts/{id}/likes/{uid}: one like per member per post.
+// - follows/{uid_target}: who follows whom (public, like on most social sites).
+// - dms/{a_b} and dms/{a_b}/msgs/{id}: direct messages, readable only by the two people in them. A conversation can be
+//   started only with someone who follows you (no spam from strangers); after that both can write. Same content filter.
 // - reports/{post_uid}: one report per member per post; only the site owner reads them.
 // - scores/{uid} and daily/{day_format}/scores/{uid}: the Spin Draft leaderboard (one daily score per member: the first try).
 // The site owner's account id goes in admin() below and in accounts.json ("admins").
@@ -52,7 +60,7 @@ service cloud.firestore {
         && request.resource.data.av is string && request.resource.data.av.size() <= 24
         && request.resource.data.pic == '' && request.resource.data.picOk == false
         && request.resource.data.created == request.time && request.resource.data.lastPost == request.time;
-      // the owner: a BFF design or a new picture (which then waits for approval again)
+      // the owner: a BFS design or a new picture (which then waits for approval again)
       allow update: if signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['av', 'pic', 'picOk'])
         && request.resource.data.av is string && request.resource.data.av.size() <= 24
@@ -70,16 +78,27 @@ service cloud.firestore {
       allow delete: if signedIn() && (request.auth.uid == uid || admin());
     }
 
+    function isPost(id) { return id is string && id.size() > 0 && id.size() <= 60 && exists(/databases/$(database)/documents/posts/$(id)); }
+    function postedNow() { return getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.lastPost == request.time; }
     match /posts/{pid} {
       allow read: if true;
       allow create: if signedIn() && request.auth.token.email_verified == true
-        && request.resource.data.keys().hasOnly(['uid', 'username', 'av', 'kind', 'text', 'ref', 'pic', 'picOk', 'rc', 'created'])
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'av', 'kind', 'text', 'ref', 'pic', 'picOk', 'rc', 'created',
+                                                 'sport', 'tags', 'reply', 'root', 'quote', 'game', 'likes', 'replies', 'reposts'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.username == prof(request.auth.uid).username
         && request.resource.data.av is string && request.resource.data.av.size() <= 24
-        && request.resource.data.kind in ['take', 'trade', 'parlay', 'help']
-        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+        && request.resource.data.kind in ['take', 'trade', 'parlay', 'help', 'post', 'repost']
+        && request.resource.data.text is string && request.resource.data.text.size() <= 1000
+        && (request.resource.data.text.size() > 0 || (request.resource.data.kind == 'repost' && isPost(request.resource.data.get('quote', ''))))
         && clean(request.resource.data.text)
+        && request.resource.data.get('sport', '') in ['', 'nfl', 'nba', 'nhl', 'mlb', 'ncaaf', 'ncaam', 'mma', 'boxing']
+        && request.resource.data.get('tags', []) is list && request.resource.data.get('tags', []).size() <= 10
+        && (request.resource.data.get('reply', '') == '' || isPost(request.resource.data.get('reply', '')))
+        && (request.resource.data.get('quote', '') == '' || isPost(request.resource.data.get('quote', '')))
+        && request.resource.data.get('root', '') is string && request.resource.data.get('root', '').size() <= 60
+        && request.resource.data.get('game', '') is string && request.resource.data.get('game', '').size() <= 40
+        && request.resource.data.get('likes', 0) == 0 && request.resource.data.get('replies', 0) == 0 && request.resource.data.get('reposts', 0) == 0
         && request.resource.data.ref is string && request.resource.data.ref.size() <= 2000
         && picOkay(request.resource.data.pic) && request.resource.data.picOk == false
         && request.resource.data.rc == 0 && request.resource.data.created == request.time
@@ -90,9 +109,72 @@ service cloud.firestore {
         && request.resource.data.rc == resource.data.rc + 1
         && !exists(/databases/$(database)/documents/reports/$(pid + '_' + request.auth.uid))
         && existsAfter(/databases/$(database)/documents/reports/$(pid + '_' + request.auth.uid));
+      // a like or an unlike: the count moves by one, with the member's like written (or removed) in the same commit
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+        && ((request.resource.data.likes == resource.data.get('likes', 0) + 1
+             && !exists(/databases/$(database)/documents/posts/$(pid)/likes/$(request.auth.uid))
+             && existsAfter(/databases/$(database)/documents/posts/$(pid)/likes/$(request.auth.uid)))
+         || (request.resource.data.likes == resource.data.get('likes', 0) - 1
+             && exists(/databases/$(database)/documents/posts/$(pid)/likes/$(request.auth.uid))
+             && !existsAfter(/databases/$(database)/documents/posts/$(pid)/likes/$(request.auth.uid))));
+      // a reply or a repost: the count goes up by one in the same commit as the member's new post
+      allow update: if signedIn() && request.auth.token.email_verified == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies', 'reposts'])
+        && request.resource.data.get('replies', 0) - resource.data.get('replies', 0) + request.resource.data.get('reposts', 0) - resource.data.get('reposts', 0) == 1
+        && request.resource.data.get('replies', 0) >= resource.data.get('replies', 0) && request.resource.data.get('reposts', 0) >= resource.data.get('reposts', 0)
+        && postedNow();
       // the site owner: approve a picture
       allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['picOk', 'rc']);
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || admin());
+
+      match /likes/{uid} {
+        allow read: if true;
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['created']) && request.resource.data.created == request.time;
+        allow delete: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    match /follows/{fid} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['uid', 'target', 'created'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.target != request.auth.uid
+        && fid == request.auth.uid + '_' + request.resource.data.target
+        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.target))
+        && request.resource.data.created == request.time;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || admin());
+    }
+
+    function member(cid) { return signedIn() && request.auth.uid in get(/databases/$(database)/documents/dms/$(cid)).data.members; }
+    function memberAfter(cid) { return signedIn() && request.auth.uid in getAfter(/databases/$(database)/documents/dms/$(cid)).data.members; }
+    match /dms/{cid} {
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn() && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(['members', 'last', 'by', 'at'])
+        && request.resource.data.members is list && request.resource.data.members.size() == 2
+        && request.auth.uid in request.resource.data.members
+        && cid == request.resource.data.members[0] + '_' + request.resource.data.members[1]
+        && request.resource.data.members[0] < request.resource.data.members[1]
+        // only with someone who follows you
+        && exists(/databases/$(database)/documents/follows/$((request.resource.data.members[0] == request.auth.uid ? request.resource.data.members[1] : request.resource.data.members[0]) + '_' + request.auth.uid))
+        && request.resource.data.last is string && request.resource.data.last.size() <= 200 && clean(request.resource.data.last)
+        && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
+      allow update: if signedIn() && request.auth.uid in resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last', 'by', 'at'])
+        && request.resource.data.last is string && request.resource.data.last.size() <= 200 && clean(request.resource.data.last)
+        && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time
+        && request.time > resource.data.at + duration.value(1, 's');
+      allow delete: if signedIn() && request.auth.uid in resource.data.members;
+      match /msgs/{mid} {
+        allow read: if member(cid);
+        allow create: if memberAfter(cid) && request.auth.token.email_verified == true
+          && request.resource.data.keys().hasOnly(['uid', 'text', 'created'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+          && clean(request.resource.data.text) && request.resource.data.created == request.time;
+        allow delete: if member(cid) && resource.data.uid == request.auth.uid;
+      }
     }
 
     match /reports/{rid} {

@@ -38,7 +38,7 @@ jobs:
           python news_update.py
       - name: Pull prop lines for players ruled out in the news
         run: python ff_lines.py --refresh
-      - name: BFF Originals (breaking news, game previews and recaps, written by BFF's own writer)
+      - name: BFS Originals (breaking news, game previews and recaps, written by BFS's own writer)
         id: articles
         continue-on-error: true
         run: python articles.py
@@ -46,7 +46,7 @@ jobs:
         run: python check_page.py --json
       - name: Save
         run: |
-          git config user.name "gridiron-fantasy-bot"
+          git config user.name "bfs-data-bot"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           for f in live.json news.json lines.json articles.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Weekly calls: BFF's must starts, must sits, buy lows and sell highs, saved every week and graded with real results.
+"""Weekly calls: BFS's must starts, must sits, buy lows and sell highs, saved every week and graded with real results.
 
 Run by the data workflow after the projections are built (needs ff_data.json and this season's weekly stats file).
 

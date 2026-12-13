@@ -44,7 +44,7 @@ for pos in POS:
         QS[pos][str(lo)]=[r(rt.quantile(k/20),3) for k in range(1,20)] if len(rt)>=60 else None
     print(pos,'test',TEST,res[pos],flush=True)
 MODEL=FM.Model(DH,FCOLS,seeds=3,ros=False); POSAVG={p:float(v) for p,v in MODEL.pr.pavg.items()}
-# a sample for the spreadsheet's 'BFF Formula' (a straight-line stand-in for the trees, fit to their projections):
+# a sample for the spreadsheet's 'BFS Formula' (a straight-line stand-in for the trees, fit to their projections):
 # last completed season's rows, the model's projection and the inputs the spreadsheet can compute
 try:
     _fr=[]
@@ -301,7 +301,7 @@ _RI={pid_:(pd.Timestamp(v_['d']),v_['s']) for pid_,v_ in (_NST.get('reinstated')
 # minimum; "out indefinitely" / "expected to miss an extended period" is out for his next game (then the measured return
 # curve); "could be out for the season" is not a confirmation: noted as questionable, and never replaces a confirmed
 # report. The timelines are kept in news_state.json, because a story leaves the news feed within a day or two (Nov 3:
-# Lamar Jackson's "to be placed on IR" had no timeline BFF could read, the report before it had left the feed, and he
+# Lamar Jackson's "to be placed on IR" had no timeline BFS could read, the report before it had left the feed, and he
 # showed with no status)
 _SPEC=_re.compile(r"\b(could|may|might|if|would|possibly|potentially|considering|weighing|fears?|feared)\b",_re.I)
 _TLIR=_re.compile(r"\b(placed on|land(?:s|ing)? on|go(?:es|ing)? on|head(?:s|ed|ing)? to|to) (?:the )?(?:ir|injured reserve)\b",_re.I)
@@ -355,7 +355,7 @@ try:
         STATUS[pid_]={'s':'Questionable','src':'news','d':None,'n':f"Reinstated from the exempt list (reported by {s_}, {d_.strftime('%b')} {d_.day})"}; NEWS_TL+=1
     # 3b. "ruled out" (or "doubtful") for his next game in the news, before the official report has a game status (Nov 2026:
     #     "Sam Darnold Ruled Out vs. Cardinals With Quad Injury" came on a Wednesday; the official report gives game
-    #     statuses on Friday, so BFF still had him starting and Drew Lock as a backup). The same rules as the breaking-news
+    #     statuses on Friday, so BFS still had him starting and Drew Lock as a backup). The same rules as the breaking-news
     #     stories (articles.py): only the player the status is about (tags 'so'/'sd'); never a guess ("could", "may"), an
     #     in-game ruling ("rest of the game") or a report from during one of his games (the 8 hours after its kickoff); a
     #     "week N" in the headline must be his next game. It never softens a status, and a game status on the official
@@ -543,7 +543,7 @@ for pid in pool:
     if pos=='QB' and len(rows) and len(_raw)>1:
         _rf=_recent_form(rows.fp.values.astype(float),_pp1,_pp2,pid)
         if _rf is not None: _raw=[_raw[0]]+[(1-QB_FORM)*v+QB_FORM*_rf if v>0 else v for v in _raw[1:]]; Pr=np.array([float(np.mean(_raw))])
-    # running backs and receivers who have outscored BFF's projection this season (4+ games) AND last season (4+ games):
+    # running backs and receivers who have outscored BFS's projection this season (4+ games) AND last season (4+ games):
     # the trees (150+ games in a leaf) squeeze the very top toward the middle, so his level moves up by the smaller of the
     # two gaps, in full once this season's gap is 5+ points a game and last season's 1+ (nothing below 3 and 0), every
     # game scaled alike. research/bt_toptail.py, 2023-25: the top-24 order better in every season (WR 0.25 -> 0.27,
@@ -555,7 +555,7 @@ for pid in pool:
         _d=PROVEN*min(1.0,max(0.0,(_g1-3)/2))*min(1.0,max(0.0,_g2))*max(0.0,min(_g1,_g2))
         if _d>=0.05:
             _f=(X['L']+_d)/X['L']; _raw=[v*_f for v in _raw]; proj_next*=_f; Pr=np.array([float(np.mean(_raw))]); _pb=r(_d,1)
-    # each game's catches as a share of its PPR points (BFF's stat-by-stat model): the site takes them out for half PPR
+    # each game's catches as a share of its PPR points (BFS's stat-by-stat model): the site takes them out for half PPR
     # and standard, scaled with any later change to the points (research/bt_format.py)
     _xr=[(r(min(1.0,float(X['C'][i])/float(X['P'][i])),3) if float(X['P'][i])>.5 else 0.0) for i,w in enumerate(wk_rows) if w[0]<=17] if pos!='QB' else None
     ros=[[int(w[0]),w[1],r(_av[i]*_raw[i],1)]+([_xr[i]] if _xr is not None else []) for i,w in enumerate(wk_rows) if w[0]<=17]
@@ -594,7 +594,7 @@ import re as _re
 def _qrk(p):
     m_=_re.match(r'QB(\d+)$',p.get('role') or ''); return int(m_.group(1)) if m_ else 9
 # a quarterback named the starter for his team's next game in the news ("Browns name starting QB for Week 9 game vs.
-# Saints: Shedeur Sanders gets nod over Deshaun Watson", Nov 6 2026: BFF still had Watson starting): that week he is the
+# Saints: Shedeur Sanders gets nod over Deshaun Watson", Nov 6 2026: BFS still had Watson starting): that week he is the
 # expected starter and the depth chart's starter is projected 0 for it (later weeks stay as they were). Only when the
 # name comes right before the words ("Sanders gets nod", "Lock to start"), never a negated one or one from during a
 # game, and a "week N" must be the next game. Kept in news_state.json ('qs') until that game.
@@ -779,21 +779,21 @@ for p in players:   # the no-usage cap (above)
     for row in p['ros']: row[2]=min(row[2],c_)
 if NOU: print('no usage this season (projection capped at about 1 point):',', '.join(sorted(p['n'] for p in players if p.get('nou'))))
 # ---- the blended projection (ext_sources.py brings in the other sites' numbers). Within each position and week, every
-# source becomes a z-score (how many spreads above that group's average): BFF's model, the FantasyPros experts' rank
+# source becomes a z-score (how many spreads above that group's average): BFS's model, the FantasyPros experts' rank
 # (negated), Sleeper and ESPN. A player's stacked strength is the weighted average of the z-scores he has (weights
 # 0.3 / 0.1 / 0.3 / 0.3, re-normalised when a source does not project him); the k-th strongest player then gets the k-th
-# highest of the players' average points across BFF, Sleeper and ESPN, so the scale is the sources' shared one.
+# highest of the players' average points across BFS, Sleeper and ESPN, so the scale is the sources' shared one.
 # Weights chosen on 2020-22 only (research/bt_sites.py); on 2023-25, which they never saw, every player-game all four
-# projected: ranking 0.577 (experts 0.565, ESPN 0.565, Sleeper 0.561, BFF's model alone 0.556), better of two starters
-# 62.7%, average miss 4.71 PPR points (ESPN 4.75, Sleeper 4.86, BFF's model 4.82); research/results_sites.json.
+# projected: ranking 0.577 (experts 0.565, ESPN 0.565, Sleeper 0.561, BFS's model alone 0.556), better of two starters
+# 62.7%, average miss 4.71 PPR points (ESPN 4.75, Sleeper 4.86, BFS's model 4.82); research/results_sites.json.
 # The group is the players the experts rank that week (the research's population), else those ESPN or Sleeper project;
-# players who are out, or whom BFF projects for nothing, keep BFF's own number (0).
+# players who are out, or whom BFS projects for nothing, keep BFS's own number (0).
 W_STACK={'model':.3,'e':.1,'sl':.3,'es':.3}
 try: EXT=json.load(open('ext.json')) if os.path.exists('ext.json') else {}
 except Exception as e: EXT={}; print('ext.json unreadable:',e)
 if EXT.get('season')!=SEASON: EXT={}
 NSTK=0
-for p in players: p['pm']=p['proj']   # BFF's model alone (shown beside the blend)
+for p in players: p['pm']=p['proj']   # BFS's model alone (shown beside the blend)
 for wk_ in sorted({p['nw'] for p in players if p.get('nw')}):
     es_=(EXT.get('es') or {}).get(str(wk_)) or {}; sl_=(EXT.get('sl') or {}).get(str(wk_)) or {}; fw_=(EXT.get('fpw') or {}).get(str(wk_)) or {}
     if not (es_ or sl_ or fw_): continue
@@ -820,9 +820,9 @@ for wk_ in sorted({p['nw'] for p in players if p.get('nw')}):
             new=r(v_,1);p['proj']=new;NSTK+=1
             for row in p['ros']:
                 if row[0]==wk_: row[2]=new
-print('blended projections:',NSTK,'player-weeks | sources this run:',{k:(len(v) if isinstance(v,dict) else v) for k,v in (EXT.get('ok') or {}).items()} if EXT else 'none (BFF model alone)')
-# ---- the FantasyPros rest-of-season consensus for BFF value (the page blends it in; see tvCache in template.html):
-# each player's positional rank (ecp) and how much his BFF level per game has moved since the consensus was taken (dc)
+print('blended projections:',NSTK,'player-weeks | sources this run:',{k:(len(v) if isinstance(v,dict) else v) for k,v in (EXT.get('ok') or {}).items()} if EXT else 'none (BFS model alone)')
+# ---- the FantasyPros rest-of-season consensus for BFS value (the page blends it in; see tvCache in template.html):
+# each player's positional rank (ecp) and how much his BFS level per game has moved since the consensus was taken (dc)
 _FPR=EXT.get('fpr') or {};_L0=EXT.setdefault('lvl0',{}) if EXT else {}
 def _lvl(p):
     v=[row[2] for row in p['ros'] if row[0]>=NEXT and (row[2] or 0)>0];return float(np.mean(v)) if v else 0.0

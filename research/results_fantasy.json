@@ -1,0 +1,24 @@
+{
+ "nba": {
+  "k": 11.11,
+  "r": 0.152,
+  "players_tested": 2003,
+  "rmse_test": {
+   "BFS": 5.647,
+   "season so far": 6.195,
+   "last 15 days": 7.476,
+   "last season": 7.826
+  }
+ },
+ "nhl": {
+  "k": 24.14,
+  "r": 0.036,
+  "players_tested": 3232,
+  "rmse_test": {
+   "BFS": 0.288,
+   "season so far": 0.361,
+   "last 15 days": 0.536,
+   "last season": 0.334
+  }
+ }
+}

@@ -12,3 +12,4 @@ research/*.pkl
 player_ids.csv
 players.csv
 *.log
+data/*.tmp

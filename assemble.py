@@ -1,6 +1,6 @@
 """Combine the template, styles, and data into index.html (the published page).
 
-BFF is a free, non-commercial fan site: no ads, no tips, nothing for sale (GitHub Pages does not host commercial sites).
+BFS is a free, non-commercial fan site: no ads, no tips, nothing for sale (GitHub Pages does not host commercial sites).
 
 Accounts (optional): paste your Firebase web app config (the whole `const firebaseConfig = {...}` snippet is fine) into
 a GitHub repository variable named BFF_FIREBASE, or into a file named accounts.json. Optional variables BFF_TERMS_STATE
@@ -31,10 +31,10 @@ def accounts():
     # the site owner's account id(s): approve pictures, review reports (firestore.rules checks the same ids)
     adm = [str(x) for x in (cfg.get("admins") or []) if re.fullmatch(r"[A-Za-z0-9]{20,40}", str(x))][:5]
     if adm and "firebase" in out: out["admins"] = adm
-    # BFF's AI server (ai/worker.js, a free Cloudflare Worker): Ask BFF's AI for every visitor, no download
+    # BFS's AI server (ai/worker.js, a free Cloudflare Worker): Ask BFS's AI for every visitor, no download
     ai = str(os.environ.get("BFF_AI_URL") or cfg.get("ai") or "").strip()
     if re.fullmatch(r"https://[a-z0-9.\-]+\.workers\.dev/?|https://[a-z0-9.\-]+/[A-Za-z0-9_\-/]*", ai): out["ai"] = ai.rstrip("/")
-    elif ai: print("accounts.json: ai is not an https address; BFF's AI server stays off")
+    elif ai: print("accounts.json: ai is not an https address; BFS's AI server stays off")
     return out
 
 
@@ -43,9 +43,9 @@ assert t.count("__CSS__") == 1 and t.count("__DATA__") == 1 and t.count("__SDGAM
 D = json.load(open("ff_data.json"))
 A = accounts()
 if A: D["auth"] = A
-head = ""   # no ad scripts: BFF shows no ads (live scores during games come from ESPN, read by the visitor's browser)
+head = ""   # no ad scripts: BFS shows no ads (live scores during games come from ESPN, read by the visitor's browser)
 if os.path.exists("ads.txt"): os.remove("ads.txt")
-# BFF Originals (articles.py): the latest ones ride along in the page, for copies that cannot load articles.json
+# BFS Originals (articles.py): the latest ones ride along in the page, for copies that cannot load articles.json
 if os.path.exists("articles.json"):
     try:
         AR = json.load(open("articles.json")); D["articles"] = {"at": AR.get("at"), "items": [{k: v for k, v in a.items() if k not in ("digest", "sig", "key")} for a in AR.get("items", [])[:30]]}
@@ -73,14 +73,14 @@ try:
             D["keid"] = {E[x["id"][2:]]: x["id"] for x in KL if E.get(x["id"][2:])}
         print("kicker ids for league linking:", len(D.get("ksid") or {}), "Sleeper,", len(D.get("keid") or {}), "ESPN")
 except Exception as e: print("kicker ids skipped:", e)
-# Super Bowl and conference championship results for BFF Coach (from the NFL schedule fetch_data.py downloads)
+# Super Bowl and conference championship results for BFS Coach (from the NFL schedule fetch_data.py downloads)
 if os.path.exists("games.csv"):
     try:
         import csv
         D["post"] = [[int(g["season"]), g["game_type"], *((g["home_team"], g["away_team"], int(g["home_score"]), int(g["away_score"])) if int(g["home_score"]) >= int(g["away_score"]) else (g["away_team"], g["home_team"], int(g["away_score"]), int(g["home_score"]))), g.get("stadium") or "", g.get("gameday") or ""]
                      for g in csv.DictReader(open("games.csv", newline="")) if g.get("game_type") in ("SB", "CON") and g.get("home_score") not in ("", "NA", None) and g.get("away_score") not in ("", "NA", None)]
     except Exception as e: print("postseason results skipped:", e)
-# BFF Brain (Ask BFF's own question model and football knowledge base; trained by research/brain/train.py and kb_export.py)
+# BFS Brain (Ask BFS's own question model and football knowledge base; trained by research/brain/train.py and kb_export.py)
 for _k, _f in (("brain", "brain.json"), ("kb", "kb.json")):
     if os.path.exists(_f):
         try: D[_k] = json.load(open(_f))
@@ -105,5 +105,12 @@ sdg = ""
 if os.path.exists("game.json"):
     try: sdg = '<script type="application/json" id="sdgame">' + json.dumps(json.load(open("game.json")), separators=(",", ":")).replace("</", "<\\/") + "</script>"
     except Exception as e: print("game.json could not be read:", e)
+# BFS's multi-sport pages (web/): their styles and scripts go into the page; their data loads from data/*.json
+css += "\n" + open("web/bfs.css").read()
+bfs_js = "\n".join(open(f"web/{f}").read() for f in ("bfs_charts.js", "bfs_core.js", "bfs_views.js")).replace("</script", "<\\/script")
+assert t.count("/*__BFS_JS__*/") == 1
+t = t.replace("/*__BFS_JS__*/", bfs_js)
+assert t.count("/*__BFS_SOCIAL__*/") == 1        # the Twitter-style community: after the main script, whose community functions it replaces
+t = t.replace("/*__BFS_SOCIAL__*/", open("web/bfs_social.js").read().replace("</script", "<\\/script"))
 open("index.html", "w").write(t.replace("<!--__ADS__-->", head).replace("__CSS__", css).replace("__DATA__", data).replace("__SDGAME__", sdg))
 print("index.html written")

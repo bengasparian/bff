@@ -1,4 +1,4 @@
-"""Other sites' numbers for BFF's blended projection and value (BFF is a free, non-commercial fan site):
+"""Other sites' numbers for BFS's blended projection and value (BFS is a free, non-commercial fan site):
 
   - ESPN's weekly projections (fantasy.espn.com's public API; PPR, every remaining week of the season in one request)
   - Sleeper's weekly projections (api.sleeper.app; full PPR) and its 24-hour trending adds
@@ -9,14 +9,14 @@ Writes ext.json: {season, weeks, at, es: {week: {gsis_id: points}}, sl: {...}, f
 fpr: {gsis_id: rank}, fpr_date, trend: [[gsis_id, adds]], sid: {gsis_id: sleeper_id}, ok: {source: date}}.
 
 Every source is optional. When one cannot be read this run, its last good copy (same season, a week still to come) is
-kept; when there is none, BFF blends the others (its own model always counts). Run after fetch_data.py:
+kept; when there is none, BFS blends the others (its own model always counts). Run after fetch_data.py:
     python ext_sources.py
 (testing: BFF_EXT_OFFLINE=1 reads nothing from the internet and only re-checks the saved ext.json)
 """
 import os, csv, json, time, datetime, urllib.request, urllib.parse
 import pandas as pd
 
-UA = {"User-Agent": "Mozilla/5.0 (compatible; BFF-fan-site/1.0)", "Accept": "application/json,text/csv,*/*"}
+UA = {"User-Agent": "Mozilla/5.0 (compatible; BFS-fan-site/1.0)", "Accept": "application/json,text/csv,*/*"}
 DP = "https://raw.githubusercontent.com/dynastyprocess/data/master/files/"
 NOW = datetime.datetime.now(datetime.timezone.utc)
 OFF = os.environ.get("BFF_EXT_OFFLINE") == "1"
@@ -194,8 +194,8 @@ if not OUT["fpr"] and OLD.get("fpr") and OLD.get("fpr_date") and (NOW.date() - d
     OUT["fpr"], OUT["fpr_date"] = OLD["fpr"], OLD["fpr_date"]; OUT["ok"]["fpr"] = OLD["fpr_date"]
 if not OUT["trend"] and OLD.get("trend") and (OLD.get("ok") or {}).get("trend", "")[:10] == NOW.date().isoformat():
     OUT["trend"] = OLD["trend"]; OUT["ok"]["trend"] = OLD["ok"]["trend"]
-# the BFF level each player had when the current rest-of-season consensus was taken (the value blend moves the consensus
-# by half of BFF's change since then; ff_produce.py fills it in)
+# the BFS level each player had when the current rest-of-season consensus was taken (the value blend moves the consensus
+# by half of BFS's change since then; ff_produce.py fills it in)
 OUT["lvl0"] = OLD.get("lvl0") if OLD.get("fpr_date") == OUT["fpr_date"] else {}
 json.dump(OUT, open("ext.json", "w"), separators=(",", ":"), sort_keys=True)
 print("ext.json:", {k: (len(v) if isinstance(v, (dict, list)) else v) for k, v in OUT.items() if k not in ("at",)}, flush=True)

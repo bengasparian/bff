@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Kickers and team defenses (D/ST) for BFF: their fantasy points every week, a projection for each game left, and ranks.
-They are here for tracking and for leagues that start them; they stay out of BFF's trade values, buy/sell calls, waiver
+"""Kickers and team defenses (D/ST) for BFS: their fantasy points every week, a projection for each game left, and ranks.
+They are here for tracking and for leagues that start them; they stay out of BFS's trade values, buy/sell calls, waiver
 targets and prop lines, so nothing about the skill-player rankings changes.
 
 SCORING (the most common default league settings, as Yahoo's help pages list them: help.yahoo.com/kb/SLN6489):

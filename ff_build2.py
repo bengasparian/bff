@@ -1,4 +1,4 @@
-"""Shared data and features for the BFF projections (used by ff_produce.py, calls_backfill.py and the backtests).
+"""Shared data and features for the BFS projections (used by ff_produce.py, calls_backfill.py and the backtests).
 
 Everything rolls forward on its own. fetch_data.py writes season.json with the current season (or the upcoming one in
 the offseason); the model learns from the five completed seasons before it, testing on the most recent of them, so

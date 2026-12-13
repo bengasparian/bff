@@ -1,7 +1,7 @@
 """Refresh live.json: this week's games, final scores, box scores and scoring plays, from free public data only (the
 nflverse schedule and nflverse's official stats and play-by-play, CC BY 4.0). Scores and box scores appear after each game
 is over, as soon as nflverse publishes it (usually within hours; play-by-play and player stats by the next morning). There
-is no live in-game feed: BFF uses no other site's scores.
+is no live in-game feed: BFS uses no other site's scores.
 
   python live_update.py      (the score job runs it every 30 minutes; a few seconds when nothing changed)
 """

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Spin Draft data for BFF: every NFL team's fantasy scorers in every completed regular season since 1999.
+"""Spin Draft data for BFS: every NFL team's fantasy scorers in every completed regular season since 1999.
 
 For each team and season: the quarterbacks, running backs (fullbacks count as running backs), receivers and tight ends
 who scored fantasy points for that team, with their regular-season totals in PPR and standard scoring (half PPR is the

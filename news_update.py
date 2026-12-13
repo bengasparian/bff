@@ -10,13 +10,13 @@ Each item is tagged with the players it names, a category (injury, transaction, 
 clear statements such as "ruled out" or "expected to miss time", a status the prop lines use to pull a line.
 
 Set the repository variable BFF_NEWS_LINKS to off to stop collecting outside headlines altogether (the site then shows
-BFF's own articles and the official injury report only).
+BFS's own articles and the official injury report only).
 """
 import json, os, re, html, datetime, urllib.request, email.utils
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
-UA = {'User-Agent': 'BFF-fantasy-football/1.0 (+https://github.com)'}
+UA = {'User-Agent': 'BFS-fantasy-football/1.0 (+https://github.com)'}
 SOURCES = [   # name, feed, homepage, kind, keep(link, title)
     ('CBS Sports', 'https://www.cbssports.com/rss/headlines/nfl/', 'https://www.cbssports.com/nfl/', 'rss', lambda u, t: '/nfl/' in u),
     ('Pro Football Talk', 'https://www.nbcsports.com/profootballtalk.rss', 'https://www.nbcsports.com/nfl/profootballtalk', 'rss', None),
@@ -85,7 +85,7 @@ def tag(it, idx, now):
     h = it['h']
     it['c'] = 'inj' if INJ_RE.search(h) else 'tx' if TX_RE.search(h) else 'bet' if BET_RE.search(h) else 'fan' if FAN_RE.search(h) else 'news'
     # the status applies to the player named in the same clause ("Saquon Barkley set to play, DeVonta Smith ruled out": only
-    # Smith is out; "Puka Nacua active, Trent McDuffie inactive": nobody BFF ranks is out)
+    # Smith is out; "Puka Nacua active, Trent McDuffie inactive": nobody BFS ranks is out)
     for k in ('st', 'so', 'sd', 'sk'): it.pop(k, None)
     so, sd, sk = [], [], []
     if it['p']:
@@ -106,13 +106,13 @@ def tag(it, idx, now):
                     continue
                 lead = None; pend += [i for i in ids if i not in pend]; prev = ids; continue
             # a status covers this clause's players and the names listed just before it ("DeVonta Smith, Dontayvion Wicks
-            # ruled out"; "Mike Evans, Nick Bosa among several 49ers ruled out"); "questionable" is a status BFF does not tag
+            # ruled out"; "Mike Evans, Nick Bosa among several 49ers ruled out"); "questionable" is a status BFS does not tag
             if s_ in out_: out_[s_] += ids + [i for i in pend if i not in ids]
             first = min((m.start() for rx, pid in hits for m in [rx.search(part)] if m), default=None)
             sm = (OUT_RE if s_ == 'out' else DOUBT_RE if s_ == 'doubtful' else OK_RE if s_ == 'ok' else QUES_RE).search(part)
             lead = s_ if ids and first is not None and sm and sm.start() < first else None   # the status comes before the names
             pend = []; prev = []
-    if it['p']: it['so'] = sorted(set(so))   # who the "out" is about (empty: nobody BFF ranks)
+    if it['p']: it['so'] = sorted(set(so))   # who the "out" is about (empty: nobody BFS ranks)
     sd = sorted(set(sd) - set(so))   # (sd: doubtful, not ruled out)
     if so: it['st'] = 'out'
     elif sd: it['st'] = 'doubtful'

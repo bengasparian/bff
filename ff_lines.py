@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Predicted prop lines for BFF: where PrizePicks, Underdog and sportsbooks are expected to post this week, from BFF's own
+"""Predicted prop lines for BFS: where PrizePicks, Underdog and sportsbooks are expected to post this week, from BFS's own
 numbers only (no other site's projections or odds; nflverse stats and the nflverse schedule's Vegas lines).
 
 THE LINES are built the way books build them, from OPPORTUNITY:
@@ -18,11 +18,11 @@ lines from 13.3 to 8.2 yards (sample A) and from 10.2 to 8.3 (sample B). The sam
 rushing yards or receptions on both samples, so those keep the model line (week 7, sample B: 3.2, 4.5 and 0.32 from the
 books, whose own lines spread 3.3, 3.1 and 0.41 apart).
 "Chance" for every line: our expected value against the line (through the spread of real outcomes around projections
-like it), blended 50/50 with the line and kept within 38-62%. No picks: BFF has no market line to test its view against.
+like it), blended 50/50 with the line and kept within 38-62%. No picks: BFS has no market line to test its view against.
 
 MORE PROPS (research/bt_props_bff.py, Nov 2026; no picks):
-  pass attempts 0.386 x BFF's expected attempts + 20.3; completions 0.458 x (expected attempts x his completion rate,
-  this season and last at half weight, shrunk 100 attempts toward the league's 64.5%) + 11.3; rush attempts at BFF's
+  pass attempts 0.386 x BFS's expected attempts + 20.3; completions 0.458 x (expected attempts x his completion rate,
+  this season and last at half weight, shrunk 100 attempts toward the league's 64.5%) + 11.3; rush attempts at BFS's
   expected carries; targets 0.975 x expected targets (books rarely post targets: set where 2025's overs hit as often as
   receptions'). Against week 7's real lines, every rule scored on players it never saw: pass attempts 1.48 from the
   books' (books 1.12 apart, 24 passers), completions 1.02 (books 0.54, 28), rush attempts 1.57 (books 0.52, 75). Overs
@@ -62,15 +62,15 @@ PAR = {'rec': dict(d=.75, Wv=2, pw=.5, k=30, a=0, b=.25, kb=0, pp=.7, nf=1, c=.8
 VOL = {'rec': 'tg', 'ty': 'tg', 'ry': 'car', 'ryq': 'car', 'py': 'att', 'ptd': 'att'}
 EFF = {'rec': ('rec', 'tg'), 'ty': ('ty', 'tg'), 'ry': ('ry', 'car'), 'ryq': ('ry', 'car'), 'py': ('py', 'att'), 'ptd': ('ptd', 'att')}
 GLI = {'att': 2, 'py': 3, 'ptd': 4, 'car': 6, 'ry': 7, 'rec': 9, 'tg': 10, 'ty': 11}       # columns of a game-log row
-PYR = {'a': 0.1459, 'c': 0.2713, 'd': 0.4071, 'b': 130.705}   # passing yards: second step on BFF's model line (research/bt_lines_bff.py, Nov 2026)
+PYR = {'a': 0.1459, 'c': 0.2713, 'd': 0.4071, 'b': 130.705}   # passing yards: second step on BFS's model line (research/bt_lines_bff.py, Nov 2026)
 def py_line(base, sa, it):
     """passing yards: the model line through the rule fit to real lines (no season average yet: the model line; no total: 22)"""
     sa = base if sa is None else sa; it = 22.0 if it is None else it
     return max(.5, math.floor(PYR['a'] * base + PYR['c'] * sa + PYR['d'] * base * (it / 22 - 1) + PYR['b']) + .5)
-TYR = {'k': 1.1093}   # receiving yards: books post them about 11% above BFF's model line (research/bt_lines_bff.py, Nov 2026)
+TYR = {'k': 1.1093}   # receiving yards: books post them about 11% above BFS's model line (research/bt_lines_bff.py, Nov 2026)
 def ty_line(base):
     return max(.5, math.floor(TYR['k'] * base) + .5)
-BT_BFF = {'source': "real week-7 2026 lines: a public props page (Oct 21-23, one book) and scoresandodds.com on Sunday Oct 25 (each player's lowest and highest line across books), against BFF's own model lines (research/bt_lines_bff.py)",
+BT_BFF = {'source': "real week-7 2026 lines: a public props page (Oct 21-23, one book) and scoresandodds.com on Sunday Oct 25 (each player's lowest and highest line across books), against BFS's own model lines (research/bt_lines_bff.py)",
           'gap': {'py': [7.43, 9.2], 'ty': [4.96, 5.72], 'ry': [9.06, 8.16], 'rec': [None, 0.6]}, 'books': {'py': 6.96, 'ty': 3.21, 'ry': 3.58, 'rec': 0.4},
           'n': {'py': [15, 25], 'ty': [51, 71], 'ry': [31, 40], 'rec': [0, 70]}, 'ptd': {'n': 25, 'match': 21}, 'pyr': PYR, 'tyr': TYR,
           'market': {'py': [5.59, 7.77], 'ty': [3.14, 3.26], 'ry': [4.3, 3.78], 'rec': [None, 0.25]}}   # the market rule (ESPN + Sleeper, until Nov 2026), players left out
@@ -79,7 +79,7 @@ BT = {'season': 2025, 'tuned_on': 2024,
                 'ryq': {'n': 293, 'mae': 13.7, 'over': 50.2}, 'py': {'n': 487, 'mae': 64.5, 'over': 50.0}, 'ptd': {'n': 502, 'mae': 1.00, 'over': 47.2}},
 }
 # ---- more markets (research/bt_props_bff.py; every number below is research/results_props_bff.json, checked by
-# tests/linetest.py): count lines from BFF's own expected volume through rules fit to real week-7 lines; interceptions
+# tests/linetest.py): count lines from BFS's own expected volume through rules fit to real week-7 lines; interceptions
 # and touchdowns are yes/no: a rate per game, shown as a chance and fair odds. None of these get picks.
 XR = {'patt': {'a': .3856, 'b': 20.2569}, 'cmp': {'a': .4581, 'b': 11.2687}, 'car': {'k': 1.0}, 'tg': {'k': .975}}
 XMIN = {'patt': 20, 'cmp': 12, 'car': 2, 'tg': 2.5}            # the smallest expected volume that gets a line (as in the research)
@@ -89,7 +89,7 @@ INTM = {'W': 2488.6, 'pw': .66, 'sc': .979}                      # interception 
 TDP = [-3.0998, -3.37307, -49.94285, -67.02841, 2.23176, -3.88697, -3.01219, -2.80436, 1.10994, 3.94566, 76.04215]   # the touchdown model (research 'par')
 TDPOS = {'QB': 0, 'RB': 1, 'WR': 2, 'TE': 3}
 H1 = {'QB': .484, 'RB': .472, 'WR': .505, 'TE': .455}             # share of each position's touchdowns scored in the first half (2024-2025)
-TDS = .962                                                        # the touchdown rate's scale on BFF's own volume (fit on 2025)
+TDS = .962                                                        # the touchdown rate's scale on BFS's own volume (fit on 2025)
 BT_MORE = {'lg': LGR, 'int_sc': INTM['sc'], 'td_sc': TDS, 'gap': {'patt': 1.48, 'cmp': 1.02, 'car': 1.57}, 'books': {'patt': 1.12, 'cmp': .54, 'car': .52}, 'n': {'patt': 24, 'cmp': 28, 'car': 75},
            'over': XOVR, 'xr': XR, 'int': {'2026': {'predicted': .489, 'actual': .508}, '2025': {'predicted': .486, 'actual': .497}},
            'td': {'2026': {'predicted': .222, 'actual': .224}, '2025': {'predicted': .222, 'actual': .22}}}   # research/results_props_bff.json (with_refit)
@@ -97,7 +97,7 @@ def td_rate(pos, car, tg, it, c_car, c_tg, c_td, p_car, p_tg, p_td, parts=False)
     """expected touchdowns (rushing, receiving, returns) this game: projected carries and targets at the position's
     touchdown rates, the Vegas implied team total, and his own touchdowns per opportunity (this season and last), shrunk
     (parts=True also returns the three factors the page shows: volume at league rates, team total, his own rate)"""
-    i = TDPOS[pos]; ac, at = math.exp(TDP[i]), math.exp(TDP[4 + i])   # (x TDS, the scale for BFF's own volume)
+    i = TDPOS[pos]; ac, at = math.exp(TDP[i]), math.exp(TDP[4 + i])   # (x TDS, the scale for BFS's own volume)
     gam, W, pw = TDP[8], math.exp(TDP[9]), 1 / (1 + math.exp(-TDP[10]))
     exp0 = ac * (car or 0) + (0.0 if pos == 'QB' else at * (tg or 0))   # quarterbacks: targets left out (the fitted quarterback target
     # rate only describes his history below; it is no rate for a real target)
@@ -111,7 +111,7 @@ def cmp_rate(c_cmp, c_att, p_cmp, p_att):
 def x_line(k, mk):
     R_ = XR[k]; return max(.5, math.floor(R_['k'] * mk if 'k' in R_ else R_['a'] * mk + R_['b']) + .5)
 TEAMFIX = {'WSH': 'WAS', 'LAR': 'LA', 'JAC': 'JAX'}
-LV = 5   # line rules version: lines from an older version reopen instead of counting as moves (4 = BFF's own numbers only, Nov 2026; 5 = the corrected passing- and receiving-yard steps)
+LV = 5   # line rules version: lines from an older version reopen instead of counting as moves (4 = BFS's own numbers only, Nov 2026; 5 = the corrected passing- and receiving-yard steps)
 
 def pover(lam, line):
     """chance of more than `line` (a .5 line) when the count arrives at rate lam (Poisson)"""
@@ -247,7 +247,7 @@ def build_lines(I, wk=None, teams=None):
         if not r['pr']: m *= P_['nf']
         return m, vol, eff
 
-    # our projection relative to a book-style fantasy baseline, centered by position (BFF's matchup and form view: it moves the
+    # our projection relative to a book-style fantasy baseline, centered by position (BFS's matchup and form view: it moves the
     # expected value and the chance, not the line)
     for r in rows:
         n = len(r['F']); fpg = r['p'].get('fpg'); prf = (r['pr'] or {}).get('fp')
@@ -302,7 +302,7 @@ def build_lines(I, wk=None, teams=None):
 
 def more_lines(r, FW, volume):
     """the newer markets (pass attempts, completions, interceptions, rush attempts, targets, anytime and first-half TD):
-    from BFF's own expected volume, no picks (research/bt_props_bff.py)"""
+    from BFS's own expected volume, no picks (research/bt_props_bff.py)"""
     p, pos, G, pv = r['p'], r['pos'], r['G'], r['p'].get('pv') or {}
     c = lambda i: sum(x[i] for x in G)                       # this season before this week (every game he played)
     base = {'pid': p['id'], 'wk': FW, 't': p['t'], 'opp': r['opp'], 'v': LV, 'kick': r['kick'], 'q': bool(p.get('inj') == 'Questionable'), 'src': 'bff',

@@ -1,0 +1,75 @@
+name: Sports data (BFS)
+
+# Every hour: ratings, results and upcoming games for the NBA, NHL, MLB, college football and basketball and the NFL;
+# fantasy rankings (NBA, NHL, MLB); UFC ratings and cards; boxing champions; stories. Live scores, standings and box
+# scores do not wait for this: the page reads them from ESPN in the visitor's browser.
+# (GitHub runs scheduled jobs when it has room, so some hours are late or skipped; the next run catches up.)
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bff-site-data      # one queue with the NFL jobs, so they never save at the same moment
+  cancel-in-progress: false
+
+jobs:
+  sports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install libraries
+        run: pip install -r requirements.txt || pip install pandas pyarrow scikit-learn scipy
+      - name: This week's cache name
+        id: wk
+        run: echo "k=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Reuse past seasons' game files (they do not change; this season's are downloaded fresh every run)
+        uses: actions/cache@v5
+        with:
+          path: .cache/sdv
+          key: bfs-sdv-${{ steps.wk.outputs.k }}
+          restore-keys: bfs-sdv-
+      - name: Power ratings, results and schedules
+        id: build
+        continue-on-error: true
+        run: python -m sports.build
+      - name: Fantasy rankings
+        id: fantasy
+        continue-on-error: true
+        run: python -m sports.fantasy
+      - name: UFC ratings and fight cards
+        id: mma
+        continue-on-error: true
+        run: python -m sports.mma
+      - name: Boxing champions and headlines
+        id: boxing
+        continue-on-error: true
+        run: python -m sports.boxing
+      - name: Stories
+        id: stories
+        continue-on-error: true
+        run: python -m sports.stories
+      - name: Check every file (a file that fails goes back to its last good version)
+        run: python -m sports.check
+      - name: Save
+        run: |
+          git config user.name "bfs-data-bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A data
+          if git diff --cached --quiet; then echo "No changes to save"; exit 0; fi
+          git commit -m "Sports data $(date -u +%F-%H%M)"
+          for i in 1 2 3; do
+            if git pull --rebase --autostash && git push; then exit 0; fi
+            echo "Save attempt $i did not go through; retrying"; sleep $((i*15))
+          done
+          exit 1

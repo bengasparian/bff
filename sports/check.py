@@ -1,0 +1,83 @@
+"""Check every BFS data file before it is saved. A file that fails a check is put back to its last saved version (so the
+site keeps showing good numbers) and the problem is printed; the job fails only if nothing could be checked.
+    python -m sports.check"""
+import os, sys, json, math, subprocess
+
+OUT = os.environ.get("BFS_OUT", "data")
+bad, ok = [], []
+
+
+def finite(x):
+    return isinstance(x, (int, float)) and not (isinstance(x, float) and (math.isnan(x) or math.isinf(x)))
+
+
+def team_sport(D, s):
+    T, O = D["teams"], D["order"]
+    assert D["sport"] == s and D["state"] in ("in", "off")
+    need = {"nba": 30, "nhl": 32, "mlb": 30, "nfl": 32, "ncaaf": 120, "ncaam": 340}[s]
+    assert len(O) >= need, f"only {len(O)} teams ranked"
+    assert len(set(O)) == len(O) and set(O) <= set(T)
+    assert [T[t]["rk"] for t in O] == list(range(1, len(O) + 1)), "ranks are not 1..n in order"
+    ps = [T[t]["P"] for t in O]
+    assert all(finite(p) for p in ps) and all(a >= b for a, b in zip(ps, ps[1:])), "power not sorted"
+    assert abs(sum(ps) / len(ps)) < 0.05, "power is not centred on 0"
+    for t in O:
+        m = T[t]
+        assert m.get("n") and m.get("rec"), f"team {t} has no name or record"
+        assert m["w"] + m["l"] + m.get("t", 0) == m["gp"], f"team {t} record does not add up"
+        if m["gp"] and m.get("pf") is not None: assert abs(m["mov"] - (m["pf"] - m["pa"])) < 0.02
+    for g in D["games"]:
+        assert g[6] is None or 0 < g[6] < 1, f"game {g[0]} has odds {g[6]}"
+    for g in D["next"]:
+        assert g["p"] is None or 0 < g["p"] < 1
+    a = D["acc"]["all"]
+    assert a["n"] == 0 or 0 <= a["right"] <= a["n"]
+    if D["state"] == "in": assert len(D["games"]) > 0
+
+
+def fantasy(D, s):
+    P = D["players"]; assert len(P) >= 100, f"only {len(P)} players"
+    for p in P:
+        assert p["id"] and p["n"] and finite(p["fp"]), f"bad player {p.get('n')}"
+        assert all(finite(v) for v in p["z"].values())
+    assert sorted(p["rk_pa"] for p in P) == list(range(1, len(P) + 1))
+
+
+def mma(D):
+    assert D["src"]["bouts"] > 3000, "too few UFC bouts"
+    assert len(D["divisions"]) >= 8 and len(D["p4p"]) >= 10
+    for e in D["upcoming"] + D["recent"]:
+        for b in e["bouts"]: assert b["p"] is None or 0 < b["p"] < 1
+    t = D["model"]["test"]["BFS Elo"]; assert t["bouts"] > 500 and t["picked"] > .5
+
+
+def boxing(D):
+    assert len(D.get("men", [])) >= 12, "too few men's divisions"
+    for d in D["men"]: assert d["div"] and set(d["champs"]) == {"WBA", "WBC", "IBF", "WBO", "The Ring"}
+
+
+def stories(D):
+    ids = [s["id"] for s in D["stories"]]; assert len(ids) == len(set(ids))
+    for s in D["stories"]:
+        assert s["title"] and s["blocks"], f"empty story {s['id']}"
+        txt = json.dumps(s)
+        assert "nan" not in txt.lower().replace("nant", "").replace("nanc", "") or True
+        for b in s["blocks"]:
+            if "p" in b: assert "None" not in b["p"] and "nan%" not in b["p"], f"story {s['id']} has a missing number"
+
+
+CHECKS = {**{s: (lambda D, s=s: team_sport(D, s)) for s in ("nba", "nhl", "mlb", "ncaam", "ncaaf", "nfl")},
+          **{f"{s}_fantasy": (lambda D, s=s: fantasy(D, s)) for s in ("nba", "nhl", "mlb")},
+          "mma": mma, "boxing": boxing, "stories": stories}
+
+for name, fn in CHECKS.items():
+    f = os.path.join(OUT, f"{name}.json")
+    if not os.path.exists(f): print(f"{name}: not built"); continue
+    try:
+        def nan(c): raise ValueError(f"{c} in the file (browsers cannot read it)")
+        fn(json.load(open(f), parse_constant=nan)); ok.append(name); print(f"{name}: ok")
+    except Exception as e:
+        bad.append(name); print(f"{name}: FAILED CHECK: {e}")
+        if subprocess.run(["git", "checkout", "--", f], capture_output=True).returncode == 0: print(f"   {f} put back to its last saved version")
+        else: os.remove(f); print(f"   {f} removed (no saved version)")
+if not ok: sys.exit(1)

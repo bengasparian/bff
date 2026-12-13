@@ -1,4 +1,4 @@
-name: Update BFF
+name: Update BFS
 
 # Runs on its own all year: it works out the season from the NFL schedule, retrains the projection model on the five
 # latest completed seasons, and rebuilds the page. Nothing needs editing from one season to the next.
@@ -55,7 +55,7 @@ jobs:
         run: python fetch_data.py
       - name: Other sites' numbers (ESPN and Sleeper projections, FantasyPros consensus, Sleeper trending adds)
         id: ext
-        continue-on-error: true   # every source is optional: BFF keeps the last good copy or blends the others
+        continue-on-error: true   # every source is optional: BFS keeps the last good copy or blends the others
         run: python ext_sources.py
       - name: Build projections and collect news
         id: produce
@@ -81,11 +81,11 @@ jobs:
           BFF_TERMS_STATE: ${{ vars.BFF_TERMS_STATE }}
           BFF_CONTACT: ${{ vars.BFF_CONTACT }}
         run: python assemble.py
-      - name: BFF Originals (game previews, recaps and breaking news; a failure is reported at the end of the run)
+      - name: BFS Originals (game previews, recaps and breaking news; a failure is reported at the end of the run)
         id: articles
         continue-on-error: true
         run: python articles.py
-      - name: Put the newest BFF Originals in the page
+      - name: Put the newest BFS Originals in the page
         env:
           BFF_FIREBASE: ${{ vars.BFF_FIREBASE }}
           BFF_TERMS_STATE: ${{ vars.BFF_TERMS_STATE }}
@@ -99,7 +99,7 @@ jobs:
       - name: Save the updated page
         id: save
         run: |
-          git config user.name "gridiron-fantasy-bot"
+          git config user.name "bfs-data-bot"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           for f in index.html art game.json proj_history.json calls_history.json bet_inputs.json lines.json news.json news_state.json articles.json ext.json; do if [ -e "$f" ] || git ls-files --error-unmatch "$f" >/dev/null 2>&1; then git add -A "$f"; fi; done
           if git diff --cached --quiet; then echo "No changes to save"; exit 0; fi
@@ -126,8 +126,8 @@ jobs:
         run: |
           python health.py
           # the health report is saved once a day (or when the page could not be saved), so it adds few commits
-          if [ "$STEP_SAVE" = "success" ] && [ "$(date -u +%H)" != "20" ]; then echo "Health report saved with the daily run"; exit 0; fi
-          git config user.name "gridiron-fantasy-bot"
+          if [ "$STEP_SAVE" = "success" ] && git show HEAD:status.json 2>/dev/null | grep -q "\"date\": \"$(date -u +%F)\""; then echo "Health report already saved today"; exit 0; fi
+          git config user.name "bfs-data-bot"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add status.json
           if git diff --cached --quiet; then exit 0; fi
@@ -137,8 +137,8 @@ jobs:
             sleep $((i*15))
           done
           echo "Could not save the health report this time"; exit 0
-      - name: Report a failed BFF Originals step (the page and data were saved; this makes GitHub email you)
+      - name: Report a failed BFS Originals step (the page and data were saved; this makes GitHub email you)
         if: steps.articles.outcome == 'failure'
         run: |
-          echo "::error::BFF Originals (articles.py) failed this run. The page and data were saved; see the BFF Originals step above."
+          echo "::error::BFS Originals (articles.py) failed this run. The page and data were saved; see the BFS Originals step above."
           exit 1

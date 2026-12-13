@@ -1,4 +1,4 @@
-"""BFF's projection model (version 5). Used by ff_produce.py; the backtests in research/ test exactly this recipe.
+"""BFS's projection model (version 5). Used by ff_produce.py; the backtests in research/ test exactly this recipe.
 
 Training data: every player-game of the 13 completed seasons before this one (features from ff_feat.py, all known before
 kickoff). For each position:

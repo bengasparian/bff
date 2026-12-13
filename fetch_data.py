@@ -108,7 +108,7 @@ for name, url in opt.items():
     try: get(name, url, tries=2)
     except Exception as e: print(f"not available yet: {name} ({e}); continuing without it")
 
-# ---- the player ID table the pipeline reads (player_ids.csv): nflverse's player table, the columns BFF uses
+# ---- the player ID table the pipeline reads (player_ids.csv): nflverse's player table, the columns BFS uses
 import pandas as pd
 _COLS = {"gsis_id", "pfr_id", "espn_id", "display_name", "position", "latest_team", "height", "weight", "college_name", "birth_date", "draft_year", "rookie_season",
          "draft_round", "draft_pick", "status", "last_season"}

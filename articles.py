@@ -1,4 +1,4 @@
-"""BFF Originals: data-driven fantasy football articles, written and updated automatically, like a weekly newsletter.
+"""BFS Originals: data-driven fantasy football articles, written and updated automatically, like a weekly newsletter.
 
 Runs every 2 hours with the score job (standard library only). Each run decides what should exist right now (Eastern time):
   * Thursday outlook    - Thursday 8 AM, the Thursday game(s): matchup, fantasy breakdown, start/sit, props to know, the score Vegas implies.
@@ -16,7 +16,7 @@ Runs every 2 hours with the score job (standard library only). Each run decides 
   * Breaking news       - a relevant player ruled out, placed on injured reserve, traded or released (at most 3 a run, 12 a day).
 Outlooks and the injury report are rewritten when their facts change (until kickoff), with a dated update note.
 
-Writer: BFF's own writer (free, no outside service) writes every article from the data: BFF's projections, the nflverse
+Writer: BFS's own writer (free, no outside service) writes every article from the data: BFS's projections, the nflverse
 schedule, Vegas lines, official injury reports and box scores. No other site's text or pictures are used.
 
 Inputs: index.html (the page's data), live.json (scores, box scores, scoring plays), news.json (headlines), lines.json,
@@ -120,7 +120,7 @@ LIVE = load('live.json', {}); NEWS = load('news.json', {}); LINES = load('lines.
 PH = (load('proj_history.json', {}) or {}).get(str(SEASON), {})
 OLD = load(OUT, {}); OLD = OLD if isinstance(OLD, dict) else {}
 ARTS = {a['id']: a for a in OLD.get('items') or [] if isinstance(a, dict) and a.get('id')}
-# November 2026: BFF uses no other site's data, so articles written before then lose the roster percentages they quoted
+# November 2026: BFS uses no other site's data, so articles written before then lose the roster percentages they quoted
 # (ESPN and Yahoo roster rates via FantasyPros); the rest of each article stays as published
 _RP = [(re.compile(r' and is rostered in \d+% of leagues'), ''), (re.compile(r', rostered in \d+% of leagues\)'), ')'),
        (re.compile(r' is rostered in \d+% of leagues; he is'), ' is'), (re.compile(r' is rostered in \d+% of leagues(?=[.;])'), '')]
@@ -135,7 +135,7 @@ if OLD.get('season') not in (None, SEASON): ARTS = {}
 SEEN = dict(OLD.get('seen') or {}) if isinstance(OLD.get('seen'), dict) else {}
 NAMEIX = {}
 for p in P: NAMEIX.setdefault((p['t'], normn(p['n'])), p)
-# BFF's rest-of-season rank at each position (rest-of-season points per game, 'rl'): who matters, and who is likely on
+# BFS's rest-of-season rank at each position (rest-of-season points per game, 'rl'): who matters, and who is likely on
 # waivers in a 12-team league (outside the top 20 QB, 50 RB, 60 WR, 20 TE: about how many teams roster)
 _RR = {}
 for _q in ('QB', 'RB', 'WR', 'TE'):
@@ -153,7 +153,7 @@ def proj_wk(p, w):
         if r[0] == w: return float(r[2] or 0)
     return 0.0
 def proj_then(p, w):
-    """what BFF projected for week w: the projection locked at kickoff when saved, else today's"""
+    """what BFS projected for week w: the projection locked at kickoff when saved, else today's"""
     h = (PH.get(str(w)) or {}).get(p['id'])
     if h: return float(h[0])
     v = proj_wk(p, w); return v if v > 0 else None
@@ -262,7 +262,7 @@ def usual_rank(p):
     L = sorted([q for q in P if q['p'] == p['p'] and (q.get('rl') or q.get('fpg'))], key=lambda q: -(q.get('rl') or q.get('fpg') or 0))
     return L.index(p) + 1 if p in L else None
 def lines_for(teams, w, k=None):
-    """BFF's predicted prop lines for these teams' players this week (all of one market when k is given)"""
+    """BFS's predicted prop lines for these teams' players this week (all of one market when k is given)"""
     lw = LINES.get('wk')
     return [x for x in (LINES.get('lines') or []) if PI.get(x.get('pid')) and x.get('t') in teams and (x.get('wk') or lw) == w and (k is None or x.get('k') == k)]
 SNAME = {'py': 'passing yards', 'ptd': 'passing TDs', 'ry': 'rushing yards', 'ty': 'receiving yards', 'rec': 'receptions', 'td': 'anytime TD',
@@ -275,7 +275,7 @@ def low_snap(p, w):
     before = [x[3] for x in L[:-1]]
     return L[-1][3] if (sum(before) / len(before) >= .6 or max(before) >= .75) else None
 def inj_word(p):
-    """how to name a player's status in a sentence: an official listing by its name; BFF's own between-reports
+    """how to name a player's status in a sentence: an official listing by its name; BFS's own between-reports
     estimate (no injury report for the game yet) as what really happened, so it never reads like an official listing"""
     s = p.get('inj') or ''
     if s == 'IR': return 'injured reserve'
@@ -321,8 +321,8 @@ def change_notes(old, new):
     return notes[:4]
 def uniq(L):
     seen = []; [seen.append(p['id'] if isinstance(p, dict) else p) for p in L if (p['id'] if isinstance(p, dict) else p) not in seen]; return seen
-SRC_PRE = [{'s': 'BFF projections', 'u': ''}, {'s': 'Vegas lines and schedule (nflverse)', 'u': 'https://github.com/nflverse/nflverse-data/releases/tag/schedules'}, {'s': 'Official injury reports (nflverse)', 'u': 'https://github.com/nflverse/nflverse-data'}]
-SRC_POST = [{'s': 'Official stats, box scores and play-by-play (nflverse)', 'u': 'https://github.com/nflverse/nflverse-data'}, {'s': 'BFF projections', 'u': ''}]
+SRC_PRE = [{'s': 'BFS projections', 'u': ''}, {'s': 'Vegas lines and schedule (nflverse)', 'u': 'https://github.com/nflverse/nflverse-data/releases/tag/schedules'}, {'s': 'Official injury reports (nflverse)', 'u': 'https://github.com/nflverse/nflverse-data'}]
+SRC_POST = [{'s': 'Official stats, box scores and play-by-play (nflverse)', 'u': 'https://github.com/nflverse/nflverse-data'}, {'s': 'BFS projections', 'u': ''}]
 
 
 # ---------------------------------------------------------------- what happened in a game
@@ -443,7 +443,7 @@ def flow_paragraph(G, key):
 
 def player_note(p, r, pts, w, key):
     """one player's game in an analyst's words: the verdict first, then the line, then what it means (the same facts as
-    the box score and BFF's projection)"""
+    the box score and BFS's projection)"""
     n = p['n']; pj = proj_then(p, w); prev = [x[1] for x in season_games(p, w)]; d = (pts - pj) if pj else 0
     i = lambda v: int(round(float(v or 0)))
     if p['p'] == 'QB' and r.get('pa'):
@@ -557,7 +557,7 @@ def stock_lists(G_list, key):
                 elif sn is not None: why += f"; he played just {round(sn * 100)}% of the snaps, which often points to an injury, so watch this week's injury report"
                 down.append((pj - pts, p, f"{p['n']} ({p['p']}, {t}): {f1(pts)} points on {an_n(pj)} {f1(pj)} projection, {why}."))
             if likely_free(p) and (pts >= 12 or (r.get('tg') or 0) >= 7 or (r.get('ra') or 0) >= 13) and p['p'] != 'QB':
-                wav.append((pts + vol, p, f"{p['n']} ({p['p']}, {t}, outside BFF's top {ROST[p['p']]} at {p['p']}, so likely on waivers): {f1(pts)} points on {andj([plural(r['tg'], 'target') if r.get('tg') else '', plural(r['ra'], 'carry', 'carries') if r.get('ra') else ''])}." + (" The volume is worth chasing." if vol >= 10 else " One week is not a role, so check his snaps first.")))
+                wav.append((pts + vol, p, f"{p['n']} ({p['p']}, {t}, outside BFS's top {ROST[p['p']]} at {p['p']}, so likely on waivers): {f1(pts)} points on {andj([plural(r['tg'], 'target') if r.get('tg') else '', plural(r['ra'], 'carry', 'carries') if r.get('ra') else ''])}." + (" The volume is worth chasing." if vol >= 10 else " One week is not a role, so check his snaps first.")))
     srt = lambda L: [x[2] for x in sorted(L, key=lambda x: -x[0])[:4]]
     return srt(up), srt(down), srt(wav), [x[1] for x in up + down + wav]
 
@@ -651,7 +651,7 @@ def write_window_recap(gs, key, label, still):
     if up: body.append(H_('Stock up')); body.append(UL(up))
     if down: body.append(H_('Stock down')); body.append(UL(down))
     teams = {t for G in G_list for t in (G.g['home'], G.g['away'])}; start = min(G.g['kick'] for G in G_list)
-    inj = []; isrc = []; seen = set()   # in BFF's words; the outlet's report is linked in the sources (no outside text in the article)
+    inj = []; isrc = []; seen = set()   # in BFS's words; the outlet's report is linked in the sources (no outside text in the article)
     for h in NEWS.get('items') or []:
         d = pdt(h.get('d'))
         if not d or d < start or h.get('c') != 'inj': continue
@@ -721,19 +721,19 @@ def prediction(g):
     wn = g['home'] if h > a else g['away']
     return f"{tm_name(wn)} {max(h, a)}, {tm_name(g['away'] if wn == g['home'] else g['home'])} {min(h, a)}" + (f" ({an_n(round(wp * 100))} {round(wp * 100)}% win chance from the spread)" if wp else '')
 def props_lines(gs, w, n=3):
-    """props to know: BFF's predicted lines for the game's headliners and its best touchdown chances (no picks: BFF
+    """props to know: BFS's predicted lines for the game's headliners and its best touchdown chances (no picks: BFS
     sets lines where it expects books to, from its own numbers, and says how often such overs have hit)"""
     T = {t for g in gs for t in (g['home'], g['away'])}; out = []
     td = sorted(lines_for(T, w, 'td'), key=lambda x: -x['po'])[:2]
     if td:
         tdw = [PI[x['pid']]['n'] + ' ' + str(round(x['po'] * 100)) + '%' for x in td]
-        out.append(f"Most likely to score: {andj(tdw)} (BFF's chance of any rushing, receiving or return touchdown).")
+        out.append(f"Most likely to score: {andj(tdw)} (BFS's chance of any rushing, receiving or return touchdown).")
     yds = sorted([x for x in lines_for(T, w) if x['k'] in ('py', 'ty', 'ry')], key=lambda x: -x['line'])
     seen = set()
     for x in yds:
         if x['pid'] in seen or len(out) >= n + 1: continue
         seen.add(x['pid']); p = PI[x['pid']]
-        out.append(f"{p['n']}: BFF expects his {SNAME[x['k']]} line around {x['line']} (projects {fnum(round(x['mm'], 1))}).")
+        out.append(f"{p['n']}: BFS expects his {SNAME[x['k']]} line around {x['line']} (projects {fnum(round(x['mm'], 1))}).")
     return out
 
 
@@ -764,9 +764,9 @@ def write_outlook(gs, key, label):
                        + [f"Sit {p['n']} ({p['p']}, {p['t']}): only {p['p']}{wr} this week after ranking {p['p']}{ur} most weeks." for _, p, wr, ur in sit]))
         ment += [x[1] for x in st + sit]
     bl = props_lines(gs, w)
-    if bl: body.append(H_('Props to know')); body.append(UL(bl + ['Lines are BFF\'s predictions of where books will post them, not picks. For entertainment, 21+ where legal.']))
+    if bl: body.append(H_('Props to know')); body.append(UL(bl + ['Lines are BFS\'s predictions of where books will post them, not picks. For entertainment, 21+ where legal.']))
     preds = [prediction(g) for g in gs if prediction(g)]
-    if preds: body.append(H_('The score Vegas implies')); body.append(P_(' '.join(f"{x}." for x in preds) + " That score is Vegas' implied points, not a BFF model; the fantasy calls above are ours, and this outlook updates until kickoff."))
+    if preds: body.append(H_('The score Vegas implies')); body.append(P_(' '.join(f"{x}." for x in preds) + " That score is Vegas' implied points, not a BFS model; the fantasy calls above are ours, and this outlook updates until kickoff."))
     night = ghour(g0) >= 19 and len(gs) == 1
     day = DOW[gday(g0).weekday()]
     show = {'Thursday': 'Thursday Night Football', 'Monday': 'Monday Night Football', 'Sunday': 'Sunday Night Football'}.get(day) if night else None
@@ -806,7 +806,7 @@ def capsule(g, key):
         if wr and ur and wr + 8 <= ur: angle = pick([f"The sneaky play is {p['n']}: he ranks {p['p']}{wr} this week, well above his usual {p['p']}{ur}.", f"Keep an eye on {p['n']}, who jumps to {p['p']}{wr} this week from his usual {p['p']}{ur}."], key, p['id']); break
     if not angle:
         x = (sorted(lines_for({g['home'], g['away']}, w, 'td'), key=lambda x: -x['po']) or [None])[0]
-        if x: angle = f"Most likely to find the end zone, by BFF's numbers: {PI[x['pid']]['n']}, at {round(x['po'] * 100)}%."
+        if x: angle = f"Most likely to find the end zone, by BFS's numbers: {PI[x['pid']]['n']}, at {round(x['po'] * 100)}%."
     if angle: s += ' ' + angle
     outs = injured({g['home'], g['away']}, w, ('Out', 'Doubtful'))
     if outs: s += ' ' + dot(f"Out: {andj([p['n'] for p in outs[:3]])}")
@@ -845,7 +845,7 @@ def write_sunday_outlook(gs, key):
     for g in gs:
         body.append(GH(g)); s, tp = capsule(g, key); body.append(P_(s)); ment += tp
     bl = props_lines(gs, w, 4)
-    if bl: body.append(H_('Props to know')); body.append(UL(bl + ['Lines are BFF\'s predictions of where books will post them, not picks. For entertainment, 21+ where legal.']))
+    if bl: body.append(H_('Props to know')); body.append(UL(bl + ['Lines are BFS\'s predictions of where books will post them, not picks. For entertainment, 21+ where legal.']))
     title = pick([f"Week {w} Sunday outlook: {hi['away']}-{hi['home']} headlines {an_n(len(gs))} {len(gs)}-game slate" if hi else f"Week {w} Sunday outlook",
                   f"Week {w} Sunday outlook: every game's fantasy angle", f"Sunday, week {w}: who to start, who to sit, what Vegas expects"], key, 't')
     dek = f"Things to know, start/sit calls, every game's fantasy outlook and props to know for all {len(gs)} Sunday games. Updates until kickoff."
@@ -949,7 +949,7 @@ def write_landscape(w, key):
     wav = sorted(wav, key=lambda p: -(pjn(p) + 2 * ((usage_change(p, w) or (0,))[0])))[:6]
     if wav:
         body.append(H_('Waiver wire priorities'))
-        body.append(UL([f"{p['n']} ({p['p']}, {p['t']}, {p['p']}{pos_rank(p)} for the rest of the season by BFF, so likely on waivers in 12-team leagues): projects for {f1(pjn(p))} a game going forward" + (", and his usage is climbing" if (usage_change(p, w) or (0,))[0] >= 2 else '') + '.' for p in wav]))
+        body.append(UL([f"{p['n']} ({p['p']}, {p['t']}, {p['p']}{pos_rank(p)} for the rest of the season by BFS, so likely on waivers in 12-team leagues): projects for {f1(pjn(p))} a game going forward" + (", and his usage is climbing" if (usage_change(p, w) or (0,))[0] >= 2 else '') + '.' for p in wav]))
         ment += wav
     bl = [p for p in P if p['p'] != 'QB' and (p.get('g') or 0) >= 3 and p.get('xfpg') and p.get('fpg') is not None and p['xfpg'] >= 9 and p['xfpg'] - p['fpg'] >= 2.5 and p.get('inj') not in ('Out', 'IR')]
     sh = [p for p in P if p['p'] != 'QB' and (p.get('g') or 0) >= 3 and p.get('xfpg') and p.get('fpg') is not None and p['fpg'] >= 11 and p['fpg'] - p['xfpg'] >= 3]
@@ -970,14 +970,14 @@ def write_landscape(w, key):
     gr = lambda k: [e for e in C.get(k) or [] if e.get('res') in ('hit', 'miss')]
     if gr('start') or gr('sit'):
         a, b = gr('start'), gr('sit')
-        body.append(H_("BFF's calls scorecard"))
+        body.append(H_("BFS's calls scorecard"))
         body.append(P_(f"Our week {w} must starts finished as starters {sum(e['res'] == 'hit' for e in a)} of {len(a)} times" + (f", and our must sits finished outside the starter spots {sum(e['res'] == 'hit' for e in b)} of {len(b)} times." if b else '.')
                        + " Every call is graded with official stats in Fantasy Help, Weekly calls."))
     lead = (ris[0][1] if ris else top_all[0][0] if top_all else None)
     title = pick([f"Week {w} fantasy landscape: {poss(lead['n'])} rise, waiver priorities and what changed" if lead else f"Week {w} fantasy landscape",
                   f"After week {w}: risers, fallers and the waiver wire", f"The fantasy landscape after week {w}: who's up, who's down, who to add"], key, 't')
     dek = f"Week {w}'s MVPs, the risers and fallers by usage, injury fallout, waiver priorities, buy-low and sell-high targets and a look at week {nw}."
-    return dict(kind='landscape', src=[{'s': 'Official stats and usage (nflverse)', 'u': 'https://github.com/nflverse/nflverse-data'}, {'s': 'BFF projections and weekly calls', 'u': ''}],
+    return dict(kind='landscape', src=[{'s': 'Official stats and usage (nflverse)', 'u': 'https://github.com/nflverse/nflverse-data'}, {'s': 'BFS projections and weekly calls', 'u': ''}],
                 title=title, dek=dek, body=body, players=uniq(ment), teams=[], wk=w, img={'k': 'player', 'pid': lead['id']} if lead else None), None
 
 
@@ -994,7 +994,7 @@ def teammates(p, n=3):
 def write_breaking(p, ev, key):
     fresh()
     w = p.get('nw') or D['asof']['next_week']; kind = ev['kind']; n = p['n']; ln = last(n)
-    if kind == 'out' and 'for the season' in (p.get('injn') or ''): kind = 'season'   # BFF already has him out for the season
+    if kind == 'out' and 'for the season' in (p.get('injn') or ''): kind = 'season'   # BFS already has him out for the season
     if kind in ('reinstate', 'reinstated'): return write_reinstate(p, ev, key, kind)
     what = {'season': f"{n} is out for the rest of the season", 'ir': f"{n} has been placed on injured reserve", 'out': f"{n} has been ruled out for week {w}", 'doubtful': f"{n} is doubtful for week {w}",
             'traded': f"{n} has been traded", 'released': f"{n} has been released", 'activated': f"{n} has been activated from injured reserve"}[kind]
@@ -1016,37 +1016,37 @@ def write_breaking(p, ev, key):
     ur = usual_rank(p); g_ = p.get('g') or 0
     s = f"{ln} has averaged {f1(p.get('fpg') or 0)} PPR points over {cnt(g_, 'game')} this season" if g_ else f"{ln} has not played this season"
     # "ranks 2nd among running backs", not "an RB2" (which reads as a tier, the 13th to 24th back)
-    if ur and ur <= 60: s += f" and ranks {ordn(ur)} among {POSN[p['p']]} in BFF's per-game rest-of-season projection when healthy"
+    if ur and ur <= 60: s += f" and ranks {ordn(ur)} among {POSN[p['p']]} in BFS's per-game rest-of-season projection when healthy"
     s += '.'
     if kind == 'ir' and p.get('ret'):
         rep = f"; he was {p['injn'][0].lower() + p['injn'][1:]}" if p.get('injs') == 'news' and p.get('injn') else ''
-        s += (f" Players on injured reserve must miss at least four games{rep}. BFF expects him back around week {p['ret']} at the earliest, and those returns often slip."
-              if p['ret'] <= 18 else f" Players on injured reserve must miss at least four games{rep}, and BFF doesn't expect him back this season.")
+        s += (f" Players on injured reserve must miss at least four games{rep}. BFS expects him back around week {p['ret']} at the earliest, and those returns often slip."
+              if p['ret'] <= 18 else f" Players on injured reserve must miss at least four games{rep}, and BFS doesn't expect him back this season.")
     body.append(P_(s))
     tm = teammates(p)
     if kind == 'activated':
         pw_ = proj_wk(p, w)
         body.append(H_('His outlook'))
-        body.append(P_(f"BFF projects {ln} for {f1(pw_)} PPR points in week {w}" + (f", which makes him {'an' if p['p'] == 'RB' else 'a'} {p['p']}{wk_rank(p, w)} for the week" if pw_ > 0 and wk_rank(p, w) else '') + ". First games back from injured reserve can come with a snap count, so the projection leans conservative." if pw_ > 0 else f"BFF does not project {ln} to play in week {w} yet; his projection returns once he is expected to suit up."))
+        body.append(P_(f"BFS projects {ln} for {f1(pw_)} PPR points in week {w}" + (f", which makes him {'an' if p['p'] == 'RB' else 'a'} {p['p']}{wk_rank(p, w)} for the week" if pw_ > 0 and wk_rank(p, w) else '') + ". First games back from injured reserve can come with a snap count, so the projection leans conservative." if pw_ > 0 else f"BFS does not project {ln} to play in week {w} yet; his projection returns once he is expected to suit up."))
         if tm:
             body.append(H_('Whose role shrinks'))
             body.append(UL([f"{q['n']} ({depth(q)}) projects for {f1(proj_wk(q, w))} in week {w}." for q in tm if proj_wk(q, w) > 0] or [f"No {tm_name(p['t'])} {p['p']} projects for meaningful points behind {ln}."]))
         body.append(H_('What to do'))
         body.append(UL([f"Move {ln} out of your IR slot and back into your lineup plans" + (f"; at {f1(pw_)} projected points he is worth starting over most bench options." if pw_ >= 10 else "; give him a week to show his workload if you have a steadier option."),
-                        "BFF's projections, rankings and trade values already reflect this, or will after the next data update (every 6 hours)."]))
+                        "BFS's projections, rankings and trade values already reflect this, or will after the next data update (every 6 hours)."]))
         dek = f"{what}. His outlook for week {w}, whose role shrinks on the {tm_name(p['t'])}, and what to do with your lineup."
-        return dict(kind='breaking', title=title, dek=dek, body=body, players=uniq([p] + tm), teams=[p['t']], wk=w, img={'k': 'player', 'pid': p['id']}, src=[{'s': 'BFF projections and depth charts (nflverse)', 'u': ''}]), None
+        return dict(kind='breaking', title=title, dek=dek, body=body, players=uniq([p] + tm), teams=[p['t']], wk=w, img={'k': 'player', 'pid': p['id']}, src=[{'s': 'BFS projections and depth charts (nflverse)', 'u': ''}]), None
     if p['p'] == 'QB': tm = [q for q in tm if proj_wk(q, w) > 0 or q.get('qbs')][:1] or tm[:1]
     body.append(H_('Who benefits'))
-    # BFF's numbers still have him playing when the news comes in between data updates (the update shifts his work to the
+    # BFS's numbers still have him playing when the news comes in between data updates (the update shifts his work to the
     # others): those projections are from before the news, so they are labeled that way and the waiver call uses the
     # depth chart instead
     stale = kind in ('out', 'doubtful', 'ir', 'season') and proj_wk(p, w) > 0
-    if any(proj_wk(q, w) > 0 for q in tm): tm = [q for q in tm if proj_wk(q, w) > 0 or not likely_free(q)]   # (a backup BFF has at zero is hurt or inactive himself)
+    if any(proj_wk(q, w) > 0 for q in tm): tm = [q for q in tm if proj_wk(q, w) > 0 or not likely_free(q)]   # (a backup BFS has at zero is hurt or inactive himself)
     if tm:
         L = []
         for q in tm:
-            cl = ([f"projected for {f1(proj_wk(q, w))} in week {w} before the news" if stale else f"projects for {f1(proj_wk(q, w))} in week {w}"] if proj_wk(q, w) > 0 else []) + ([f"ranks outside BFF's top {ROST[q['p']]} at {q['p']}, so he is likely on waivers"] if likely_free(q) else [])
+            cl = ([f"projected for {f1(proj_wk(q, w))} in week {w} before the news" if stale else f"projects for {f1(proj_wk(q, w))} in week {w}"] if proj_wk(q, w) > 0 else []) + ([f"ranks outside BFS's top {ROST[q['p']]} at {q['p']}, so he is likely on waivers"] if likely_free(q) else [])
             L.append(f"{q['n']} ({depth(q)})" + (' ' + andj(cl) if cl else '') + '.')
         if p['p'] == 'QB' and tm: L[0] = L[0].rstrip('.') + '; he is the expected starter.'
         body.append(UL(L))
@@ -1057,16 +1057,16 @@ def write_breaking(p, ev, key):
         nxt = next((q for q in tm if q.get('role') == p['p'] + '2'), None) if p.get('role') == p['p'] + '1' else None
         if stale and p['p'] == 'RB' and nxt:
             body.append(P_(f"Waiver priority: {nxt['n']} is next in line for {poss(n if last(nxt['n']) == ln else ln)} carries" + (", and he is the add if he is on your wire." if likely_free(nxt) else ", though he is likely rostered already.")
-                           + f" BFF's projections give him the extra work with the next data update (within 3 hours)."))
+                           + f" BFS's projections give him the extra work with the next data update (within 3 hours)."))
         elif stale and p['p'] == 'QB' and nxt:
-            body.append(P_(f"{nxt['n']} is next in line to start. He is worth a waiver claim mainly in two-quarterback and superflex leagues; BFF's projections move the starts to him with the next data update (within 3 hours)."))
+            body.append(P_(f"{nxt['n']} is next in line to start. He is worth a waiver claim mainly in two-quarterback and superflex leagues; BFS's projections move the starts to him with the next data update (within 3 hours)."))
         elif stale:
-            body.append(P_(f"{poss(ln)} targets usually spread across several players, so there is no must-add yet; BFF's projections shift them to the other {tm_name(p['t'])} receivers with the next data update (within 3 hours)."))
+            body.append(P_(f"{poss(ln)} targets usually spread across several players, so there is no must-add yet; BFS's projections shift them to the other {tm_name(p['t'])} receivers with the next data update (within 3 hours)."))
         elif free: body.append(P_(f"Waiver priority: {free[0]['n']} is the add if he is on your wire; at {f1(proj_wk(free[0], w))} projected points he is a real option in week {w}."))
-        elif any(likely_free(q) for q in tm): body.append(P_(f"Nobody behind {ln} projects as a must-add: the work likely spreads out, so check BFF's waiver list for the week's best options instead."))
+        elif any(likely_free(q) for q in tm): body.append(P_(f"Nobody behind {ln} projects as a must-add: the work likely spreads out, so check BFS's waiver list for the week's best options instead."))
         else: body.append(P_(f"The {tm_name(p['t'])} depth behind {ln} is mostly rostered, so look for help elsewhere on waivers."))
     else:
-        body.append(P_(f"The {tm_name(p['t'])} have no clear replacement at {p['p']} in BFF's data, so expect a committee."))
+        body.append(P_(f"The {tm_name(p['t'])} have no clear replacement at {p['p']} in BFS's data, so expect a committee."))
     if p['p'] in ('WR', 'TE'):
         qb = qb_of(p['t'])
         # his season points per game, not the rest-of-season projection, which drops to zero once he is ruled out
@@ -1074,22 +1074,22 @@ def write_breaking(p, ev, key):
         best = (p.get('g') or 0) >= 3 and (p.get('fpg') or 0) > top
         if qb and (ts >= .18 or best):   # only when he really is a top target
             body.append(P_(f"For {qb['n']}, losing " + (f"a receiver who draws {round(ts * 100)}% of the targets" if ts >= .18 else "his best receiver") + " lowers the ceiling"
-                           + ("." if stale else "; BFF's projections already shift those targets to the receivers still active.")))
+                           + ("." if stale else "; BFS's projections already shift those targets to the receivers still active.")))
     body.append(H_('What to do'))
     body.append(UL([{'season': f"In redraft leagues {ln} can go to an IR slot if your league has one, or be dropped for a player who can help this year; in dynasty leagues, hold him for next season.",
                      'ir': f"Move {ln} to an IR slot if your league has one; do not drop him unless you need the roster spot for a starter.",
                      'out': f"Start someone else in week {w}; {ln} keeps his rest-of-season value.", 'doubtful': f"Plan to start someone else in week {w} and check the inactive list 90 minutes before kickoff.",
                      'traded': "Wait for his new role before moving him; trade values update after the next data run.", 'released': "He is droppable in most leagues until he signs somewhere."}[kind],
-                    "BFF's projections, rankings and trade values already reflect this, or will after the next data update (every 6 hours)."]))
+                    "BFS's projections, rankings and trade values already reflect this, or will after the next data update (every 6 hours)."]))
     dek = f"{what}. Who benefits on the {tm_name(p['t'])}, waiver moves and what to do with your lineup."
-    src = ([{'s': ev['src'], 'u': ev['url']}] if ev.get('url') else []) + [{'s': 'BFF projections and depth charts (nflverse)', 'u': ''}]
+    src = ([{'s': ev['src'], 'u': ev['url']}] if ev.get('url') else []) + [{'s': 'BFS projections and depth charts (nflverse)', 'u': ''}]
     art = dict(kind='breaking', title=title, dek=dek, body=body, players=uniq([p] + tm), teams=[p['t']], wk=w, img={'k': 'player', 'pid': p['id']}, src=src)
     if ev.get('nh'): art['nh'] = ev['nh']   # the report it came from, so a later check can still read it after it leaves the news feed
     return art, None
 
 
 def write_reinstate(p, ev, key, kind):
-    """a player away from his team on a reserve list who applies for (or gets) reinstatement: BFF's data only (his last
+    """a player away from his team on a reserve list who applies for (or gets) reinstatement: BFS's data only (his last
     game, his last season as a regular), what has to happen before he can play, and what to do"""
     n = p['n']; ln = last(n); a = p.get('away') or {}; tm = tm_name(p['t']); src = ev.get('src') or 'news reports'
     title = pick([f"{n} applies for reinstatement: what it means for fantasy", f"{n} seeks a return: the fantasy outlook"] if kind == 'reinstate'
@@ -1100,12 +1100,12 @@ def write_reinstate(p, ev, key, kind):
         ([f"In {a['y']}, his last season as a fantasy regular, he averaged {f1(a['ppg'])} PPR points over {cnt(a['g'], 'game')}."] if a.get('y') else [])
     if L: body.append(P_(' '.join(L)))
     body.append(H_('What it means for fantasy'))
-    body.append(UL([("BFF projects him for 0 until a team has him on its active roster; then his projection, ranking and trade value come back with the next data update (every 6 hours)."
-                     if kind == 'reinstate' else "Once he is on a team's active roster, BFF projects him again with the next data update (every 6 hours)."),
+    body.append(UL([("BFS projects him for 0 until a team has him on its active roster; then his projection, ranking and trade value come back with the next data update (every 6 hours)."
+                     if kind == 'reinstate' else "Once he is on a team's active roster, BFS projects him again with the next data update (every 6 hours)."),
                     "Redraft leagues: he is a stash only if you have an open bench spot" + (f"; he has not played since {a['last'][0]} and has no role on a team yet." if a.get('last') else "; he has no role on a team yet."),
                     "Dynasty leagues: hold him if you have him; his value depends on where he plays next."]))
     dek = f"{n} {'has applied for reinstatement' if kind == 'reinstate' else 'has been reinstated'}. What has to happen before he can play, and what to do with him in your league."
-    src_ = ([{'s': ev['src'], 'u': ev['url']}] if ev.get('url') else []) + [{'s': 'BFF data (nflverse)', 'u': ''}]
+    src_ = ([{'s': ev['src'], 'u': ev['url']}] if ev.get('url') else []) + [{'s': 'BFS data (nflverse)', 'u': ''}]
     art = dict(kind='breaking', title=title, dek=dek, body=body, players=[p['id']], teams=[p['t']], wk=p.get('nw') or D['asof']['next_week'], img={'k': 'player', 'pid': p['id']}, src=src_)
     if ev.get('nh'): art['nh'] = ev['nh']
     return art, None
@@ -1116,7 +1116,7 @@ DIAG_RE = re.compile(r"\b(with|after|due to|suffers|suffered|has) (an? )?((torn|
 def breaking_events():
     """fresh, fantasy-relevant news: official injury report and transactions (data run), and headlines (every 2 hours)"""
     E = []
-    # fantasy-relevant: a top-150 player by BFF's rest-of-season numbers, or a real role; a backup quarterback is news only as the starter
+    # fantasy-relevant: a top-150 player by BFS's rest-of-season numbers, or a real role; a backup quarterback is news only as the starter
     rel = lambda p: p and (ovr_rank(p) <= 150 or (p['p'] == 'QB' and (p.get('role') == 'QB1' or p.get('qbs')))
                            or (p['p'] != 'QB' and ((p.get('rl') or 0) >= 9 or p.get('role') in ('RB1', 'WR1', 'WR2', 'TE1'))))
     def kicked(p):   # his next game has started: "ruled out" for it is no longer news
@@ -1188,8 +1188,8 @@ def breaking_events():
 #    5: season-ending news is its own kind of breaking story (not "ruled out for week N"), with the diagnosis; recaps
 #       note a player since ruled out for the season or placed on injured reserve
 #    7: the analyst voice (verdict-first player notes, scoring plays told as sentences, the line explained in words)
-WV = 8   # 8: BFF's own data only; verdicts that match the numbers (a low projection beaten is not "paid off"), the second
-#          half and the go-ahead score told in words, late-week ranks against the whole week, injuries in BFF's words
+WV = 8   # 8: BFS's own data only; verdicts that match the numbers (a low projection beaten is not "paid off"), the second
+#          half and the go-ahead score told in words, late-week ranks against the whole week, injuries in BFS's words
 def publish(aid, key, made, once=False):
     art, digest = made
     if not art: return False
@@ -1201,7 +1201,7 @@ def publish(aid, key, made, once=False):
     if old and digest:
         ch = change_notes(old.get('digest'), digest)
         if ch: notes = [[now, 'Updated: ' + '; '.join(ch) + '.']] + notes[:4]
-    ARTS[aid] = dict(art, id=aid, key=key, sig=sig, digest=digest, notes=notes, pub=(old or {}).get('pub') or now, upd=now, by='BFF Data Desk', season=SEASON, wv=WV)
+    ARTS[aid] = dict(art, id=aid, key=key, sig=sig, digest=digest, notes=notes, pub=(old or {}).get('pub') or now, upd=now, by='BFS Data Desk', season=SEASON, wv=WV)
     print(('updated' if old else 'published'), aid, '|', ARTS[aid]['title']); return True
 
 
@@ -1256,7 +1256,7 @@ def correct_breaking():
         said = f"had been ruled out for week {w}" if kind == 'out' else f"was doubtful for week {w}" if kind == 'doubtful' else 'was out for the season'
         a.update(title=f"Correction: {poss(p['n'])} {'status' if kind == 'season' else f'week {w} status'}", dek=f"An earlier version of this story said {p['n']} {said}. {verdict}.",
                  body=[['p', f"An earlier version of this story said {p['n']} {said}. {verdict}: {why}."],
-                       ['p', f"For {poss(p['n'])} current status, see his player card, which follows the official injury report. BFF's breaking-news check now ties a status to the player the headline names and to the game it is about, and waits for confirmation when a report only says what could happen."]],
+                       ['p', f"For {poss(p['n'])} current status, see his player card, which follows the official injury report. BFS's breaking-news check now ties a status to the player the headline names and to the game it is about, and waits for confirmation when a report only says what could happen."]],
                  fix=1, upd=iso(NOW), notes=[[iso(NOW), 'Corrected: the original story was wrong (see above).' if verdict == 'That was wrong' else 'Corrected: the original story went further than its source (see above).']] + list(a.get('notes') or [])[:4])
         print('corrected', a['id'], '|', why); n_ += 1
     return n_

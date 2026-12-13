@@ -1,0 +1,419 @@
+{
+ "fantasy": {
+  "nba": {
+   "k": 11.11,
+   "r": 0.152,
+   "players_tested": 2003,
+   "rmse_test": {
+    "BFS": 5.647,
+    "season so far": 6.195,
+    "last 15 days": 7.476,
+    "last season": 7.826
+   }
+  },
+  "nhl": {
+   "k": 24.14,
+   "r": 0.036,
+   "players_tested": 3232,
+   "rmse_test": {
+    "BFS": 0.288,
+    "season so far": 0.361,
+    "last 15 days": 0.536,
+    "last season": 0.334
+   }
+  }
+ },
+ "nba": {
+  "bfs": {
+   "cap": 20.0,
+   "win_w": 1.0,
+   "half": 150.0,
+   "carry": 0.45,
+   "lam": 4.0,
+   "scale": 0.1867
+  },
+  "elo": {
+   "K": 12,
+   "home": 60,
+   "revert": 0.55,
+   "mov": true
+  },
+  "coef": [
+   0.14961,
+   0.02903,
+   0.15858,
+   0.04462,
+   -0.0239
+  ],
+  "pyth": 14.23,
+  "test": {
+   "seasons": [
+    2022,
+    2026
+   ],
+   "train": [
+    2013,
+    2020
+   ],
+   "methods": {
+    "SRS": {
+     "logloss": 0.6328,
+     "brier": 0.2207,
+     "picked": 0.6478,
+     "games": 6585,
+     "rank_acc": 0.6692
+    },
+    "Record": {
+     "logloss": 0.6371,
+     "brier": 0.2232,
+     "picked": 0.6399,
+     "games": 6585,
+     "rank_acc": 0.6383
+    },
+    "Elo": {
+     "logloss": 0.6226,
+     "brier": 0.2166,
+     "picked": 0.6576,
+     "games": 6585,
+     "rank_acc": 0.6773
+    },
+    "BFS Power (final)": {
+     "logloss": 0.6185,
+     "brier": 0.2148,
+     "picked": 0.6607,
+     "games": 6585,
+     "rank_acc": 0.6817
+    }
+   }
+  }
+ },
+ "nhl": {
+  "bfs": {
+   "cap": 7.5,
+   "win_w": 0.0,
+   "half": 400.0,
+   "carry": 0.6,
+   "lam": 8.0,
+   "scale": 0.6766
+  },
+  "elo": {
+   "K": 8,
+   "home": 35,
+   "revert": 0.4,
+   "mov": true
+  },
+  "coef": [
+   0.30508,
+   0.07699,
+   0.22048,
+   -0.01906,
+   -0.02592
+  ],
+  "pyth": 2.19,
+  "test": {
+   "seasons": [
+    2022,
+    2026
+   ],
+   "train": [
+    2013,
+    2020
+   ],
+   "methods": {
+    "SRS": {
+     "logloss": 0.6767,
+     "brier": 0.2419,
+     "picked": 0.5774,
+     "games": 6993,
+     "rank_acc": 0.6087
+    },
+    "Record": {
+     "logloss": 0.6773,
+     "brier": 0.2422,
+     "picked": 0.5751,
+     "games": 6993,
+     "rank_acc": 0.5786
+    },
+    "Elo": {
+     "logloss": 0.6668,
+     "brier": 0.2372,
+     "picked": 0.5894,
+     "games": 6993,
+     "rank_acc": 0.6261
+    },
+    "BFS Power (final)": {
+     "logloss": 0.6646,
+     "brier": 0.2362,
+     "picked": 0.5957,
+     "games": 6993,
+     "rank_acc": 0.6248
+    }
+   }
+  }
+ },
+ "mlb": {
+  "bfs": {
+   "cap": 2.5,
+   "win_w": 0.75,
+   "half": 400.0,
+   "carry": 0.6,
+   "lam": 8.0,
+   "scale": 0.6189
+  },
+  "elo": {
+   "K": 3,
+   "home": 25,
+   "revert": 0.4,
+   "mov": true
+  },
+  "coef": [
+   0.001,
+   0.14941,
+   -0.0996,
+   0.14663,
+   -0.00697
+  ],
+  "pyth": 1.78,
+  "test": {
+   "seasons": [
+    2022,
+    2026
+   ],
+   "train": [
+    2013,
+    2020
+   ],
+   "methods": {
+    "SRS": {
+     "logloss": 0.6855,
+     "brier": 0.2462,
+     "picked": 0.552,
+     "games": 12351,
+     "rank_acc": 0.5153
+    },
+    "Record": {
+     "logloss": 0.6849,
+     "brier": 0.2459,
+     "picked": 0.5506,
+     "games": 12351,
+     "rank_acc": 0.5145
+    },
+    "Elo": {
+     "logloss": 0.6797,
+     "brier": 0.2434,
+     "picked": 0.5666,
+     "games": 12351,
+     "rank_acc": 0.5695
+    },
+    "BFS Power (final)": {
+     "logloss": 0.6797,
+     "brier": 0.2434,
+     "picked": 0.5678,
+     "games": 12351,
+     "rank_acc": 0.5695
+    }
+   }
+  }
+ },
+ "ncaam": {
+  "bfs": {
+   "cap": 50.0,
+   "win_w": 0.0,
+   "half": 250.0,
+   "carry": 0.6,
+   "lam": 1.0,
+   "scale": 0.1677
+  },
+  "elo": {
+   "K": 32,
+   "home": 110,
+   "revert": 0.25,
+   "mov": true
+  },
+  "coef": [
+   0.17779,
+   0.0,
+   0.35506,
+   -0.05754,
+   -0.13016
+  ],
+  "pyth": 8.11,
+  "test": {
+   "seasons": [
+    2022,
+    2026
+   ],
+   "train": [
+    2013,
+    2020
+   ],
+   "methods": {
+    "SRS": {
+     "logloss": 0.5431,
+     "brier": 0.1812,
+     "picked": 0.7253,
+     "games": 31039,
+     "rank_acc": 0.5105
+    },
+    "Record": {
+     "logloss": 0.5733,
+     "brier": 0.1952,
+     "picked": 0.7062,
+     "games": 31039,
+     "rank_acc": 0.4989
+    },
+    "Elo": {
+     "logloss": 0.5321,
+     "brier": 0.1786,
+     "picked": 0.7303,
+     "games": 31039,
+     "rank_acc": 0.5168
+    },
+    "BFS Power (final)": {
+     "logloss": 0.5115,
+     "brier": 0.172,
+     "picked": 0.738,
+     "games": 31039,
+     "rank_acc": 0.4817
+    }
+   }
+  }
+ },
+ "ncaaf": {
+  "bfs": {
+   "cap": 70.0,
+   "win_w": 2.0,
+   "half": 400.0,
+   "carry": 0.6,
+   "lam": 1.0,
+   "scale": 0.1015
+  },
+  "elo": {
+   "K": 40,
+   "home": 70,
+   "revert": 0.25,
+   "mov": true
+  },
+  "coef": [
+   0.10242,
+   0.00285,
+   -0.14879,
+   -0.08366
+  ],
+  "pyth": 2.22,
+  "test": {
+   "seasons": [
+    2022,
+    2025
+   ],
+   "train": [
+    2013,
+    2020
+   ],
+   "methods": {
+    "SRS": {
+     "logloss": 0.539,
+     "brier": 0.1817,
+     "picked": 0.725,
+     "games": 15024,
+     "rank_acc": 0.4785
+    },
+    "Record": {
+     "logloss": 0.5937,
+     "brier": 0.2044,
+     "picked": 0.6786,
+     "games": 15024,
+     "rank_acc": 0.44
+    },
+    "Elo": {
+     "logloss": 0.5071,
+     "brier": 0.1693,
+     "picked": 0.7435,
+     "games": 15024,
+     "rank_acc": 0.5083
+    },
+    "AP poll": {
+     "picked": 0.7692,
+     "games": 1122,
+     "bfs_same": 0.7888
+    },
+    "BFS Power (final)": {
+     "logloss": 0.4807,
+     "brier": 0.1598,
+     "picked": 0.7593,
+     "games": 15024,
+     "rank_acc": 0.4703
+    }
+   }
+  }
+ },
+ "nfl": {
+  "bfs": {
+   "cap": 52.5,
+   "win_w": 0.0,
+   "half": 400.0,
+   "carry": 0.35,
+   "lam": 4.0,
+   "scale": 0.1482
+  },
+  "elo": {
+   "K": 25,
+   "home": 55,
+   "revert": 0.55,
+   "mov": true
+  },
+  "coef": [
+   0.10172,
+   0.04786,
+   0.21663,
+   -0.00614
+  ],
+  "pyth": 2.82,
+  "test": {
+   "seasons": [
+    2019,
+    2025
+   ],
+   "train": [
+    2010,
+    2018
+   ],
+   "methods": {
+    "SRS": {
+     "logloss": 0.6571,
+     "brier": 0.2323,
+     "picked": 0.6095,
+     "games": 1954,
+     "rank_acc": 0.5024
+    },
+    "Record": {
+     "logloss": 0.6582,
+     "brier": 0.2331,
+     "picked": 0.6054,
+     "games": 1954,
+     "rank_acc": 0.4491
+    },
+    "Elo": {
+     "logloss": 0.6385,
+     "brier": 0.2236,
+     "picked": 0.6387,
+     "games": 1954,
+     "rank_acc": 0.4993
+    },
+    "Vegas (closing spread)": {
+     "logloss": 0.6079,
+     "brier": 0.2105,
+     "picked": 0.6627,
+     "games": 1954
+    },
+    "BFS Power (final)": {
+     "logloss": 0.6363,
+     "brier": 0.2226,
+     "picked": 0.6366,
+     "games": 1954,
+     "rank_acc": 0.5054
+    }
+   }
+  }
+ }
+}

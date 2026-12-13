@@ -1,4 +1,4 @@
-"""BFF features (version 5): one row per player-game with everything known before kickoff.
+"""BFS features (version 5): one row per player-game with everything known before kickoff.
 
 Built for the research backtests and (once tested) the live site. Each row's features come only from
   - the player's earlier games this season (season-to-date averages and recent form, which fades by half every 2.5 games),

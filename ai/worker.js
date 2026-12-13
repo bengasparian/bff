@@ -1,7 +1,7 @@
-// BFF's AI server: a free Cloudflare Worker with Workers AI (the free plan includes 10,000 Neurons a day, a few hundred
-// Ask BFF answers; past that, Ask BFF gives its quick answers until midnight UTC). The page sends BFF's rules, the facts
+// BFS's AI server: a free Cloudflare Worker with Workers AI (the free plan includes 10,000 Neurons a day, a few hundred
+// Ask BFS answers; past that, Ask BFS gives its quick answers until midnight UTC). The page sends BFS's rules, the facts
 // for the question and the last few messages; this runs an open model on them and streams the reply back. Nothing is
-// stored. Only BFF's own pages may call it, requests and replies are capped, and one visitor can ask 20 questions in 10
+// stored. Only BFS's own pages may call it, requests and replies are capped, and one visitor can ask 20 questions in 10
 // minutes. Setup: Workers & Pages > Create > Hello World, name it bff-ai, paste this code, then Settings > Bindings > Add >
 // Workers AI with the name AI, and deploy. Put its address in accounts.json ("ai").
 // Models, tried in order (Cloudflare retires models: Qwen3 30B, the first one, was deprecated on Nov 20, 2026). A model
@@ -21,7 +21,7 @@ export default {
   async fetch(req, env) {
     const o = req.headers.get('Origin') || '', ok = ORIGINS.includes(o);
     if (req.method === 'OPTIONS') return new Response(null, { status: ok ? 204 : 403, headers: ok ? cors(o) : {} });
-    if (req.method !== 'POST') return new Response('BFF AI: alive', { headers: { 'content-type': 'text/plain' } });
+    if (req.method !== 'POST') return new Response('BFS AI: alive', { headers: { 'content-type': 'text/plain' } });
     if (!ok) return new Response('not allowed', { status: 403 });
     const ip = req.headers.get('CF-Connecting-IP') || '?', now = Date.now(), h = (SEEN.get(ip) || []).filter(t => now - t < 600000);
     if (h.length >= 20) return json(o, 429, { error: 'busy' });
@@ -29,7 +29,7 @@ export default {
     let b; try { b = await req.json(); } catch (e) { return json(o, 400, { error: 'bad' }); }
     const sys = String(b.system || ''), msgs = Array.isArray(b.messages) ? b.messages.slice(-6) : [];
     const tot = sys.length + msgs.reduce((s, m) => s + String((m && m.content) || '').length, 0);
-    if (!sys.startsWith('You are Ask BFF') || sys.length > 8000 || !msgs.length || tot > 40000) return json(o, 400, { error: 'bad' });
+    if (!sys.startsWith('You are Ask BFS') || sys.length > 8000 || !msgs.length || tot > 40000) return json(o, 400, { error: 'bad' });
     const input = { messages: [{ role: 'system', content: sys }].concat(msgs.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').replace(/\s*\/no_think\s*$/, '') }))),
       max_tokens: Math.min(1400, +b.max_tokens || 700), temperature: Math.min(1, Math.max(0, +b.temperature || 0.4)), stream: true };
     let last = null;
