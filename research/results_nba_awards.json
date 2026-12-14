@@ -1,0 +1,353 @@
+{
+ "dpoy": {
+  "p": [
+   1.0,
+   1.0,
+   0.0,
+   1.0,
+   1.0
+  ],
+  "train": {
+   "seasons": [
+    2014,
+    2020
+   ],
+   "no1": 4,
+   "ranks": [
+    1,
+    2,
+    1,
+    1,
+    1,
+    4,
+    5
+   ]
+  },
+  "test": {
+   "seasons": [
+    2021,
+    2026
+   ],
+   "no1": 3,
+   "top3": 4,
+   "n": 6,
+   "detail": {
+    "2021": {
+     "winner": "Rudy Gobert",
+     "rank": 1,
+     "top3": [
+      "Rudy Gobert",
+      "Nerlens Noel",
+      "Joel Embiid"
+     ]
+    },
+    "2022": {
+     "winner": "Marcus Smart",
+     "rank": 8,
+     "top3": [
+      "Robert Williams III",
+      "Jaren Jackson Jr.",
+      "Rudy Gobert"
+     ]
+    },
+    "2023": {
+     "winner": "Jaren Jackson Jr.",
+     "rank": 1,
+     "top3": [
+      "Jaren Jackson Jr.",
+      "Joel Embiid",
+      "Evan Mobley"
+     ]
+    },
+    "2024": {
+     "winner": "Rudy Gobert",
+     "rank": 2,
+     "top3": [
+      "Shai Gilgeous-Alexander",
+      "Rudy Gobert",
+      "Victor Wembanyama"
+     ]
+    },
+    "2025": {
+     "winner": "Evan Mobley",
+     "rank": 7,
+     "top3": [
+      "Shai Gilgeous-Alexander",
+      "Jalen Williams",
+      "Cason Wallace"
+     ]
+    },
+    "2026": {
+     "winner": "Victor Wembanyama",
+     "rank": 1,
+     "top3": [
+      "Victor Wembanyama",
+      "Ausar Thompson",
+      "Shai Gilgeous-Alexander"
+     ]
+    }
+   }
+  }
+ },
+ "roy": {
+  "p": [
+   0.25,
+   0.0
+  ],
+  "train": {
+   "seasons": [
+    2015,
+    2020
+   ],
+   "no1": 6,
+   "ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "test": {
+   "seasons": [
+    2021,
+    2026
+   ],
+   "no1": 5,
+   "top3": 6,
+   "n": 6,
+   "detail": {
+    "2021": {
+     "winner": "LaMelo Ball",
+     "rank": 2,
+     "top3": [
+      "Anthony Edwards",
+      "LaMelo Ball",
+      "Tyrese Haliburton"
+     ]
+    },
+    "2022": {
+     "winner": "Scottie Barnes",
+     "rank": 1,
+     "top3": [
+      "Scottie Barnes",
+      "Evan Mobley",
+      "Franz Wagner"
+     ]
+    },
+    "2023": {
+     "winner": "Paolo Banchero",
+     "rank": 1,
+     "top3": [
+      "Paolo Banchero",
+      "Jalen Williams",
+      "Walker Kessler"
+     ]
+    },
+    "2024": {
+     "winner": "Victor Wembanyama",
+     "rank": 1,
+     "top3": [
+      "Victor Wembanyama",
+      "Chet Holmgren",
+      "Brandon Miller"
+     ]
+    },
+    "2025": {
+     "winner": "Stephon Castle",
+     "rank": 1,
+     "top3": [
+      "Stephon Castle",
+      "Yves Missi",
+      "Alex Sarr"
+     ]
+    },
+    "2026": {
+     "winner": "Cooper Flagg",
+     "rank": 1,
+     "top3": [
+      "Cooper Flagg",
+      "Kon Knueppel",
+      "VJ Edgecombe"
+     ]
+    }
+   }
+  }
+ },
+ "smoy": {
+  "p": [
+   0.5,
+   1.0
+  ],
+  "train": {
+   "seasons": [
+    2014,
+    2020
+   ],
+   "no1": 5,
+   "ranks": [
+    1,
+    2,
+    6,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "test": {
+   "seasons": [
+    2021,
+    2026
+   ],
+   "no1": 4,
+   "top3": 5,
+   "n": 6,
+   "detail": {
+    "2021": {
+     "winner": "Jordan Clarkson",
+     "rank": 1,
+     "top3": [
+      "Jordan Clarkson",
+      "Joe Ingles",
+      "Tim Hardaway Jr."
+     ]
+    },
+    "2022": {
+     "winner": "Tyler Herro",
+     "rank": 1,
+     "top3": [
+      "Tyler Herro",
+      "Cameron Johnson",
+      "Bogdan Bogdanovic"
+     ]
+    },
+    "2023": {
+     "winner": "Malcolm Brogdon",
+     "rank": 1,
+     "top3": [
+      "Malcolm Brogdon",
+      "Bobby Portis",
+      "Russell Westbrook"
+     ]
+    },
+    "2024": {
+     "winner": "Naz Reid",
+     "rank": 4,
+     "top3": [
+      "Caris LeVert",
+      "Malik Monk",
+      "Bogdan Bogdanovic"
+     ]
+    },
+    "2025": {
+     "winner": "Payton Pritchard",
+     "rank": 1,
+     "top3": [
+      "Payton Pritchard",
+      "Ty Jerome",
+      "Russell Westbrook"
+     ]
+    },
+    "2026": {
+     "winner": "Keldon Johnson",
+     "rank": 2,
+     "top3": [
+      "Jaime Jaquez Jr.",
+      "Keldon Johnson",
+      "Dylan Harper"
+     ]
+    }
+   }
+  }
+ },
+ "mip": {
+  "p": [
+   1.0,
+   0.0,
+   16.0
+  ],
+  "train": {
+   "seasons": [
+    2014,
+    2020
+   ],
+   "no1": 4,
+   "ranks": [
+    8,
+    1,
+    1,
+    1,
+    1,
+    4,
+    6
+   ]
+  },
+  "test": {
+   "seasons": [
+    2021,
+    2026
+   ],
+   "no1": 2,
+   "top3": 6,
+   "n": 6,
+   "detail": {
+    "2021": {
+     "winner": "Julius Randle",
+     "rank": 2,
+     "top3": [
+      "Michael Porter Jr.",
+      "Julius Randle",
+      "Jerami Grant"
+     ]
+    },
+    "2022": {
+     "winner": "Ja Morant",
+     "rank": 1,
+     "top3": [
+      "Ja Morant",
+      "Dejounte Murray",
+      "Tyrese Maxey"
+     ]
+    },
+    "2023": {
+     "winner": "Lauri Markkanen",
+     "rank": 1,
+     "top3": [
+      "Lauri Markkanen",
+      "Tyrese Haliburton",
+      "Jalen Brunson"
+     ]
+    },
+    "2024": {
+     "winner": "Tyrese Maxey",
+     "rank": 2,
+     "top3": [
+      "Jalen Johnson",
+      "Tyrese Maxey",
+      "Cam Thomas"
+     ]
+    },
+    "2025": {
+     "winner": "Dyson Daniels",
+     "rank": 3,
+     "top3": [
+      "Ivica Zubac",
+      "Christian Braun",
+      "Dyson Daniels"
+     ]
+    },
+    "2026": {
+     "winner": "Nickeil Alexander-Walker",
+     "rank": 2,
+     "top3": [
+      "Keyonte George",
+      "Nickeil Alexander-Walker",
+      "Ryan Rollins"
+     ]
+    }
+   }
+  }
+ }
+}

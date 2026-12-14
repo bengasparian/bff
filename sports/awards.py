@@ -193,8 +193,9 @@ def nhl():
     tp = dec.groupby("team_abbrev").decision.apply(lambda x: ((x == "W").sum() * 2 + (x == "O").sum()) / (2 * len(x))).to_dict()
     tr = dec.groupby("team_abbrev").decision.apply(lambda x: rec((x == "W").sum(), (x == "L").sum(), (x == "O").sum())).to_dict()
     tg = max(dec.groupby("team_abbrev").size().max(), 1)
+    s = s.assign(t=pd.to_numeric(s.toi.astype(str).str.split(":").str[0], errors="coerce") + pd.to_numeric(s.toi.astype(str).str.split(":").str[1], errors="coerce") / 60)
     sk = s.groupby("player_id").agg(n=("player_name", "last"), team=("team_abbrev", "last"), pos=("position", "last"), gp=("game_id", "nunique"),
-                                   pts=("points", "sum"), g=("goals", "sum"), a=("assists", "sum")).reset_index()
+                                   pts=("points", "sum"), g=("goals", "sum"), a=("assists", "sum"), pm=("plus_minus", "sum"), t=("t", "mean")).reset_index()
     sv = g.saves.sum() / max(1, g.shots_against.sum())
     go = g.groupby("player_id").agg(n=("player_name", "last"), team=("team_abbrev", "last"), gp=("game_id", "nunique"), sa=("shots_against", "sum"),
                                    ga=("goals_against", "sum"), sav=("saves", "sum")).reset_index()
@@ -234,6 +235,46 @@ def nhl():
     rows = [{**base(r), "line": f"{int(r.a)} A, {int(r.pts)} PTS in {int(r.gp)} GP", "dv": str(int(r.g))} for r in by("g", "pts").itertuples()]
     out.append({"k": "richard", "n": "Rocket Richard Trophy (goals)", "season": f"{y - 1}-{str(y)[2:]}", "rows": rows, "score": "Goals",
                 "how": "The Maurice \"Rocket\" Richard Trophy goes to the NHL's top goal scorer."})
+    # Vezina, Norris and Calder (research/nhl_awards_bt.py)
+    try:
+        A = res("results_nhl_awards.json"); sea = f"{y - 1}-{str(y)[2:]}"
+        w_, v_ = A["vezina"]["p"]; V = go[go.gp >= .45 * tg].dropna(subset=["win"]).copy()
+        if len(V) >= 10:
+            V["i"] = z(V.gsaa).values + w_ * z(V.gp).values + v_ * z(V.win).values
+            rows = [{**base(r), "line": f"{r.gsaa:+.1f} goals saved above average, {r.sav / max(1, r.sa):.3f}".replace(" 0.", " .") + f" SV% in {int(r.gp)} GP · team {tr.get(r.team, '')}", "dv": f"{r.i:+.2f}"}
+                    for r in V.sort_values("i", ascending=False).head(10).itertuples()]
+            out.append({"k": "vezina", "n": "Vezina Trophy ladder", "season": sea, "rows": rows, "score": "BFS score", "final": False, "acc": acc(A["vezina"].get("test"), "Vezina", True),
+                        "how": f"Goals saved above average (goals kept out compared with a league-average save rate on the same shots), plus {v_} × z(team points %), "
+                               "among goalies with 45%+ of their team's games. The weights were chosen on 2012-2018."})
+        w_, v_, u_ = A["norris"]["p"]; N_ = sk[(sk.pos == "D") & (sk.gp >= .6 * tg)].dropna(subset=["win"]).copy()
+        if len(N_) >= 20:
+            N_["i"] = z(N_.pts).values + w_ * z(N_.t).values + v_ * z(N_.pm).values + u_ * z(N_.win).values
+            rows = [{**base(r), "line": f"{int(r.g)} G, {int(r.a)} A, {int(r.pts)} PTS, {int(r.pm):+d}, {int(r.t)}:{int(round((r.t % 1) * 60)):02d} a night in {int(r.gp)} GP", "dv": f"{r.i:+.2f}"}
+                    for r in N_.sort_values("i", ascending=False).head(10).itertuples()]
+            out.append({"k": "norris", "n": "Norris Trophy ladder", "season": sea, "rows": rows, "score": "BFS score", "final": False, "acc": acc(A["norris"].get("test"), "Norris", True),
+                        "how": f"Defensemen only: z(points) + {w_} × z(ice time a night) + {v_} × z(plus-minus). Voters reward defensemen who produce and play big minutes; "
+                               "the weights were chosen on 2012-2018. It cannot see shutdown defense that does not show up in these numbers."})
+        # rookies under the NHL's rule: not 25+ games in an earlier season, nor 6+ in each of the two before (last 4 seasons checked)
+        GP = {}
+        for x in range(y - 4, y):
+            a_ = S.sdv("nhl_skater_boxscores", f"skater_box_{x}", refresh=False); b_ = S.sdv("nhl_goalie_boxscores", f"goalie_box_{x}", refresh=False)
+            if a_ is None or b_ is None: continue
+            GP[x] = pd.concat([reg(a_), reg(b_)]).groupby("player_id").game_id.nunique()
+        if len(GP) >= 2:
+            seen = set().union(*[set(v[v > 25].index) for v in GP.values()])
+            if y - 1 in GP and y - 2 in GP: seen |= set(GP[y - 1][GP[y - 1] >= 6].index) & set(GP[y - 2][GP[y - 2] >= 6].index)
+            w_, v_ = A["calder"]["p"]
+            ca = sk[~sk.player_id.isin(seen) & (sk.gp >= .4 * tg)].copy(); ca["ppg"] = ca.pts / ca.gp; ca["i"] = z(ca.ppg).values + w_ * z(ca.gp).values
+            cg = go[~go.player_id.isin(seen) & (go.gp >= .35 * tg)].copy(); cg["i"] = v_ * z(cg.gsaa).values if len(cg) > 1 else -9
+            L = pd.concat([ca.assign(kind="S"), cg.assign(kind="G")]).sort_values("i", ascending=False).head(10)
+            rows = [{**base(r), "line": (f"{int(r.g)} G, {int(r.a)} A, {int(r.pts)} PTS in {int(r.gp)} GP" if r.kind == "S" else f"{r.gsaa:+.1f} goals saved above average in {int(r.gp)} GP"), "dv": f"{r.i:+.2f}"}
+                    for r in L.itertuples()]
+            if len(rows) >= 5:
+                out.append({"k": "calder", "n": "Calder Trophy ladder (rookies)", "season": sea, "rows": rows, "score": "BFS score", "final": False, "acc": acc(A["calder"].get("test"), "Calder", True),
+                            "how": f"Rookies under the NHL's rule: skaters on z(points a game) + {w_} × z(games played), goalies on {v_} × z(goals saved above average). "
+                                   "The NHL also requires rookies to be under 26 on Sept. 15, which this ladder does not check."})
+    except Exception as e:
+        S.STATS["fail"].append(f"awards nhl extra: {e}")
     return out
 
 
@@ -272,6 +313,73 @@ def bball_rows(L):
              "line": f"{r.pts:.1f} pts, {r.reb:.1f} reb, {r.ast:.1f} ast · team {r.rec}", "dv": f"{r.idx:+.2f}"} for r in L.itertuples()]
 
 
+def nba_more():
+    """NBA Defensive Player, Rookie, Sixth Man and Most Improved ladders (research/nba_awards_bt.py)"""
+    d0 = today(); y = d0.year + 1 if d0.month >= 10 else d0.year
+    if d0.month in range(5, 10): return []
+    def table(yy, refresh=False):
+        d = S.sdv("espn_nba_player_boxscores", f"player_box_{yy}", refresh=refresh)
+        if d is None: return None
+        d = d[(d.season_type == 2) & (~d.did_not_play.fillna(False).astype(bool)) & (pd.to_numeric(d.minutes, errors="coerce").fillna(0) > 0)].copy()
+        if d.empty: return None
+        n = lambda c: pd.to_numeric(d[c], errors="coerce").fillna(0)
+        for c in ("points", "rebounds", "assists", "steals", "blocks", "defensive_rebounds", "minutes", "plus_minus"): d[c] = n(c)
+        d["gmsc"] = (n("points") + .4 * n("field_goals_made") - .7 * n("field_goals_attempted") - .4 * (n("free_throws_attempted") - n("free_throws_made"))
+                     + .7 * n("offensive_rebounds") + .3 * n("defensive_rebounds") + n("steals") + .7 * n("assists") + .7 * n("blocks") - .4 * n("fouls") - n("turnovers"))
+        d["st"] = d.starter.fillna(False).astype(bool)
+        g = d.groupby("athlete_id").agg(n=("athlete_display_name", "first"), gp=("game_id", "nunique"), gmsc=("gmsc", "mean"), mn=("minutes", "mean"), pts=("points", "mean"),
+                                        reb=("rebounds", "mean"), ast=("assists", "mean"), blk=("blocks", "mean"), stl=("steals", "mean"), dreb=("defensive_rebounds", "mean"),
+                                        pm=("plus_minus", "mean"), starts=("st", "sum"), img=("athlete_headshot_href", "last"), team=("team_id", lambda x: x.value_counts().index[0]))
+        tg = d.drop_duplicates(["game_id", "team_id"])
+        W = tg.groupby("team_id").team_winner.agg(["sum", "count"])
+        g["win"] = g.team.map(tg.groupby("team_id").team_winner.mean()); g["opp"] = g.team.map(tg.groupby("team_id").opponent_team_score.apply(lambda x: pd.to_numeric(x).mean()))
+        g["tg"] = g.team.map(W["count"]); g["rec"] = g.team.map(lambda t: rec(W.loc[t, "sum"], W.loc[t, "count"] - W.loc[t, "sum"]) if t in W.index else "")
+        g["ab"] = g.team.map(tg.groupby("team_id").team_abbreviation.last())
+        return g.dropna(subset=["win", "opp"])
+    T0 = table(y, refresh=True)
+    if T0 is None or T0.tg.max() < 8: return []
+    A = res("results_nba_awards.json"); sea = f"{y - 1}-{str(y)[2:]}"
+    can65 = (T0.gp + (82 - T0.tg)) >= 65
+    def rows(L, line):
+        return [{"id": str(int(float(r.Index))), "n": r.n, "tm": r.ab, "tid": str(r.team), "img": r.img if isinstance(r.img, str) else None, "gp": int(r.gp),
+                 "line": line(r) + f" · team {r.rec}", "dv": f"{r.i:+.2f}"} for r in L.head(10).itertuples()]
+    out = []
+    a, b, c, dd, ee = A["dpoy"]["p"]; e = T0[can65 & (T0.gp >= .6 * T0.tg) & (T0.mn >= 20)].copy()
+    if len(e) >= 30:
+        e["i"] = a * z(e.blk).values + b * z(e.stl).values + c * z(e.dreb).values - dd * z(e.opp).values + ee * z(e.pm).values
+        out.append({"k": "dpoy", "n": "Defensive Player of the Year ladder", "season": sea, "score": "BFS score", "final": False, "acc": acc(A["dpoy"].get("test"), "DPOY", True),
+                    "rows": rows(e.sort_values("i", ascending=False), lambda r: f"{r.blk:.1f} blk, {r.stl:.1f} stl, {r.pm:+.1f} on-court +/- a game, team allows {r.opp:.1f}"),
+                    "how": f"z(blocks) + {b} × z(steals) + {dd} × z(fewer points allowed by the team) + {ee} × z(on-court plus-minus), among players who can still reach "
+                           "65 games. Box scores see blocks and steals but not the possessions a great defender wrecks without either, so voters' favorite bigs can rank lower."})
+    seen = set()
+    for x in range(y - 14, y):
+        t_ = S.sdv("espn_nba_player_boxscores", f"player_box_{x}", refresh=False)
+        if t_ is not None: seen |= set(t_.athlete_id)
+    w, v = A["roy"]["p"]; e = T0[~T0.index.isin(seen) & (T0.gp >= .5 * T0.tg)].copy()
+    if len(e) >= 8 and seen:
+        e["i"] = z(e.gmsc).values + w * z(e.gp).values + v * z(e.win).values
+        out.append({"k": "roy", "n": "Rookie of the Year ladder", "season": sea, "score": "BFS score", "final": False, "acc": acc(A["roy"].get("test"), "ROY", True),
+                    "rows": rows(e.sort_values("i", ascending=False), lambda r: f"{r.pts:.1f} pts, {r.reb:.1f} reb, {r.ast:.1f} ast in {int(r.gp)} games"),
+                    "how": f"First-year players (no NBA game in the 14 seasons before): z(Game Score per game) + {w} × z(games played). The weights were chosen on 2015-2020."})
+    w, v = A["smoy"]["p"]; e = T0[(T0.starts < T0.gp / 2) & can65 & (T0.gp >= .6 * T0.tg)].copy()
+    if len(e) >= 15:
+        e["i"] = z(e.gmsc).values + w * z(e.mn).values + v * z(e.win).values
+        out.append({"k": "smoy", "n": "Sixth Man of the Year ladder", "season": sea, "score": "BFS score", "final": False, "acc": acc(A["smoy"].get("test"), "Sixth Man award", True),
+                    "rows": rows(e.sort_values("i", ascending=False), lambda r: f"{r.pts:.1f} pts in {r.mn:.0f} min, off the bench in {int(r.gp - r.starts)} of {int(r.gp)}"),
+                    "how": f"Players who came off the bench in more games than they started (the award's rule): z(Game Score) + {w} × z(minutes) + {v} × z(team win %). "
+                           "The weights were chosen on 2014-2020."})
+    P_ = table(y - 1)
+    if P_ is not None:
+        w, v, cap = A["mip"]["p"]; e = T0[T0.gp >= .6 * T0.tg].join(P_[["gmsc", "mn", "gp"]], rsuffix="0", how="inner"); e = e[(e.gp0 >= 20) & (e.gmsc0 <= cap)].copy()
+        if len(e) >= 30:
+            e["i"] = z(e.gmsc - e.gmsc0).values + w * z(e.gmsc).values + v * z(e.mn - e.mn0).values
+            out.append({"k": "mip", "n": "Most Improved Player ladder", "season": sea, "score": "BFS score", "final": False, "acc": acc(A["mip"].get("test"), "Most Improved award", True),
+                        "rows": rows(e.sort_values("i", ascending=False), lambda r: f"Game Score {r.gmsc:.1f}, up from {r.gmsc0:.1f} last season; {r.pts:.1f} pts in {r.mn:.0f} min"),
+                        "how": f"The jump in Game Score from last season, plus {w} × z(Game Score now), among players who were not already stars (Game Score of {cap:g} or less "
+                               "last season: voters almost never give it to an established All-Star). The weights were chosen on 2014-2020."})
+    return out
+
+
 def wnba():
     d0 = today(); y = d0.year if d0.month >= 5 else d0.year - 1
     d = S.sdv("espn_wnba_player_boxscores", f"player_box_{y}", refresh=d0.month in range(5, 11))
@@ -284,10 +392,12 @@ def wnba():
     e["idx"] = z(e.gmsc).values + w * z(e.win).values
     final = d0.month >= 10 or d0.month < 5
     won = {x["k"]: x for x in winners("wnba", y)}.get("mvp") if final else None
+    more = [x for x in winners("wnba", y) if x["k"] != "mvp"] if final else []
     return [{"k": "mvp", "n": "MVP ladder", "season": str(y), "rows": bball_rows(e.sort_values("idx", ascending=False).head(10)), "score": "BFS score",
              "final": final, "won": won, "acc": acc(R.get("test"), "MVP", False),
              "how": f"Game Score (John Hollinger's one-number box score) per game, as a z-score against this season's regulars (60%+ of their team's games), "
-                    f"plus {w} × z(team win %). The weight was chosen on 2014-2020."}]
+                    f"plus {w} × z(team win %). The weight was chosen on 2014-2020."}] + (
+        [{"k": "won", "n": f"{y} award winners", "season": str(y), "final": True, "winners": more, "how": "Voted by a national media panel."}] if more else [])
 
 
 def ncaam():
@@ -359,7 +469,7 @@ def golden_boot(lg, X):
              "how": "Most goals wins; the pace is goals so far × the league's full schedule ÷ the team's games played." if full else "Most goals in the competition."}]
 
 
-SPORTS = {"nfl": nfl, "nhl": nhl, "wnba": wnba, "ncaam": ncaam, "mlb": mlb, "ncaaf": ncaaf}
+SPORTS = {"nfl": nfl, "nhl": nhl, "wnba": wnba, "ncaam": ncaam, "mlb": mlb, "ncaaf": ncaaf, "nba": nba_more}
 
 
 def add(res_):
@@ -370,7 +480,10 @@ def add(res_):
         try: A = fn()
         except Exception as e:
             S.STATS["fail"].append(f"awards {sp}: {type(e).__name__}: {e}"); A = (old.get(sp) or {}).get("awards") or []
-        if A: res_["sports"].setdefault(sp, {"cats": []})["awards"] = A
+        if A:
+            X = res_["sports"].setdefault(sp, {"cats": []})
+            keep = [a for a in X.get("awards") or [] if a.get("k") == "mvp"] if sp == "nba" else []   # the NBA MVP ladder is built in leaders.py
+            X["awards"] = keep + [a for a in A if a.get("k") not in {k.get("k") for k in keep}]
     for lg, X in list(res_["sports"].items()):
         if lg in SOC_GAMES or lg == "ucl":
             try:

@@ -1,0 +1,317 @@
+{
+ "vezina": {
+  "p": [
+   0.0,
+   0.5
+  ],
+  "train": {
+   "seasons": [
+    2012,
+    2018
+   ],
+   "no1": 7,
+   "ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "test": {
+   "seasons": [
+    2019,
+    2026
+   ],
+   "no1": 6,
+   "top3": 8,
+   "n": 8,
+   "detail": {
+    "2019": {
+     "winner": "Andrei Vasilevskiy",
+     "rank": 1,
+     "top3": [
+      "A. Vasilevskiy",
+      "B. Bishop",
+      "R. Lehner"
+     ]
+    },
+    "2020": {
+     "winner": "Connor Hellebuyck",
+     "rank": 2,
+     "top3": [
+      "T. Rask",
+      "C. Hellebuyck",
+      "A. Khudobin"
+     ]
+    },
+    "2021": {
+     "winner": "Marc-Andre Fleury",
+     "rank": 1,
+     "top3": [
+      "M. Fleury",
+      "A. Vasilevskiy",
+      "S. Varlamov"
+     ]
+    },
+    "2022": {
+     "winner": "Igor Shesterkin",
+     "rank": 1,
+     "top3": [
+      "I. Shesterkin",
+      "D. Kuemper",
+      "J. Markstrom"
+     ]
+    },
+    "2023": {
+     "winner": "Linus Ullmark",
+     "rank": 1,
+     "top3": [
+      "L. Ullmark",
+      "I. Sorokin",
+      "F. Gustavsson"
+     ]
+    },
+    "2024": {
+     "winner": "Connor Hellebuyck",
+     "rank": 1,
+     "top3": [
+      "C. Hellebuyck",
+      "T. Demko",
+      "S. Bobrovsky"
+     ]
+    },
+    "2025": {
+     "winner": "Connor Hellebuyck",
+     "rank": 1,
+     "top3": [
+      "C. Hellebuyck",
+      "A. Vasilevskiy",
+      "D. Kuemper"
+     ]
+    },
+    "2026": {
+     "winner": "Andrei Vasilevskiy",
+     "rank": 2,
+     "top3": [
+      "S. Wedgewood",
+      "A. Vasilevskiy",
+      "L. Thompson"
+     ]
+    }
+   }
+  }
+ },
+ "norris": {
+  "p": [
+   0.25,
+   1.0,
+   0.0
+  ],
+  "train": {
+   "seasons": [
+    2012,
+    2018
+   ],
+   "no1": 5,
+   "ranks": [
+    1,
+    99,
+    1,
+    2,
+    1,
+    1,
+    1
+   ]
+  },
+  "test": {
+   "seasons": [
+    2019,
+    2026
+   ],
+   "no1": 5,
+   "top3": 6,
+   "n": 8,
+   "detail": {
+    "2019": {
+     "winner": "Mark Giordano",
+     "rank": 1,
+     "top3": [
+      "M. Giordano",
+      "B. Burns",
+      "M. Rielly"
+     ]
+    },
+    "2020": {
+     "winner": "Roman Josi",
+     "rank": 1,
+     "top3": [
+      "R. Josi",
+      "J. Carlson",
+      "V. Hedman"
+     ]
+    },
+    "2021": {
+     "winner": "Adam Fox",
+     "rank": 2,
+     "top3": [
+      "S. Theodore",
+      "A. Fox",
+      "K. Letang"
+     ]
+    },
+    "2022": {
+     "winner": "Cale Makar",
+     "rank": 1,
+     "top3": [
+      "C. Makar",
+      "V. Hedman",
+      "R. Josi"
+     ]
+    },
+    "2023": {
+     "winner": "Erik Karlsson",
+     "rank": 15,
+     "top3": [
+      "H. Lindholm",
+      "A. Fox",
+      "D. Hamilton"
+     ]
+    },
+    "2024": {
+     "winner": "Quinn Hughes",
+     "rank": 1,
+     "top3": [
+      "Q. Hughes",
+      "E. Bouchard",
+      "C. Makar"
+     ]
+    },
+    "2025": {
+     "winner": "Cale Makar",
+     "rank": 1,
+     "top3": [
+      "C. Makar",
+      "Z. Werenski",
+      "V. Hedman"
+     ]
+    },
+    "2026": {
+     "winner": "Zach Werenski",
+     "rank": 5,
+     "top3": [
+      "E. Bouchard",
+      "L. Hutson",
+      "C. Makar"
+     ]
+    }
+   }
+  }
+ },
+ "calder": {
+  "p": [
+   1.0,
+   0.5
+  ],
+  "train": {
+   "seasons": [
+    2013,
+    2018
+   ],
+   "no1": 4,
+   "ranks": [
+    2,
+    1,
+    8,
+    1,
+    1,
+    1
+   ]
+  },
+  "test": {
+   "seasons": [
+    2019,
+    2026
+   ],
+   "no1": 4,
+   "top3": 7,
+   "n": 8,
+   "detail": {
+    "2019": {
+     "winner": "Elias Pettersson",
+     "rank": 1,
+     "top3": [
+      "E. Pettersson",
+      "R. Dahlin",
+      "B. Tkachuk"
+     ]
+    },
+    "2020": {
+     "winner": "Cale Makar",
+     "rank": 2,
+     "top3": [
+      "Q. Hughes",
+      "C. Makar",
+      "D. Kubalik"
+     ]
+    },
+    "2021": {
+     "winner": "Kirill Kaprizov",
+     "rank": 1,
+     "top3": [
+      "K. Kaprizov",
+      "J. Robertson",
+      "J. Norris"
+     ]
+    },
+    "2022": {
+     "winner": "Moritz Seider",
+     "rank": 4,
+     "top3": [
+      "M. Bunting",
+      "T. Zegras",
+      "L. Raymond"
+     ]
+    },
+    "2023": {
+     "winner": "Matty Beniers",
+     "rank": 2,
+     "top3": [
+      "A. Kuzmenko",
+      "M. Beniers",
+      "M. Maccelli"
+     ]
+    },
+    "2024": {
+     "winner": "Connor Bedard",
+     "rank": 1,
+     "top3": [
+      "C. Bedard",
+      "B. Faber",
+      "L. Hughes"
+     ]
+    },
+    "2025": {
+     "winner": "Lane Hutson",
+     "rank": 1,
+     "top3": [
+      "L. Hutson",
+      "M. Michkov",
+      "M. Celebrini"
+     ]
+    },
+    "2026": {
+     "winner": "Matthew Schaefer",
+     "rank": 3,
+     "top3": [
+      "I. Demidov",
+      "B. Sennecke",
+      "M. Schaefer"
+     ]
+    }
+   }
+  }
+ }
+}

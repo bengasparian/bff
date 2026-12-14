@@ -50,6 +50,57 @@
      "AP"
     ],
     "note": "Her fifth MVP, a WNBA record."
+   },
+   {
+    "k": "dpoy",
+    "n": "Defensive Player of the Year",
+    "w": "Angel Reese",
+    "tm": "ATL",
+    "src": [
+     "CBS Sports",
+     "AP"
+    ]
+   },
+   {
+    "k": "roy",
+    "n": "Rookie of the Year",
+    "w": "Olivia Miles",
+    "tm": "MIN",
+    "src": [
+     "CBS Sports",
+     "NBC Sports"
+    ]
+   },
+   {
+    "k": "sixth",
+    "n": "Sixth Player of the Year",
+    "w": "Janelle Salaün",
+    "tm": "GS",
+    "src": [
+     "WNBA.com",
+     "CBS Sports"
+    ],
+    "note": "Unanimous."
+   },
+   {
+    "k": "mip",
+    "n": "Most Improved Player",
+    "w": "Jessica Shepard",
+    "tm": "DAL",
+    "src": [
+     "CBS Sports",
+     "EssentiallySports"
+    ]
+   },
+   {
+    "k": "coy",
+    "n": "Coach of the Year",
+    "w": "Cheryl Reeve",
+    "tm": "MIN",
+    "src": [
+     "CBS Sports",
+     "EssentiallySports"
+    ]
    }
   ]
  },
@@ -140,6 +191,134 @@
     "src": [
      "TSN",
      "theScore"
+    ]
+   }
+  ]
+ },
+ "nhl": {
+  "2026": [
+   {
+    "k": "hart",
+    "n": "Hart Trophy",
+    "w": "Nikita Kucherov",
+    "tm": "TB",
+    "src": [
+     "NHL.com",
+     "CBS Sports"
+    ]
+   },
+   {
+    "k": "vezina",
+    "n": "Vezina Trophy",
+    "w": "Andrei Vasilevskiy",
+    "tm": "TB",
+    "src": [
+     "NHL.com",
+     "Bleacher Report"
+    ]
+   },
+   {
+    "k": "norris",
+    "n": "Norris Trophy",
+    "w": "Zach Werenski",
+    "tm": "CBJ",
+    "src": [
+     "NHL.com",
+     "Bleacher Report"
+    ]
+   },
+   {
+    "k": "calder",
+    "n": "Calder Trophy",
+    "w": "Matthew Schaefer",
+    "tm": "NYI",
+    "src": [
+     "NHL.com",
+     "Bleacher Report"
+    ]
+   },
+   {
+    "k": "selke",
+    "n": "Selke Trophy",
+    "w": "Nick Suzuki",
+    "tm": "MTL",
+    "src": [
+     "NHL.com",
+     "Bleacher Report"
+    ]
+   }
+  ]
+ },
+ "nba": {
+  "2026": [
+   {
+    "k": "mvp",
+    "n": "MVP",
+    "w": "Shai Gilgeous-Alexander",
+    "tm": "OKC",
+    "src": [
+     "NBA.com",
+     "ESPN"
+    ]
+   },
+   {
+    "k": "dpoy",
+    "n": "Defensive Player of the Year",
+    "w": "Victor Wembanyama",
+    "tm": "SA",
+    "src": [
+     "NBA.com",
+     "ESPN"
+    ]
+   },
+   {
+    "k": "roy",
+    "n": "Rookie of the Year",
+    "w": "Cooper Flagg",
+    "tm": "DAL",
+    "src": [
+     "NBA.com",
+     "ESPN"
+    ]
+   },
+   {
+    "k": "smoy",
+    "n": "Sixth Man of the Year",
+    "w": "Keldon Johnson",
+    "tm": "SA",
+    "src": [
+     "NBA.com",
+     "ESPN"
+    ]
+   },
+   {
+    "k": "mip",
+    "n": "Most Improved Player",
+    "w": "Nickeil Alexander-Walker",
+    "tm": "ATL",
+    "src": [
+     "NBA.com",
+     "ESPN"
+    ]
+   },
+   {
+    "k": "clutch",
+    "n": "Clutch Player of the Year",
+    "w": "Shai Gilgeous-Alexander",
+    "tm": "OKC",
+    "src": [
+     "NBA.com",
+     "ESPN"
+    ]
+   },
+   {
+    "k": "coy",
+    "n": "Coach of the Year",
+    "w": "Joe Mazzulla",
+    "tm": "BOS",
+    "src": [
+     "NBA.com",
+     "ESPN"
     ]
    }
   ]
