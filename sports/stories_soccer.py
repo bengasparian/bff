@@ -109,9 +109,9 @@ def race_story(lg, D, story, NOW, ET):
         rel = sorted([t for t in O if (T[t].get("prel") or 0) >= 0.05], key=lambda t: -T[t]["prel"])[:5]
         if rel:
             blocks.append({"p": f"**At the bottom** (the last {R.get('rel', 3)} go down): " + "; ".join(f"{nm(D, t)} {pc(T[t]['prel'])}" for t in rel) + "."})
-        rows = [[T[t].get("pos") or "–", nm(D, t), T[t]["pts"], round(T[t]["xpts"]), pc(T[t].get("p1")), pc(T[t].get("ptop")), pc(T[t].get("prel"))]
-                for t in sorted(O, key=lambda t: -(T[t].get("xpts") or 0))]
-        blocks.append({"table": {"cols": ["Now", "Team", "Pts", "Proj.", "Title", f"Top {R.get('top', 4)}", "Down"], "rows": rows, "teams": O}})
+        byx = sorted(O, key=lambda t: -(T[t].get("xpts") or 0))
+        rows = [[T[t].get("pos") or "–", nm(D, t), T[t]["pts"], round(T[t]["xpts"]), pc(T[t].get("p1")), pc(T[t].get("ptop")), pc(T[t].get("prel"))] for t in byx]
+        blocks.append({"table": {"cols": ["Now", "Team", "Pts", "Proj.", "Title", f"Top {R.get('top', 4)}", "Down"], "rows": rows, "teams": byx, "tcol": 1}})
     blocks.append({"p": "How it works: each simulated match is decided at random with BFS's chances (so a 60% favorite wins 6 times in 10, not every time), "
                         "points are added up, and teams level on points are split by goal difference. Ratings stay fixed within a simulated season, which "
                         "slightly understates how far a team can rise or fall; injuries and transfers are not in it."})
