@@ -943,3 +943,20 @@ details.blearn{padding:8px 14px}details.blearn>summary{cursor:pointer;font:800 .
 .frk{font:800 .85rem var(--cond);color:var(--mute);text-align:right}
 .fn{display:flex;flex-direction:column;min-width:0}.fn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fv{display:flex;flex-direction:column;align-items:flex-end;text-align:right}.fv b{font:800 1.05rem var(--cond)}.fv small{font-size:.72rem;color:var(--mute)}
+/* motion: pages slide in, lists stagger, cards lift (all of it off for reduced motion) */
+@keyframes vinUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes paneIn{from{opacity:0}to{opacity:1}}
+.pane:not([hidden]){animation:paneIn .25s ease both}
+.vin>*{animation:vinUp .4s cubic-bezier(.2,.7,.2,1) both}
+.vin>*:nth-child(2){animation-delay:.04s}.vin>*:nth-child(3){animation-delay:.08s}.vin>*:nth-child(4){animation-delay:.12s}.vin>*:nth-child(n+5){animation-delay:.16s}
+.vin .sglist>*,.vin .nlist>*,.vin .flist>*,.vin .bgrid2>*{animation:vinUp .38s cubic-bezier(.2,.7,.2,1) both}
+.vin .sglist>*:nth-child(2),.vin .nlist>*:nth-child(2),.vin .flist>*:nth-child(2){animation-delay:.03s}
+.vin .sglist>*:nth-child(3),.vin .nlist>*:nth-child(3),.vin .flist>*:nth-child(3){animation-delay:.06s}
+.vin .sglist>*:nth-child(4),.vin .nlist>*:nth-child(4),.vin .flist>*:nth-child(4){animation-delay:.09s}
+.vin .sglist>*:nth-child(n+5),.vin .nlist>*:nth-child(n+5),.vin .flist>*:nth-child(n+5){animation-delay:.12s}
+.sg,.bstory,.tpi,.cmpc,.sitem{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+@media (hover:hover){.sg:hover,.bstory:hover,.sitem:hover{transform:translateY(-2px);box-shadow:0 10px 24px -14px rgba(0,0,0,.7)}}
+.btn:active,.ghost:active,.cmbtn:active,.pills button:active{transform:scale(.96)}
+.cmbtn[data-like].on{animation:cmpop .35s ease}
+@media (prefers-reduced-motion:reduce){.vin>*,.vin .sglist>*,.vin .nlist>*,.vin .flist>*,.vin .bgrid2>*,.pane:not([hidden]){animation:none}.sg,.bstory,.sitem{transition:none}}
+.pgcv{background:radial-gradient(ellipse at 50% 45%,#16244a 0%,#0a1024 45%,#03060f 100%)}
