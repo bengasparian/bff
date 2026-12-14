@@ -880,3 +880,28 @@ details.blearn{padding:8px 14px}details.blearn>summary{cursor:pointer;font:800 .
 .nflfch .pfnfl{margin:0}
 .nflmeta{color:var(--mute);font-size:.88rem;margin:-4px 2px 12px;display:flex;flex-direction:column;gap:2px}
 .nflmeta .pmeta{color:inherit}
+/* game pages (every sport) */
+.gtabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 6px;position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0}
+.gtabs button{font:700 .8rem var(--cond);letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--line);background:var(--panel);color:var(--mute);border-radius:999px;padding:6px 13px;cursor:pointer;transition:background .15s,color .15s}
+.gtabs button.on{background:var(--acc);color:#000;border-color:var(--acc)}
+.gpane{animation:pfin .22s ease}
+.gls td,.gls th{text-align:center}.gls td:first-child,.gls th:first-child{text-align:left}
+.gwinp svg{width:100%;height:auto;display:block;color:var(--ink)}
+.gleads{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.gleads .panel{margin:0;padding:12px 14px}.gleads h4{margin:0 0 8px;display:flex;align-items:center;gap:8px;font:800 .9rem var(--cond);letter-spacing:.05em;text-transform:uppercase}
+.glrow,.glead a{display:flex;align-items:center;gap:10px;padding:6px 0;color:inherit;text-decoration:none;border-top:1px solid var(--line)}
+.glrow span,.glead a span{display:flex;flex-direction:column;min-width:0}
+.glead{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.grecap{display:flex;flex-direction:column;gap:4px;margin-top:12px}.grecap b{font-size:1.05rem}.grecap p{margin:0}
+.gplays{display:flex;flex-direction:column}
+.gplay{display:grid;grid-template-columns:92px 42px 1fr auto;gap:8px;align-items:baseline;padding:7px 4px;border-bottom:1px solid var(--line);font-size:.9rem}
+.gplay.sc{background:color-mix(in srgb,var(--acc) 7%,transparent)}
+.gpt{color:var(--mute);font-size:.78rem}.gsc{font:700 .85rem var(--cond);white-space:nowrap}
+@media(max-width:600px){.gplay{grid-template-columns:64px 36px 1fr;}.gplay .gsc{grid-column:3}}
+.tsb{height:4px;border-radius:3px;background:color-mix(in srgb,var(--mute) 35%,transparent);margin-top:3px;overflow:hidden}.tsb i{display:block;height:100%;background:var(--acc)}
+.gl5{display:flex;gap:6px;flex-wrap:wrap}.gl5 span{display:flex;flex-direction:column;align-items:center;padding:6px 8px;border-radius:10px;border:1px solid var(--line);min-width:64px}
+.gl5 .rW b{color:#3ddc97}.gl5 .rL b{color:#ff6b6b}.gl5 small{font-size:.7rem;color:var(--mute)}
+.ginj{margin:0;padding-left:18px}.ginj li{margin:4px 0}
+.ginfo{margin:0;padding-left:18px;color:var(--mute)}
+.gwinp svg text{font-size:15px}
+.sglead{grid-column:1/-1;font-size:.78rem;color:var(--mute);display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;margin-top:4px}.sglead span{color:var(--acc)}.sglead b{color:var(--ink);font-weight:700}

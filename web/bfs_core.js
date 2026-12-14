@@ -68,6 +68,8 @@ const tid=(sport,t)=>sport==='nfl'?(NFLAB[t.abbreviation]||t.abbreviation):Strin
 
 // ------------------------------------------------------------------ ESPN scoreboards and headlines (live, in the browser)
 const SBC={};
+// a team's top performer in an ESPN scoreboard game (ESPN's overall "rating" leader when it has one)
+function lead(x){const L=(x.leaders||[]).filter(c=>(c.leaders||[]).length);const c=L.find(c=>c.name==='rating')||L[0];if(!c)return '';const l=c.leaders[0],a=l.athlete||{};return `${a.shortName||a.displayName||''} ${l.displayValue||''}`.trim()}
 async function scoreboard(sport,ymd){
  const k=sport+ymd;if(SBC[k]&&Date.now()-SBC[k].at<25000)return SBC[k].v;
  const s=SP[sport];const u=`https://site.api.espn.com/apis/site/v2/sports/${s.e}/scoreboard?dates=${ymd}${s.q||'&limit=300'}`;
@@ -76,11 +78,11 @@ async function scoreboard(sport,ymd){
   bouts:(e.competitions||[]).length,main:(e.competitions||[]).slice(-1).map(c=>(c.competitors||[]).map(x=>x.athlete&&x.athlete.displayName).join(' vs '))[0]}));
  else v=(d.events||[]).map(e=>{const c=e.competitions[0],ty=(e.status||c.status||{}).type||{},cs={};(c.competitors||[]).forEach(x=>cs[x.homeAway]=x);
   const side=x=>x?{id:tid(sport,x.team),eid:x.team.id,ab:x.team.abbreviation,n:x.team.shortDisplayName||x.team.displayName,logo:x.team.logo,c:x.team.color,c2:x.team.alternateColor,
-   score:x.score,rec:((x.records||[]).find(r=>r.type==='total'||r.name==='overall'||r.type==='ytd')||{}).summary,rank:x.curatedRank&&x.curatedRank.current<99?x.curatedRank.current:null,win:x.winner}:null;
+   score:x.score,rec:((x.records||[]).find(r=>r.type==='total'||r.name==='overall'||r.type==='ytd')||{}).summary,rank:x.curatedRank&&x.curatedRank.current<99?x.curatedRank.current:null,win:x.winner,ld:lead(x),pp:((x.probables||[])[0]||{}).athlete?(((x.probables[0].athlete.shortName||x.probables[0].athlete.displayName)||'')+((x.probables[0].statistics||[]).length?' ('+x.probables[0].statistics.map(z=>z.displayValue+' '+(z.abbreviation||'')).slice(0,2).join(', ')+')':'')):''}:null;
   const sit=c.situation||{};
   return {id:e.id,date:e.date,state:ty.state,detail:ty.shortDetail||ty.detail,done:ty.completed,neutral:c.neutralSite,note:(c.notes||[]).map(n=>n.headline).filter(Boolean).join(' · '),
    tv:[...new Set((c.broadcasts||[]).flatMap(b=>b.names||[]))].join(', '),line:c.odds&&c.odds[0]&&c.odds[0].details,h:side(cs.home),a:side(cs.away),
-   sit:sit.downDistanceText||(sit.outs!=null?`${sit.outs} out${sit.outs===1?'':'s'}`:'')||sit.lastPlay&&sit.lastPlay.text||''}});
+   hl:(((c.headlines||[])[0]||{}).shortLinkText)||'',sit:sit.downDistanceText||(sit.outs!=null?`${sit.outs} out${sit.outs===1?'':'s'}`:'')||sit.lastPlay&&sit.lastPlay.text||''}});
  SBC[k]={at:Date.now(),v};return v}
 const HLC={};
 async function headlines(sport,n=12){
@@ -116,7 +118,7 @@ function gameCard(sport,g,D){
  const side=live?`<i class="bxdot"></i>${E(g.detail||'Live')}`:fin?E(g.detail||'Final'):`${E(tm12(g.date))}${g.tv?`<small>${E(g.tv.split(',')[0])}</small>`:''}`;
  let odds='';if(p3&&g.a&&g.h)odds=`<div class="sgo">${odds3Bar(g,p3)}<span>BFS ${E(g.h.ab||g.h.n)} ${pctS(p3.h)} · Draw ${pctS(p3.d)} · ${E(g.a.ab||g.a.n)} ${pctS(p3.a)}</span></div>`;
  else if(p!=null&&g.a&&g.h){const fav=p>=.5?g.h:g.a;odds=`<div class="sgo"><span class="bodds" title="BFS win chance before the game"><span style="width:${(1-p)*100}%;background:${BFSC.vis(g.a.c,g.a.c2)}"></span><span style="width:${p*100}%;background:${BFSC.vis(g.h.c,g.h.c2)}"></span></span><span>BFS ${E(fav.ab||fav.n)} ${pctS(Math.max(p,1-p))}${g.line?` · ${E(g.line)}`:''}</span></div>`}
- return `<a class="sg${live?' bxlive':''}" href="#g/${sport}/${E(g.id)}"><div class="sgteams">${soc?row(g.h,g.h&&g.h.score)+row(g.a,g.a&&g.a.score):row(g.a,g.a&&g.a.score)+row(g.h,g.h&&g.h.score)}</div><div class="sgside${live?' on':''}">${side}</div>${live&&g.sit?`<div class="sgsit bmut">${E(g.sit)}</div>`:''}${odds}${g.note?`<div class="sgnote bmut">${E(g.note)}</div>`:''}</a>`}
+ return `<a class="sg${live?' bxlive':''}" href="#g/${sport}/${E(g.id)}"><div class="sgteams">${soc?row(g.h,g.h&&g.h.score)+row(g.a,g.a&&g.a.score):row(g.a,g.a&&g.a.score)+row(g.h,g.h&&g.h.score)}</div><div class="sgside${live?' on':''}">${side}</div>${live&&g.sit?`<div class="sgsit bmut">${E(g.sit)}</div>`:''}${!pre&&g.a&&g.h&&(g.a.ld||g.h.ld)?`<div class="sglead"><span>★</span>${[g.a,g.h].filter(t=>t.ld).map(t=>`<b>${E(t.ab)}</b> ${E(t.ld)}`).join(' · ')}</div>`:''}${pre&&g.a&&g.h&&(g.a.pp||g.h.pp)?`<div class="sglead"><span>⚾</span>${E(g.a.pp||'TBD')} vs ${E(g.h.pp||'TBD')}</div>`:''}${odds}${fin&&g.hl?`<div class="sgnote bmut">${E(g.hl)}</div>`:''}${g.note?`<div class="sgnote bmut">${E(g.note)}</div>`:''}</a>`}
 // a small chip for the scores strip on the home page
 function chip(sport,g,D){
  if(g.mma)return `<a class="schip" href="#s/mma/events"><span class="scs">UFC · ${g.state==='in'?'<b class="lv">LIVE</b>':g.state==='post'?'Final':E(new Date(g.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span><span class="scev">${E((g.main||g.name||'').slice(0,34))}</span></a>`;
