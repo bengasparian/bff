@@ -35,6 +35,33 @@ def team_sport(D, s):
     if D["state"] == "in": assert len(D["games"]) > 0
 
 
+def soccer(D, s):
+    T, O = D["teams"], D["order"]
+    assert D["sport"] == s and D["state"] in ("in", "off") and D.get("soccer") == 1
+    need = {"epl": 20, "laliga": 20, "bund": 18, "seriea": 20, "ligue1": 18, "mls": 26}[s]
+    assert len(O) >= need, f"only {len(O)} teams ranked"
+    assert len(set(O)) == len(O) and set(O) <= set(T)
+    assert [T[t]["rk"] for t in O] == list(range(1, len(O) + 1)), "ranks are not 1..n in order"
+    ps = [T[t]["P"] for t in O]
+    assert all(finite(p) for p in ps) and all(a >= b for a, b in zip(ps, ps[1:])), "power not sorted"
+    assert abs(sum(ps) / len(ps)) < 0.02, "power is not centred on 0"
+    for t in O:
+        m = T[t]
+        assert m.get("n"), f"team {t} has no name"
+        assert m["w"] + m["d"] + m["l"] == m["gp"] and m["rec"] == f"{m['w']}-{m['d']}-{m['l']}", f"team {t} record does not add up"
+        assert m["gd"] == m["gf"] - m["ga"]
+        for k in ("p1", "ptop", "prel", "ppo"):
+            if k in m: assert 0 <= m[k] <= 1, f"team {t} {k} = {m[k]}"
+    for g in D["games"]:
+        assert abs(g[6] + g[7] + g[8] - 1) < 0.01 and min(g[6], g[7], g[8]) > 0, f"match {g[0]} chances {g[6:9]}"
+    for g in D["next"]:
+        assert abs(g["pH"] + g["pD"] + g["pA"] - 1) < 0.01, f"match {g['id']} chances"
+    if any("p1" in T[t] for t in O):
+        assert abs(sum(T[t].get("p1", 0) for t in O) - 1) < 0.01, "title chances do not add to 100%"
+    a = D["acc"]["all"]
+    assert a["n"] == 0 or 0 <= a["right"] <= a["n"]
+
+
 def fantasy(D, s):
     P = D["players"]; assert len(P) >= 100, f"only {len(P)} players"
     for p in P:
@@ -68,6 +95,7 @@ def stories(D):
 
 CHECKS = {**{s: (lambda D, s=s: team_sport(D, s)) for s in ("nba", "nhl", "mlb", "ncaam", "ncaaf", "nfl", "wnba")},
           **{f"{s}_fantasy": (lambda D, s=s: fantasy(D, s)) for s in ("nba", "nhl", "mlb")},
+          **{s: (lambda D, s=s: soccer(D, s)) for s in ("epl", "laliga", "bund", "seriea", "ligue1", "mls")},
           "mma": mma, "boxing": boxing, "stories": stories}
 
 for name, fn in CHECKS.items():

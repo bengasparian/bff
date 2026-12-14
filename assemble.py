@@ -107,7 +107,7 @@ if os.path.exists("game.json"):
     except Exception as e: print("game.json could not be read:", e)
 # BFS's multi-sport pages (web/): their styles and scripts go into the page; their data loads from data/*.json
 css += "\n" + open("web/bfs.css").read()
-bfs_js = "\n".join(open(f"web/{f}").read() for f in ("bfs_charts.js", "bfs_core.js", "bfs_views.js", "bfs_news.js")).replace("</script", "<\\/script")
+bfs_js = "\n".join(open(f"web/{f}").read() for f in ("bfs_charts.js", "bfs_core.js", "bfs_views.js", "bfs_soccer.js", "bfs_news.js")).replace("</script", "<\\/script")
 assert t.count("/*__BFS_JS__*/") == 1
 t = t.replace("/*__BFS_JS__*/", bfs_js)
 assert t.count("/*__BFS_SOCIAL__*/") == 1        # the Twitter-style community: after the main script, whose community functions it replaces

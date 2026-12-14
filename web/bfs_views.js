@@ -21,8 +21,8 @@ function dayNav(day){return `<div class="bdaynav"><button class="ghost" data-d="
 function wireDays(){setTimeout(()=>document.querySelectorAll('#hubbody .bdaynav [data-d]').forEach(b=>b.onclick=()=>{const k=b.dataset.d;st.day=k==='0t'?B.etDay():B.addDays(st.day,+k);B.refresh()}),0)}
 B.render.scores=async sport=>{
  if(sport==='all'){
-  const day=B.etDay(),list=['nfl','nba','nhl','ncaaf','ncaam','mlb','wnba','mma'];
-  const [boards,datas]=await Promise.all([Promise.all(list.map(s=>B.scoreboard(s,day).catch(()=>[]))),Promise.all(list.map(s=>s==='mma'?null:B.data(s)))]);
+  const day=B.etDay(),list=['nfl','nba','nhl','ncaaf','ncaam','mlb','epl','laliga','bund','seriea','ligue1','ucl','mls','wnba','mma'];
+  const [boards,datas]=await Promise.all([Promise.all(list.map(s=>B.scoreboard(s,day).catch(()=>[]))),Promise.all(list.map(s=>s==='mma'||!SP[s].team?null:B.data(s)))]);
   let html=head(`Today · ${E(B.niceDay(day))}`,'Live scores from ESPN · BFS win chances from BFS Power'),anyLive=false,n=0;
   list.forEach((s,i)=>{let G=boards[i]||[];if(!G.length)return;const D=datas[i];
    if(SP[s].coll){const top=new Set((D&&D.order||[]).slice(0,s==='ncaam'?40:30));const f=G.filter(g=>g.h&&g.a&&(g.h.rank||g.a.rank||top.has(g.h.id)||top.has(g.a.id)));G=f.length?f:G.slice(0,12)}

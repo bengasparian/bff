@@ -585,5 +585,81 @@
     }
    }
   }
+ },
+ "soccer": {
+  "bfs": {
+   "cap": 50.0,
+   "win_w": 0.0,
+   "half": 600.0,
+   "carry": 0.75,
+   "lam": 4.0,
+   "scale": 1.0309
+  },
+  "elo": {
+   "K": 8,
+   "home": 50,
+   "revert": 0.3,
+   "mw": 1.5
+  },
+  "coef": [
+   0.48383,
+   0.11253,
+   0.59961
+  ],
+  "test": {
+   "train": [
+    2013,
+    2019
+   ],
+   "test": [
+    2021,
+    2025
+   ],
+   "leagues": [
+    "eng.1",
+    "esp.1",
+    "ger.1",
+    "ita.1",
+    "fra.1"
+   ],
+   "methods": {
+    "Base rates": {
+     "logloss": 1.0779,
+     "rps": 0.2317,
+     "brier": 0.6529,
+     "picked": 0.4273,
+     "games": 8972,
+     "draws_pred": 0.247,
+     "draws_real": 0.254
+    },
+    "Elo": {
+     "logloss": 0.9992,
+     "rps": 0.2042,
+     "brier": 0.5965,
+     "picked": 0.5146,
+     "games": 8972,
+     "draws_pred": 0.2464,
+     "draws_real": 0.254
+    },
+    "BFS rating": {
+     "logloss": 0.9955,
+     "rps": 0.2031,
+     "brier": 0.5941,
+     "picked": 0.5198,
+     "games": 8972,
+     "draws_pred": 0.2512,
+     "draws_real": 0.254
+    },
+    "BFS Power (rating + Elo)": {
+     "logloss": 0.9939,
+     "rps": 0.2026,
+     "brier": 0.593,
+     "picked": 0.5191,
+     "games": 8972,
+     "draws_pred": 0.2491,
+     "draws_real": 0.254
+    }
+   }
+  }
  }
 }

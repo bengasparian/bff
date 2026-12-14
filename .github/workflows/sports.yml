@@ -1,6 +1,6 @@
 name: Sports data (BFS)
 
-# Every hour: ratings, results and upcoming games for the NBA, NHL, MLB, college football and basketball and the NFL;
+# Every hour: ratings, results and upcoming games for the NBA, NHL, MLB, WNBA, soccer, college football and basketball and the NFL;
 # fantasy rankings (NBA, NHL, MLB); UFC ratings and cards; boxing champions; stories. Live scores, standings and box
 # scores do not wait for this: the page reads them from ESPN in the visitor's browser.
 # (GitHub runs scheduled jobs when it has room, so some hours are late or skipped; the next run catches up.)
@@ -43,6 +43,16 @@ jobs:
         id: build
         continue-on-error: true
         run: python -m sports.build
+      - name: Reuse the soccer scoreboard cache (finished days are never fetched twice)
+        uses: actions/cache@v5
+        with:
+          path: .cache/soccer
+          key: bfs-soccer-${{ github.run_id }}
+          restore-keys: bfs-soccer-
+      - name: Soccer (Premier League, La Liga, Bundesliga, Serie A, Ligue 1, MLS)
+        id: soccer
+        continue-on-error: true
+        run: python -m sports.soccer
       - name: Fantasy rankings
         id: fantasy
         continue-on-error: true

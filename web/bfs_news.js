@@ -39,7 +39,9 @@ async function strip(sports){
  return `<div class="nstrip" id="nstrip" aria-label="Scores"><div class="nstrc">${all.map(x=>B.chip(x.s,x.g,x.D)).join('')}</div><a class="nstrm" href="${sports.length>1?'#s/all/scores':sports[0]==='nfl'?'#live':sports[0]==='mma'?'#s/mma/events':`#s/${sports[0]}/scores`}">All scores →</a></div>`}
 
 // ---------------------------------------------------------------- News (home = every sport)
-const ALLS=B.TEAMS.concat(['mma','boxing']);
+const ALLS=B.TEAMS.concat(['ucl','mma','boxing']);
+// the sports filter on the home page: one entry per sport bar item (soccer opens the last league used)
+const NAVS=()=>B.ORDER.filter(k=>k!=='all').map(k=>k==='soccer'?[B.lastSoc(),'Soccer']:[k,SPS(k)]);
 B.render.news=async(sport,req)=>{
  const sports=sport==='all'?ALLS:[sport];
  const [S,Ds,strp]=await Promise.all([B.data('stories'),Promise.all(sports.map(s=>SP[s]&&SP[s].team?B.data(s):null)),strip(sports.filter(s=>s!=='boxing'))]);
@@ -58,13 +60,13 @@ B.render.news=async(sport,req)=>{
  if((sport==='all'||sport==='nfl')&&hasNFL())feed=feed.concat(ART.slice(0,sport==='nfl'?40:12).map(a=>({t:new Date(a.upd||a.pub||0),h:artRow(a)})));
  feed.sort((a,b)=>b.t-a.t);
  const n0=st.nmore||30,shown=feed.slice(0,n0);
- const filt=sport==='all'?`<nav class="nwfilt" aria-label="Sports">${ALLS.map(s=>`<a href="#s/${s}/news">${E(SPS(s))}</a>`).join('')}</nav>`:'';
+ const filt=sport==='all'?`<nav class="nwfilt" aria-label="Sports">${NAVS().map(([s,n])=>`<a href="#s/${s}/news">${E(n)}</a>`).join('')}</nav>`:'';
  const side=`<aside class="nwside"><div class="panel nhl" id="nheads"><h3>Around the ${sport==='all'?'leagues':E(SPS(sport))}</h3><div class="bload">Loading headlines…</div></div><div id="nside2"></div></aside>`;
  const html=`${strp}${filt}<div class="nwrap2"><div class="nmain">${ld?lead(ld,DM[ld.sport]):''}${sec.length?`<div class="nsecs">${sec.map(s=>second(s,DM[s.sport])).join('')}</div>`:''}
   <h3 class="nfh">Latest from BFS</h3><div class="nlist">${shown.map(x=>x.h).join('')||'<div class="panel">No stories yet. BFS writes them as games are played.</div>'}</div>${feed.length>n0?'<button class="ghost nwmore" type="button" onclick="BFS.st.nmore=(BFS.st.nmore||30)+30;BFS.refresh()">More stories</button>':''}</div>${side}</div>`;
  // after the page is in: headlines and the side panels (they load from ESPN and the data files)
  setTimeout(async()=>{if(req!==st.req)return;
-  const H=(await Promise.all(sports.filter(s=>s!=='ncaam'||sport==='ncaam').map(s=>B.headlines(s,sport==='all'?3:12).catch(()=>[])))).flat().sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,sport==='all'?14:12);
+  const H=(await Promise.all(sports.filter(s=>sport!=='all'||(s!=='ncaam'&&(!B.isSoc(s)||s==='epl'))).map(s=>B.headlines(s,sport==='all'?3:12).catch(()=>[])))).flat().sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,sport==='all'?14:12);
   const el=$('nheads');if(el&&req===st.req)el.innerHTML=`<h3>Around the ${sport==='all'?'leagues':E(SPS(sport))}</h3>${H.length?H.map(hlRow).join(''):'<p class="bmut">No headlines right now.</p>'}<small class="bmut nsrc">Headlines link to ESPN.</small>`},0);
  setTimeout(async()=>{const s2=$('nside2');if(!s2||req!==st.req)return;let h='';
   if(sport==='all'){h=`<div class="panel"><h3>No. 1 in BFS Power</h3>${B.TEAMS.map(s=>{const D=DM[s];if(!D||!D.order||!D.order.length)return '';const t=D.teams[D.order[0]];return `<a class="ntop" href="#s/${s}/power"><small>${E(SPS(s))}</small>${B.logo(t.logo,t.ab)}<b>${E(t.s||t.n)}</b><span>${E(t.rec)}</span></a>`}).join('')}</div>`}
