@@ -2,15 +2,17 @@
 // Ask BFS answers; past that, Ask BFS gives its quick answers until midnight UTC). The page sends BFS's rules, the facts
 // for the question and the last few messages; this runs an open model on them and streams the reply back. Nothing is
 // stored. Only BFS's own pages may call it, requests and replies are capped, and one visitor can ask 20 questions in 10
-// minutes. Setup: Workers & Pages > Create > Hello World, name it bff-ai, paste this code, then Settings > Bindings > Add >
+// minutes. Setup: Workers & Pages > Create > Hello World, name it (BFS's is bff-ai), paste this code, then Settings > Bindings > Add >
 // Workers AI with the name AI, and deploy. Put its address in accounts.json ("ai").
-// Models, tried in order (Cloudflare retires models: Qwen3 30B, the first one, was deprecated on Nov 20, 2026). A model
-// that is retired or unknown is skipped automatically; thinking is turned off where the model allows it (faster, cheaper).
+// Models, tried in order: the strongest model in Cloudflare's free tier first (gpt-oss-120b, 128k context, reasoning kept
+// low so answers come fast and the free allocation lasts), then cheaper ones. Cloudflare retires models (Qwen3 30B went on
+// Nov 20, 2026): a retired or unknown model is skipped automatically, and an option a model does not take is dropped.
 const ORIGINS = ['https://bengasparian.github.io'];
 const MODELS = [
-  ['@cf/zai-org/glm-4.7-flash', { chat_template_kwargs: { enable_thinking: false } }],   // GLM-4.7-Flash (MIT), 30B-A3B
-  ['@cf/google/gemma-4-26b-a4b-it', {}],                                                // Gemma 4 26B-A4B
-  ['@cf/openai/gpt-oss-20b', {}],                                                        // gpt-oss-20b (Apache 2.0)
+  ['@cf/openai/gpt-oss-120b', [{ reasoning: { effort: 'low' } }, { reasoning_effort: 'low' }]],      // gpt-oss-120b (Apache 2.0)
+  ['@cf/zai-org/glm-4.7-flash', [{ chat_template_kwargs: { enable_thinking: false } }]],              // GLM-4.7-Flash (MIT)
+  ['@cf/google/gemma-4-26b-a4b-it', []],                                                               // Gemma 4 26B-A4B
+  ['@cf/openai/gpt-oss-20b', [{ reasoning: { effort: 'low' } }]],                                      // gpt-oss-20b
 ];
 const SEEN = new Map();
 const cors = o => ({ 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin' });
@@ -31,10 +33,10 @@ export default {
     const tot = sys.length + msgs.reduce((s, m) => s + String((m && m.content) || '').length, 0);
     if (!sys.startsWith('You are Ask BFS') || sys.length > 8000 || !msgs.length || tot > 40000) return json(o, 400, { error: 'bad' });
     const input = { messages: [{ role: 'system', content: sys }].concat(msgs.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').replace(/\s*\/no_think\s*$/, '') }))),
-      max_tokens: Math.min(1400, +b.max_tokens || 700), temperature: Math.min(1, Math.max(0, +b.temperature || 0.4)), stream: true };
+      max_tokens: Math.min(1600, +b.max_tokens || 900), temperature: Math.min(1, Math.max(0, +b.temperature || 0.6)), stream: true };
     let last = null;
-    for (const [model, extra] of MODELS) {
-      for (const x of (Object.keys(extra).length ? [extra, {}] : [{}])) {
+    for (const [model, extras] of MODELS) {
+      for (const x of [...extras, {}]) {
         try {
           const s = await env.AI.run(model, { ...input, ...x });
           return new Response(s, { headers: { ...cors(o), 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-bff-model': model } });
