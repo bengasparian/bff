@@ -13,6 +13,7 @@ const SP={
  wnba:{n:'WNBA',e:'basketball/wnba',hs:'wnba',team:1},
  // soccer: one entry in the sport bar, a league picker in the section bar
  soccer:{n:'Soccer',grp:1},
+ play:{n:'Play',grp:1},
  epl:{n:'Premier League',s:'EPL',e:'soccer/eng.1',hs:'soccer',team:1,soc:1},
  laliga:{n:'La Liga',s:'LaLiga',e:'soccer/esp.1',hs:'soccer',team:1,soc:1},
  bund:{n:'Bundesliga',s:'Bundesliga',e:'soccer/ger.1',hs:'soccer',team:1,soc:1},
@@ -24,7 +25,7 @@ const SP={
  ncaam:{n:"Men's College Basketball",s:'CBB',e:'basketball/mens-college-basketball',hs:'mens-college-basketball',team:1,coll:1,q:'&groups=50&limit=400'},
  mma:{n:'UFC',e:'mma/ufc',hs:'mma'},
  boxing:{n:'Boxing',e:'boxing'}};
-const ORDER=['all','nfl','nba','nhl','mlb','soccer','wnba','ncaaf','ncaam','mma','boxing'];
+const ORDER=['all','nfl','nba','nhl','mlb','soccer','wnba','ncaaf','ncaam','mma','boxing','play'];
 const SOC=['epl','laliga','bund','seriea','ligue1','mls','ucl'];        // soccer leagues (UCL: scores, tables, news only)
 const TEAMS=['nfl','nba','nhl','mlb','epl','laliga','bund','seriea','ligue1','mls','wnba','ncaaf','ncaam'];   // the team sports BFS rates (data/<sport>.json)
 const isSoc=s=>!!(SP[s]&&SP[s].soc);
@@ -35,7 +36,7 @@ const ICON={all:'<path d="M4 5h7v6H4zM13 5h7v3h-7zM13 10h7v9h-7zM4 13h7v6H4z"/>'
  ncaam:'<circle cx="12" cy="9" r="5.5"/><path d="M6.5 9h11M8 14l1 6h6l1-6"/>',mma:'<path d="M7 10V7a2 2 0 0 1 4 0v2M11 9V6a2 2 0 0 1 4 0v4M15 9a2 2 0 0 1 4 0v4a7 7 0 0 1-7 7h-1a6 6 0 0 1-6-6v-2a2 2 0 0 1 4 0"/>',
  boxing:'<path d="M7 8a5 5 0 0 1 10 0v4a5 5 0 0 1-5 5H9l-2 3V8z"/><path d="M11 9h4"/>',soccer:'<circle cx="12" cy="12" r="8.5"/><path d="M12 8.2l3.2 2.3-1.2 3.8h-4l-1.2-3.8zM12 8.2V3.6M15.2 10.5l4.3-1.4M14 14.3l2.6 3.7M10 14.3l-2.6 3.7M8.8 10.5L4.5 9.1"/>',comm:'<path d="M4 5.5h16v10H9l-5 4z"/>',
  home:'<path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',scores:'<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M12 5v14M3.5 12h17"/>',
- search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',ask:'<path d="M4 5.5h16v10H9l-5 4z"/><path d="M8.5 9.5h7M8.5 12h4.5"/>'};
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',play:'<path d="M7.5 8.5h9a4.5 4.5 0 0 1 4.3 5.8l-1 3.3a2.2 2.2 0 0 1-3.7.9L14 16h-4l-2.1 2.5a2.2 2.2 0 0 1-3.7-.9l-1-3.3A4.5 4.5 0 0 1 7.5 8.5z"/><path d="M8 11.5v3M6.5 13h3"/><circle cx="15.5" cy="12" r=".6"/><circle cx="17" cy="14" r=".6"/>',ask:'<path d="M4 5.5h16v10H9l-5 4z"/><path d="M8.5 9.5h7M8.5 12h4.5"/>'};
 // the sections of each sport: [view, label, NFL pane it opens (the NFL fantasy tools) or nothing (a hub page)]
 const SEC={
  all:[['news','News'],['scores','Scores'],['power','Power Rankings']],
@@ -45,7 +46,8 @@ const SEC={
  mma:[['news','News'],['events','Fights'],['rankings','Rankings']],
  boxing:[['news','News'],['champs','Champions']],
  soc:[['news','News'],['scores','Scores'],['power','Power & Odds'],['standings','Table']],
- cup:[['news','News'],['scores','Scores'],['standings','Table']]};
+ cup:[['news','News'],['scores','Scores'],['standings','Table']],
+ play:[['games','Games'],['shop','Shop'],['leaders','Leaderboards']]};
 const OLDV={today:'news',stories:'news'};      // old links keep working
 const st={sport:'all',view:'news',day:null,timer:null,live:{},D:{},at:{},req:0};
 
@@ -140,10 +142,10 @@ function shell(){
  ['ctrl','ticker'].forEach(c=>{const el=c==='ticker'?$('ticker'):top.querySelector('.ctrl');if(el)nb.appendChild(el)});if(main)main.prepend(nb);
  // the phone app bar
  const ab=document.createElement('nav');ab.id='appbar';ab.className='appbar';ab.setAttribute('aria-label','BFS');
- ab.innerHTML=[['home','Home','#s/all/news'],['scores','Scores',''],['comm','Community','#community'],['search','Search',''],['ask','Ask BFS','']].map(([k,l,h])=>`<${h?'a href="'+h+'"':'button type="button"'} data-ab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span>${l}</span></${h?'a':'button'}>`).join('');
+ ab.innerHTML=[['home','Home','#s/all/news'],['scores','Scores',''],['play','Play','#s/play/games'],['comm','Community','#community'],['search','Search','']].map(([k,l,h])=>`<${h?'a href="'+h+'"':'button type="button"'} data-ab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span>${l}</span></${h?'a':'button'}>`).join('');
  document.body.appendChild(ab);document.body.classList.add('bfs2');
  ab.addEventListener('click',e=>{const b=e.target.closest('[data-ab]');if(!b)return;const k=b.dataset.ab;
-  if(k==='scores'){e.preventDefault();const s=st.sport==='community'?'all':st.sport;location.hash=s==='nfl'?'live':s==='mma'?'s/mma/events':s==='boxing'?'s/boxing/champs':`s/${s}/scores`}
+  if(k==='scores'){e.preventDefault();const s=st.sport==='community'||st.sport==='play'?'all':st.sport;location.hash=s==='nfl'?'live':s==='mma'?'s/mma/events':s==='boxing'?'s/boxing/champs':`s/${s}/scores`}
   else if(k==='search'){e.preventDefault();BFS.search.open()}
   else if(k==='ask'){e.preventDefault();const a=$('askbtn')||$('botfab');if(a)a.click()}});
  new MutationObserver(()=>paint()).observe(document.body,{attributes:true,attributeFilter:['data-tab','data-sport']})}
@@ -161,7 +163,7 @@ function paint(){
   sn.innerHTML=lead+views(sp).map(v=>`<a href="${secHref(sp,v)}" class="${v[0]===cs?'on':''}">${E(v[1])}</a>`).join('');
   const o=sn.querySelector('a.on');if(o&&sn.scrollWidth>sn.clientWidth){const r=o.getBoundingClientRect(),R=sn.getBoundingClientRect();if(r.left<R.left||r.right>R.right)sn.scrollLeft+=r.left-R.left-24}}}
  const tab=document.body.dataset.tab;document.body.dataset.nflx=sp==='nfl'&&tab&&tab!=='hub'?'1':'';
- const ab=$('appbar');if(ab){const k=tab==='community'?'comm':(tab==='hub'&&st.view==='scores')||tab==='live'||(tab==='hub'&&['events','champs'].includes(st.view))?'scores':sp==='all'&&tab==='hub'&&st.view==='news'?'home':'';
+ const ab=$('appbar');if(ab){const k=sp==='play'&&tab==='hub'?'play':tab==='community'?'comm':(tab==='hub'&&st.view==='scores')||tab==='live'||(tab==='hub'&&['events','champs'].includes(st.view))?'scores':sp==='all'&&tab==='hub'&&st.view==='news'?'home':'';
   ab.querySelectorAll('[data-ab]').forEach(x=>x.classList.toggle('on',x.dataset.ab===k))}}
 function go(sport,view){
  if(sport==='nfl'){const v=(SEC.nfl.find(x=>x[0]===view)||SEC.nfl[0]);if(v[2]){st.sport='nfl';document.body.dataset.sport='nfl';ROUTING=true;try{showTab(v[2])}finally{ROUTING=false}setHash(v[2],false);paint();return}}

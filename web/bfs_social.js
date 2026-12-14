@@ -6,8 +6,9 @@
    functions below replace the older renderCommunity, cmLoad, cmPost, cmComposer and cmSubmit. */
 const SOC={v2:null,likes:new Set(),following:null,prof:new Map(),busy:false,dm:null,dmTimer:null,quote:null,reply:null};
 // the sports a post can be tagged with: the database rules accept these (newer sports post untagged until the rules list them)
-const SPOK=['','nfl','nba','nhl','mlb','ncaaf','ncaam','mma','boxing'];
-const SPN={'':'All sports',nfl:'NFL',nba:'NBA',nhl:'NHL',mlb:'MLB',wnba:'WNBA',ncaaf:'College football',ncaam:'College hoops',mma:'UFC',boxing:'Boxing'};
+const SPOK0=['','nfl','nba','nhl','mlb','ncaaf','ncaam','mma','boxing'];
+const SPOK={includes:k=>(window.BFSPLAY&&BFSPLAY.live()?Object.keys(SPN):SPOK0).includes(k)};      // the new rules (Play) accept every sport
+const SPN={'':'All sports',nfl:'NFL',nba:'NBA',nhl:'NHL',mlb:'MLB',soccer:'Soccer',wnba:'WNBA',ncaaf:'College football',ncaam:'College hoops',mma:'UFC',boxing:'Boxing'};
 Object.assign(CMK,{post:'Post'});if(CM.draft&&CM.draft.kind==='take'&&!CM.draft.text)CM.draft.kind='post';
 // ---- Firestore values with lists (tags, members) and counters
 const sv=v=>Array.isArray(v)?{arrayValue:{values:v.map(sv)}}:fsV(v);
@@ -56,7 +57,7 @@ function cmComposer(o={}){if(!MEMBERS())return `<p class="m">Community posts wor
  if(!PROF.me)return `<div class="cmjoin"><b>Pick a username to post</b><button class="btn" type="button" data-openacc="username">Pick a username</button></div>`;
  if(ACC.user.ev===false)return `<div class="cmjoin"><b>Verify your email to post</b><p class="m">We sent a link to ${esc(ACC.user.email||'your email')}. Open it, then press Check again.</p><button class="btn" type="button" data-cmev="check">Check again</button> <button class="ghost" type="button" data-cmev="send">Send the link again</button></div>`;
  const d=CM.draft,sub=o.reply||o.game;
- let sp=o.sport!=null?o.sport:(d.sport!=null&&d.sport!==''?d.sport:((CM.kind||'').startsWith('sport:')?CM.kind.slice(6):''));if(!SPOK.includes(sp))sp='';
+ let sp=o.sport!=null?o.sport:(d.sport!=null&&d.sport!==''?d.sport:((CM.kind||'').startsWith('sport:')?CM.kind.slice(6):''));if(BFS.isSoc(sp))sp='soccer';if(!SPOK.includes(sp))sp='';
  return `<form class="cmform${sub?' cmsub':''}" id="${o.id||'cm_form'}"><div class="cmrow">${uAv(Object.assign({uid:ACC.user.uid},PROF.me),sub?30:40,true)}<div class="cmin">
  ${o.reply?`<input type="hidden" name="reply" value="${esc(o.reply)}"><input type="hidden" name="root" value="${esc(o.root||o.reply)}">`:''}${o.game?`<input type="hidden" name="game" value="${esc(o.game)}">`:''}${SOC.quote&&!sub?`<input type="hidden" name="quote" value="${esc(SOC.quote)}">`:''}
  <textarea name="text" maxlength="1000" rows="${sub?2:3}" placeholder="${esc(o.ph||"What's happening in sports?")}">${sub?'':esc(d.text)}</textarea>

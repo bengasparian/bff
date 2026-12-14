@@ -111,6 +111,6 @@ bfs_js = "\n".join(open(f"web/{f}").read() for f in ("bfs_charts.js", "bfs_core.
 assert t.count("/*__BFS_JS__*/") == 1
 t = t.replace("/*__BFS_JS__*/", bfs_js)
 assert t.count("/*__BFS_SOCIAL__*/") == 1        # the Twitter-style community: after the main script, whose community functions it replaces
-t = t.replace("/*__BFS_SOCIAL__*/", open("web/bfs_social.js").read().replace("</script", "<\\/script"))
+t = t.replace("/*__BFS_SOCIAL__*/", (open("web/bfs_social.js").read() + "\n" + open("web/bfs_play.js").read()).replace("</script", "<\\/script"))
 open("index.html", "w").write(t.replace("<!--__ADS__-->", head).replace("__CSS__", css).replace("__DATA__", data).replace("__SDGAME__", sdg))
 print("index.html written")
