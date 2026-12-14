@@ -99,13 +99,14 @@ B.showPlayer=async(sport,id)=>{const [F,D]=await Promise.all([B.data(sport+'_fan
  <p class="bmut">Points: ESPN's default ${E(SP[sport].n)} scoring. Stats and game log: ESPN. <a href="#s/${sport}/fantasy">All ${E(SP[sport].n)} fantasy rankings →</a></p>`,'team');
  glog(sport,p.id)};
 // the player's last games, straight from ESPN (left out quietly if ESPN does not answer)
-const GLC={nba:['MIN','PTS','REB','AST','STL','BLK','TO','FG','3PT','FT'],nhl:['G','A','PTS','+/-','SOG','TOI','SA','GA','SV%'],mlb:['AB','R','H','HR','RBI','BB','SB','IP','ER','K']};
+const GLC=(sport,lab)=>sport==='nba'?['MIN','PTS','REB','AST','STL','BLK','TO','FG','3PT']:sport==='nhl'?(lab.includes('SA')||lab.includes('GA')?['GA','SA','SV','SV%','TOI']:['G','A','PTS','+/-','S','PIM','PPG','TOI/G'])
+ :sport==='mlb'?(lab.includes('IP')?['IP','H','R','ER','BB','K','HR','ERA']:['AB','R','H','HR','RBI','BB','SO','SB','AVG']):lab;
 async function glog(sport,id){const el=document.getElementById('plglog');if(!el)return;
  try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000);
   const r=await fetch(`https://site.web.api.espn.com/apis/common/v3/sports/${SP[sport].e}/athletes/${encodeURIComponent(id)}/gamelog`,{signal:ctl.signal});clearTimeout(tm);if(!r.ok)return;const j=await r.json();
   const lab=j.labels||[],EV=j.events||{},stp=(j.seasonTypes||[]).find(x=>/regular/i.test(x.displayName||''))||(j.seasonTypes||[])[0];if(!stp||!lab.length)return;
   const rows=[];(stp.categories||[]).forEach(c=>(c.events||[]).forEach(e=>{if(e&&e.eventId&&Array.isArray(e.stats))rows.push(e)}));if(!rows.length)return;
-  const want=(GLC[sport]||lab).map(k=>lab.indexOf(k)).filter(i=>i>=0).slice(0,9),cols=want.length?want:lab.map((_,i)=>i).slice(0,8);
+  const want=GLC(sport,lab).map(k=>lab.indexOf(k)).filter(i=>i>=0).slice(0,9),cols=want.length?want:lab.map((_,i)=>i).slice(0,8);
   const last=rows.slice(0,8);if(!document.getElementById('plglog'))return;
   el.innerHTML=`<section class="panel plx"><h3>Last ${last.length} games</h3><div class="btw"><table class="bxt"><thead><tr><th>Date</th><th>Opp</th><th>Result</th>${cols.map(i=>`<th>${E(lab[i])}</th>`).join('')}</tr></thead><tbody>${last.map(e=>{const g=EV[e.eventId]||{},o=g.opponent||{};
    return `<tr><td>${g.gameDate?E(new Date(g.gameDate).toLocaleDateString(undefined,{month:'numeric',day:'numeric'})):''}</td><td>${E((g.atVs||'')+' '+(o.abbreviation||''))}</td><td class="${g.gameResult==='W'?'bxw':g.gameResult==='L'?'bxl':''}">${E((g.gameResult||'')+' '+(g.score||''))}</td>${cols.map(i=>`<td>${E(e.stats[i]??'')}</td>`).join('')}</tr>`}).join('')}</tbody></table></div></section>`}
