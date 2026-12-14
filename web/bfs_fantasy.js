@@ -164,14 +164,15 @@ B.render.flearn=async sport=>{const F=await B.data(sport+'_fantasy');if(!F)retur
 B.render.leaders=async sport=>{const [L,F]=await Promise.all([B.data('leaders'),['nba','nhl','mlb'].includes(sport)?B.data(sport+'_fantasy'):null]);
  const X=L&&L.sports&&L.sports[sport];if(!X||!(X.cats||[]).length&&!(X.awards||[]).length)return `<div class="panel">Leaders for the ${E(SP[sport].n)} are not available right now.</div>`;
  const FI=new Set(F?F.players.map(p=>String(p.id)):[]);let NF=null;if(sport==='nfl'&&typeof PI!=='undefined'){NF={};Object.values(PI).forEach(p=>{if(p&&p.eid)NF[String(p.eid)]=p.id})}
- const link=(id,n)=>id==null?E(n):FI.has(String(id))?`<a href="#pl/${sport}/${E(id)}">${E(n)}</a>`:sport==='nfl'&&typeof PI!=='undefined'&&PI[id]?`<a href="#players/${E(id)}">${E(n)}</a>`:NF&&NF[String(id)]?`<a href="#players/${E(NF[String(id)])}">${E(n)}</a>`:E(n);
+ // leaders and award races open the player profile; NFL award rows carry the NFL id, so their ESPN id comes from eid
+ const link=(id,n,eid)=>{const e=eid||(sport==='nfl'&&typeof PI!=='undefined'&&PI[id]&&PI[id].eid)||(/^\d+$/.test(String(id||''))?id:null);return e?`<a href="#p/${sport}/${E(e)}">${E(n)}</a>`:E(n)};
  const tlink=(tid,tm)=>tid?`<a class="bmut" href="#team/${sport}/${E(tid)}">${E(tm||'')}</a>`:`<span class="bmut">${E(tm||'')}</span>`;
  const ph=r=>r.img||(r.id&&/^\d+$/.test(String(r.id))?`https://a.espncdn.com/i/headshots/${SP[sport].hs||'nba'}/players/full/${r.id}.png`:sport==='nfl'&&typeof PI!=='undefined'&&PI[r.id]&&PI[r.id].eid?`https://a.espncdn.com/i/headshots/nfl/players/full/${PI[r.id].eid}.png`:'');
  const TROPHY='<svg class="ltro" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6M10 17h4"/></svg>';
  const won=(w,sport_)=>`<div class="lwonb">${TROPHY}<span>Won by <b>${E(w.w)}</b>${w.tm?` (${E(w.tm)})`:''}${w.note?` · ${E(w.note)}`:''}</span></div>`;
  const ladder=a=>{const n=st['lw_'+a.k]?a.rows.length:Math.min(5,a.rows.length);return `<section class="panel lawd"><div class="bsech"><h3>${E(a.n)}</h3><span class="lchip${a.final?' lfinal':''}">${a.final?'Final':'Updates daily'}${a.season?' · '+E(a.season):''}</span></div>
   ${a.won?won(a.won):''}${a.acc?`<p class="bmut lacc">${E(a.acc)}</p>`:''}
-  <ol class="lawl">${a.rows.slice(0,n).map((r,i)=>`<li class="${i===0?'lead':''}"><i>${i+1}</i>${face(ph(r),r.n)}<span><b>${link(r.id,r.n)}</b><small>${tlink(r.tid,r.tm)}${r.line?' · '+E(r.line):''}</small></span><em title="${E(a.score||'')}">${E(r.dv||'')}</em></li>`).join('')}</ol>
+  <ol class="lawl">${a.rows.slice(0,n).map((r,i)=>`<li class="${i===0?'lead':''}"><i>${i+1}</i>${face(ph(r),r.n)}<span><b>${link(r.id,r.n,r.eid)}</b><small>${tlink(r.tid,r.tm)}${r.line?' · '+E(r.line):''}</small></span><em title="${E(a.score||'')}">${E(r.dv||'')}</em></li>`).join('')}</ol>
   ${a.rows.length>n?`<button class="ghost lmore" type="button" onclick="BFS.st['lw_${E(a.k)}']=1;BFS.refresh()">Show top ${a.rows.length}</button>`:''}
   ${a.note?`<p class="bmut">${E(a.note)}</p>`:''}${a.how?`<details class="bexp"><summary>How ${a.score==='BFS score'?'the ladder':'this race'} works</summary><p>${E(a.how)}</p></details>`:''}</section>`};
  const winners=a=>{const src=[...new Set(a.winners.flatMap(w=>[].concat(w.src||[])))];return `<section class="panel lawd lwinc"><div class="bsech"><h3>${E(a.n)}</h3><span class="lchip lfinal">Final</span></div>

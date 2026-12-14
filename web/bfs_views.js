@@ -132,7 +132,7 @@ B.showGame=async(sport,id)=>{
  // players in the box score open their BFS player page (fantasy data for the NBA, NHL and MLB; the NFL tools for the NFL)
  const F=['nba','nhl','mlb'].includes(sport)?await B.data(sport+'_fantasy'):null,FI=new Set(F?F.players.map(p=>String(p.id)):[]);
  let NF=null;if(sport==='nfl'&&typeof PI!=='undefined'){NF={};Object.values(PI).forEach(p=>{if(p&&p.eid)NF[String(p.eid)]=p.id})}
- const plink=id=>FI.has(String(id))?`#pl/${sport}/${E(id)}`:NF&&NF[String(id)]?`#players/${E(NF[String(id)])}`:'';
+ const plink=id=>id?`#p/${sport}/${E(id)}`:'';   // box scores open the player profile (the fantasy card is one tap from there)
  if(p!=null)html+=BFSC.draw({type:'odds',title:ty.state==='pre'?'BFS win chances':'BFS win chances before the game',rows:[{k:g.a.ab,v:1-p,c:g.a.c},{k:g.h.ab,v:p,c:g.h.c}]});
  const bx=d.boxscore||{};
  if((bx.teams||[]).length===2){const T=bx.teams,labels=(T[0].statistics||[]).map(s=>s.label||s.name);

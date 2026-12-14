@@ -98,6 +98,21 @@ def nfl_week_file(y):
     return pd.read_parquet(f) if os.path.exists(f) else None
 
 
+def nfl_espn_ids():
+    """nflverse's player table: NFL (gsis) id -> ESPN id, so award rows can open ESPN-based player profiles"""
+    f = os.path.join(S.CACHE, "nflv_players.csv")
+    if not S.OFFLINE:
+        try:
+            b = S.get("https://github.com/nflverse/nflverse-data/releases/download/players/players.csv", timeout=180); open(f + ".part", "wb").write(b); os.replace(f + ".part", f)
+        except Exception as e:
+            S.STATS["fail"].append(f"nflverse players: {e}")
+    try:
+        P = pd.read_csv(f, usecols=["gsis_id", "espn_id"], dtype=str).dropna()
+        return {g: str(int(float(e))) for g, e in zip(P.gsis_id, P.espn_id) if str(e).replace(".0", "").isdigit()}
+    except Exception:
+        return {}
+
+
 def nfl():
     y = nfl_season(); d = nfl_week_file(y); G = S.nfl_games()
     if d is None or G is None: return []
@@ -121,15 +136,15 @@ def nfl():
     p["win"] = p.team.map(lambda t: (W[t][0] + .5 * W[t][2]) / sum(W[t]) if t in W and sum(W[t]) else np.nan)
     need = max(1, round(10 / 17 * tg))                                  # the backtest's 10 of 17 games, scaled to games played so far
     p = p[(p.gp >= need) & p.win.notna()].copy()
-    T = nfl_tids(); final = g.week.max() >= 18 and today().month in (1, 2, 3, 4, 5, 6, 7, 8) if len(g) else False
+    T = nfl_tids(); EID = nfl_espn_ids(); final = g.week.max() >= 18 and today().month in (1, 2, 3, 4, 5, 6, 7, 8) if len(g) else False
     wins = {w["k"]: w for w in winners("nfl", y)} if final else {}
 
     def team(t):
-        ab = NFL_AB.get(t, t); a = W.get(t, [0, 0, 0]); return ab, ab if ab in T else None, rec(*a)
+        ab = NFL_AB.get(t, t); a = W.get(t, [0, 0, 0]); return ab, T.get(ab), rec(*a)          # team pages are keyed LA and WAS for the Rams and Commanders
 
     def row(r, line, score):
         ab, tid, rc = team(r.team)
-        return {"id": r.player_id, "n": r.n, "tm": ab, "tid": tid, "pos": r.pos, "img": r.img if isinstance(r.img, str) else None,
+        return {"id": r.player_id, "eid": EID.get(r.player_id), "n": r.n, "tm": ab, "tid": tid, "pos": r.pos, "img": r.img if isinstance(r.img, str) else None,
                 "line": f"{line} · team {rc}", "dv": f"{score:+.2f}", "gp": int(r.gp)}
 
     out = []

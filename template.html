@@ -3733,7 +3733,10 @@ function backToList(){const id=CUR;tag(heroPic(),'pav');tag(document.querySelect
   if(row){tag(row.querySelector('.avw,.jr'),'pav');tag(row.querySelector('a.pnm'),'pnm');row.scrollIntoView({block:'center'})}},'back')}
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{const id=b.dataset.t;if(id===CURTAB&&!(id==='players'&&!g('pdetail').hidden))return;const dir=TABS.indexOf(id)>=TABS.indexOf(CURTAB)?'fwd':'back';document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.toggle('on',x===b));moveInd();vt(()=>{showTab(id);CURTAB=id},dir)});
 document.addEventListener('click',e=>{const s=e.target.closest('details.fold>summary');if(!s)return;const d=s.parentNode;if(d.open&&!RM()){e.preventDefault();d.classList.add('closing');setTimeout(()=>{d.open=false;d.classList.remove('closing')},190)}},true);
-document.addEventListener('click',e=>{const a=e.target.closest('[data-pl]');if(a){e.preventDefault();openFrom(a,a.dataset.pl);return}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-pl]');if(a){e.preventDefault();
+  // outside the fantasy tools (scores, game centers, articles), an NFL player opens his profile; inside them, his fantasy card
+  const pp=PI[a.dataset.pl],tb=document.body.dataset.tab;if(pp&&pp.eid&&window.BFS&&BFS.showProfile&&!['players','league','draft','help','learn'].includes(tb)){location.hash='p/nfl/'+pp.eid;return}
+  openFrom(a,a.dataset.pl);return}
  const kd=e.target.closest('[data-kd]');if(kd){e.preventDefault();closeMore();if(typeof botOpen==='function'&&kd.closest('#bot'))botOpen(false);openKD(kd.dataset.kd);return}
  const w=e.target.closest('[data-why]');if(w){const id=w.dataset.why;if(OPEN.has(id)){const pw=w.closest('.row').querySelector('.why');if(pw&&!RM()){pw.classList.add('rollup');setTimeout(()=>{OPEN.delete(id);ANIM=false;renderList();ANIM=true},190);return}OPEN.delete(id)}else OPEN.add(id);ANIM=false;renderList();ANIM=true;return}
  const rm=e.target.closest('[data-rm]');if(rm){CMP.delete(rm.dataset.rm);renderList();return}

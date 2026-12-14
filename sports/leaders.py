@@ -28,7 +28,7 @@ def num(x):
 def team_of(x, a, sport=None):
     t = x.get("team") or a.get("team") or {}
     ab = t.get("abbreviation")
-    if sport == "nfl": return {"tm": ab, "tid": ab}                 # BFS's NFL team pages are keyed by abbreviation
+    if sport == "nfl": return {"tm": ab, "tid": {"WSH": "WAS", "LAR": "LA"}.get(ab, ab)}   # BFS's NFL team pages are keyed by nflverse abbreviation
     return {"tm": ab, "tid": str(t.get("id") or "") or None}
 
 

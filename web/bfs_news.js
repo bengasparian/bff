@@ -79,40 +79,6 @@ B.render.news=async(sport,req)=>{
  return html};
 
 // ---------------------------------------------------------------- a fantasy player (NBA, NHL, MLB) from search
-B.showPlayer=async(sport,id)=>{const [F,D]=await Promise.all([B.data(sport+'_fantasy'),B.data(sport)]);const p=F&&F.players.find(x=>String(x.id)===String(id));if(!p){B.ov('<div class="panel">Player not found.</div>','team');return}
- const z=Object.entries(p.z||{}).filter(x=>x[1]!=null),T=(D&&D.teams)||{},tid=String(p.tid||'');
- const rk=[p.rk_p?`No. ${p.rk_p} in points leagues`:'',p.rk_c?`No. ${p.rk_c} in category leagues`:'',p.adp!=null?`ADP ${Math.round(p.adp)}`:''].filter(Boolean);
- // the season line (ESPN's per-game averages), with the shooting percentages worked out
- const S=p.season||{},pct=(m,a)=>S[m]!=null&&S[a]?(S[m]/S[a]*100).toFixed(1)+'%':null;
- const line=Object.entries(S).filter(([k,v])=>v!=null).map(([k,v])=>[k,k==='ATOI'?`${Math.floor(v/60)}:${String(Math.round(v%60)).padStart(2,'0')}`:typeof v==='number'?(Math.abs(v)<1&&v!==0&&/AVG|OBP|SLG|OPS|SV%/.test(k)?v.toFixed(3).replace(/^0/,''):BFSC.fmt(v,['ERA','WHIP','GAA'].includes(k)?2:1)):v]);
- if(sport==='nba'){const fg=pct('FGM','FGA'),ft=pct('FTM','FTA'),tp=pct('3PM','3PA');if(fg)line.push(['FG%',fg]);if(ft)line.push(['FT%',ft]);if(tp)line.push(['3P%',tp])}
- // the next games, each against the opponent's BFS defensive rating (a tough or soft matchup = 0.75 standard deviations from average)
- const defs=Object.values(T).map(t=>t.def).filter(v=>v!=null),dm=defs.reduce((a,b)=>a+b,0)/(defs.length||1),dsd=Math.sqrt(defs.reduce((a,b)=>a+(b-dm)**2,0)/(defs.length||1))||1;
- const nx=tid?(D&&D.next||[]).filter(g=>g.h===tid||g.a===tid).slice(0,6):[];
- const sched=nx.length?`<section class="panel plx"><h3>Next games</h3><div class="plsch">${nx.map(g=>{const home=g.h===tid,o=T[home?g.a:g.h]||{},q=o.def==null?0:(o.def-dm)/dsd,tag=q>=.75?'tough':q<=-.75?'soft':'avg';
-   return `<a class="${tag}" href="#g/${sport}/${E(g.id)}"><small>${E(new Date(g.date).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}</small><b>${home?'vs':'@'} ${E(o.ab||'')}</b><em>${tag==='tough'?'Tough D':tag==='soft'?'Soft D':'Average D'}</em></a>`}).join('')}</div>
-   <p class="bmut">Matchups use the opponent's BFS defensive rating; tough or soft means at least 0.75 standard deviations better or worse than an average ${E(SP[sport].n)} defense.</p></section>`:'';
- B.ov(`<div class="tmh"><span class="bface" style="width:72px;height:72px"><img src="https://a.espncdn.com/i/headshots/${SP[sport].hs}/players/full/${E(p.id)}.png" alt="" onerror="this.remove()"></span><div><h2>${E(p.n)}</h2><div class="bmut">${p.tid?`<a href="#team/${sport}/${E(p.tid)}">${E(p.tm||'')}</a>`:E(p.tm||'')} · ${E((p.el&&p.el.length?p.el:[p.pos]).join(', '))}${p.own!=null?` · ${Math.round(p.own)}% rostered`:''}${p.inj?` · ${E(p.inj.replace(/_/g,' ').toLowerCase())}`:''}</div>${rk.length?`<div class="bmut">${E(rk.join(' · '))}</div>`:''}</div><div class="tmp"><b>${BFSC.fmt(p.fp,1)}</b><small>BFS ${F.mode==='in'?'fantasy points a game':'projected points'}</small></div></div>
- ${F.mode==='in'?`<div class="bstat">${[['Season',p.fp_s],['Last 15 days',p.fp_l15],['ESPN projection',p.fp_e],['Rest of season',p.ros!=null?Math.round(p.ros):null]].map(x=>`<div><small>${x[0]}</small><b>${x[1]==null?'–':typeof x[1]==='number'&&x[0]!=='Rest of season'?BFSC.fmt(x[1],1):x[1]}</b></div>`).join('')}</div>`:''}
- ${line.length?`<section class="panel plx"><h3>${F.mode==='in'?'Per game this season':'Last season'}</h3><div class="plline">${line.map(([k,v])=>`<div><small>${E(k)}</small><b>${E(v)}</b></div>`).join('')}</div></section>`:''}
- ${sched}<div id="plglog"></div>
- ${z.length?BFSC.draw({type:'cbar',title:'Category value (z-score vs the average rostered player)',rows:z.map(([k,v])=>({k,v})),d:1,note:'Right of the line helps your team in that category; left hurts. 1.0 = one standard deviation better than average.'}):''}
- <p class="bmut">Points: ESPN's default ${E(SP[sport].n)} scoring. Stats and game log: ESPN. <a href="#s/${sport}/fantasy">All ${E(SP[sport].n)} fantasy rankings →</a></p>`,'team');
- glog(sport,p.id)};
-// the player's last games, straight from ESPN (left out quietly if ESPN does not answer)
-const GLC=(sport,lab)=>sport==='nba'?['MIN','PTS','REB','AST','STL','BLK','TO','FG','3PT']:sport==='nhl'?(lab.includes('SA')||lab.includes('GA')?['GA','SA','SV','SV%','TOI']:['G','A','PTS','+/-','S','PIM','PPG','TOI/G'])
- :sport==='mlb'?(lab.includes('IP')?['IP','H','R','ER','BB','K','HR','ERA']:['AB','R','H','HR','RBI','BB','SO','SB','AVG']):lab;
-async function glog(sport,id){const el=document.getElementById('plglog');if(!el)return;
- try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000);
-  const r=await fetch(`https://site.web.api.espn.com/apis/common/v3/sports/${SP[sport].e}/athletes/${encodeURIComponent(id)}/gamelog`,{signal:ctl.signal});clearTimeout(tm);if(!r.ok)return;const j=await r.json();
-  const lab=j.labels||[],EV=j.events||{},stp=(j.seasonTypes||[]).find(x=>/regular/i.test(x.displayName||''))||(j.seasonTypes||[])[0];if(!stp||!lab.length)return;
-  const rows=[];(stp.categories||[]).forEach(c=>(c.events||[]).forEach(e=>{if(e&&e.eventId&&Array.isArray(e.stats))rows.push(e)}));if(!rows.length)return;
-  const want=GLC(sport,lab).map(k=>lab.indexOf(k)).filter(i=>i>=0).slice(0,9),cols=want.length?want:lab.map((_,i)=>i).slice(0,8);
-  const last=rows.slice(0,8);if(!document.getElementById('plglog'))return;
-  el.innerHTML=`<section class="panel plx"><h3>Last ${last.length} games</h3><div class="btw"><table class="bxt"><thead><tr><th>Date</th><th>Opp</th><th>Result</th>${cols.map(i=>`<th>${E(lab[i])}</th>`).join('')}</tr></thead><tbody>${last.map(e=>{const g=EV[e.eventId]||{},o=g.opponent||{};
-   return `<tr><td>${g.gameDate?E(new Date(g.gameDate).toLocaleDateString(undefined,{month:'numeric',day:'numeric'})):''}</td><td>${E((g.atVs||'')+' '+(o.abbreviation||''))}</td><td class="${g.gameResult==='W'?'bxw':g.gameResult==='L'?'bxl':''}">${E((g.gameResult||'')+' '+(g.score||''))}</td>${cols.map(i=>`<td>${E(e.stats[i]??'')}</td>`).join('')}</tr>`}).join('')}</tbody></table></div></section>`}
- catch(e){/* no game log: the page stands without it */}}
-
 // ---------------------------------------------------------------- search
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9#@ ]+/g,' ').replace(/\s+/g,' ').trim();
 const PAGES=[['Scores today','#s/all/scores','scores live games today results schedule'],['Power rankings','#s/all/power','power rankings best teams'],['Community','#community','community posts social feed people'],['Messages','#dm','messages dm direct inbox'],
@@ -124,8 +90,8 @@ let IDX=null,IDXAT=0;
 async function index(){if(IDX&&Date.now()-IDXAT<6e5)return IDX;const out=[];
  const T=B.TEAMS;const [Ds,Fs,M,X,S]=await Promise.all([Promise.all(T.map(s=>B.data(s))),Promise.all(['nba','nhl','mlb'].map(s=>B.data(s+'_fantasy'))),B.data('mma'),B.data('boxing'),B.data('stories')]);
  T.forEach((s,i)=>{const D=Ds[i];if(!D)return;D.order.forEach(t=>{const m=D.teams[t];out.push({k:'team',s,id:t,n:m.n,x:[m.s,m.ab,m.conf].filter(Boolean).join(' '),sub:`${SPS(s)} · ${m.rec} · BFS No. ${m.rk}`,img:m.logo,h:`#team/${s}/${t}`,w:SP[s].coll?.9:1.2})})});
- ['nba','nhl','mlb'].forEach((s,i)=>{const F=Fs[i];if(!F)return;F.players.forEach(p=>out.push({k:'player',s,id:p.id,n:p.n,x:[p.tm,p.pos].filter(Boolean).join(' '),sub:`${SPS(s)} · ${p.tm||''} ${p.pos||''} · ${BFSC.fmt(p.fp,1)} ${F.mode==='in'?'FP/G':'proj'}`,img:`https://a.espncdn.com/i/headshots/${SP[s].hs}/players/full/${p.id}.png`,h:`#pl/${s}/${p.id}`,w:1+(p.own||0)/200}))});
- if(typeof P!=='undefined'&&Array.isArray(P))P.forEach(p=>out.push({k:'player',s:'nfl',id:p.id,n:p.n,x:[p.t,p.p,typeof TNAME!=='undefined'?TNAME[p.t]:''].filter(Boolean).join(' '),sub:`NFL · ${p.t} ${p.p}`,nfl:1,w:1.1}));
+ ['nba','nhl','mlb'].forEach((s,i)=>{const F=Fs[i];if(!F)return;F.players.forEach(p=>out.push({k:'player',s,id:p.id,n:p.n,x:[p.tm,p.pos].filter(Boolean).join(' '),sub:`${SPS(s)} · ${p.tm||''} ${p.pos||''} · ${BFSC.fmt(p.fp,1)} ${F.mode==='in'?'FP/G':'proj'}`,img:`https://a.espncdn.com/i/headshots/${SP[s].hs}/players/full/${p.id}.png`,h:`#p/${s}/${p.id}`,w:1+(p.own||0)/200}))});
+ if(typeof P!=='undefined'&&Array.isArray(P))P.forEach(p=>out.push(Object.assign({k:'player',s:'nfl',id:p.id,n:p.n,x:[p.t,p.p,typeof TNAME!=='undefined'?TNAME[p.t]:''].filter(Boolean).join(' '),sub:`NFL · ${p.t} ${p.p}`,w:1.1},p.eid?{h:`#p/nfl/${p.eid}`,img:`https://a.espncdn.com/i/headshots/nfl/players/full/${p.eid}.png`}:{nfl:1})));
  if(M)Object.entries(M.fighters||{}).forEach(([id,f])=>{if(f.n&&(f.active||f.last))out.push({k:'fighter',s:'mma',id,n:f.n,x:[f.wc,f.country].filter(Boolean).join(' '),sub:`UFC · ${f.rec||''} · ${f.wc||''}`,img:`https://a.espncdn.com/i/headshots/mma/players/full/${id}.png`,h:`#fighter/${id}`,w:.9})});
  if(X)['men','women'].forEach(w=>(X[w]||[]).forEach(d=>Object.entries(d.champs||{}).forEach(([b,L])=>(L||[]).forEach(c=>out.push({k:'boxer',s:'boxing',n:c.name,x:`${d.div} ${b} champion`,sub:`Boxing · ${d.div}${w==='women'?' (women)':''} · ${b}`,h:'#s/boxing/champs',w:.9})))));
  if(S)(S.stories||[]).forEach(s=>out.push({k:'story',s:s.sport,id:s.id,n:s.title,x:(s.dek||'')+' '+(s.blocks||[]).filter(b=>b.p&&!b.x).map(b=>b.p).join(' ').slice(0,600),sub:`${SPS(s.sport)} · ${(B.KIND||{})[s.kind]||'Story'} · ${ago(s.first||s.at)} ago`,h:`#story/${s.id}`,t:s.first||s.at,w:1}));
@@ -188,8 +154,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-bfav]');if
  if(document.body.dataset.tab==='hub'&&B.st.view==='news')B.refresh()});   // the Following strip behind the page updates
 const addStar=(k,key,what)=>{const h=document.querySelector('#bfsovc .tmh');if(h&&!h.querySelector('.favbtn'))h.insertAdjacentHTML('beforeend',starBtn(k,key,what))};
 const T1=B.showTeam;B.showTeam=async(s,id)=>{await T1(s,id);const D=B.st.D[s],m=D&&D.teams&&D.teams[id];if(m)addStar('t',`${s}:${id}`,m.n||m.ab||'this team')};
-const P1=B.showPlayer;B.showPlayer=async(s,id)=>{await P1(s,id);const F=B.st.D[s+'_fantasy'],p=F&&F.players.find(x=>String(x.id)===String(id));if(p)addStar('p',`${s}:${id}`,p.n)};
-B.fav={get:FV,has:favHas,set:favSet};
+B.fav={get:FV,has:favHas,set:favSet};B.starBtn=starBtn;
 // the home page's "Following" strip: each team's last result and next game, each player's BFS points
 B.favStrip=async sports=>{const o=FV();const T=o.t.filter(x=>sports.includes(x.split(':')[0])),P=o.p.filter(x=>sports.includes(x.split(':')[0]));if(!T.length&&!P.length)return '';
  const Ds={};await Promise.all([...new Set(T.map(x=>x.split(':')[0]))].map(async s=>Ds[s]=await B.data(s)));
@@ -200,6 +165,6 @@ B.favStrip=async sports=>{const o=FV();const T=o.t.filter(x=>sports.includes(x.s
   let last='';if(G){const home=G[2]===id,ms=home?G[4]:G[5],ts=home?G[5]:G[4],o=D.teams[home?G[3]:G[2]]||{};last=`<a href="#g/${s}/${E(G[0])}" class="${ms>ts?'bxw':ms<ts?'bxl':''}">${ms>ts?'W':ms<ts?'L':'D'} ${ms}-${ts} ${home?'vs':'@'} ${E(o.ab||'')}</a>`}
   const N=(D.next||[]).find(g=>g.h===id||g.a===id);let nx='';if(N){const home=N.h===id,o=D.teams[home?N.a:N.h]||{},pw=N.p!=null?(home?N.p:1-N.p):N.pH!=null?(home?N.pH:N.pA):null;nx=`<a href="#g/${s}/${E(N.id)}">${E(new Date(N.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}))} ${home?'vs':'@'} ${E(o.ab||'')}${pw!=null?` · ${Math.round(pw*100)}%`:''}</a>`}
   return `<div class="fvc"><a class="fvh" href="#team/${s}/${E(id)}">${B.logo(m.logo,m.ab)}<span><b>${E(m.s||m.n)}</b><small>${E(SP[s].s||SP[s].n)} · ${E(m.rec||'')}</small></span></a><div class="fvg">${last?`<small>Last</small>${last}`:''}${nx?`<small>Next</small>${nx}`:''}</div></div>`}).join('');
- const pl=P.map(x=>{const [s,id]=x.split(':'),F=Fs[s],p=F&&F.players.find(y=>String(y.id)===id);return p?`<a class="fvp" href="#pl/${s}/${E(id)}"><b>${E(p.n)}</b><small>${E(p.tm||'')} · ${BFSC.fmt(p.fp,1)} BFS pts</small></a>`:''}).join('');
+ const pl=P.map(x=>{const [s,id]=x.split(':'),F=Fs[s],p=F&&F.players.find(y=>String(y.id)===id);return p?`<a class="fvp" href="#p/${s}/${E(id)}"><b>${E(p.n)}</b><small>${E(p.tm||'')} · ${BFSC.fmt(p.fp,1)} BFS pts</small></a>`:''}).join('');
  return cards||pl?`<section class="fvs"><div class="bsech"><h3>Following</h3><span class="bmut">Star any team or player to add them here</span></div><div class="fvrow">${cards}${pl}</div></section>`:''};
 })();
