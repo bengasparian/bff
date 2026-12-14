@@ -57,12 +57,20 @@ function scatter(c){
  if(c.diag)o+=`<line x1="${X(x0)}" y1="${Y(x0)}" x2="${X(x1)}" y2="${Y(x1)}" class="bf"/>`;
  if(c.quad){if(x0<0&&x1>0)o+=`<line y1="${T}" y2="${H-B}" x1="${X(0)}" x2="${X(0)}" class="bz"/>`;if(y0<0&&y1>0)o+=`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" class="bz"/>`;
   const q=c.quad;o+=`<text x="${W-R-6}" y="${T+14}" class="bq" text-anchor="end">${esc(q[0]||'')}</text><text x="${L+6}" y="${T+14}" class="bq">${esc(q[1]||'')}</text><text x="${L+6}" y="${H-B-8}" class="bq">${esc(q[2]||'')}</text><text x="${W-R-6}" y="${H-B-8}" class="bq" text-anchor="end">${esc(q[3]||'')}</text>`}
- P.forEach(p=>{o+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.hi?5.5:4}" class="${p.hi?'bdh':'bd'}"><title>${esc(p.label+': '+p.x+', '+yl(p.y))}</title></circle>`;
-  if(p.hi||P.length<=16)o+=`<text x="${X(p.x)+7}" y="${Y(p.y)-6}" class="bv">${esc(p.label)}</text>`});
+ // every dot gets its label: highlighted ones first, then the rest, each in the first spot around its dot that does not
+ // cover another label or dot (right, left, above, below); a label with no free spot is left to the key under the chart
+ const boxes=P.map(p=>({x:X(p.x)-4.5,y:Y(p.y)-4.5,w:9,h:9})),hit=(a)=>a.x<L||a.x+a.w>W-R+12||a.y<T-6||a.y+a.h>H-B+2||boxes.some(b=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y);
+ let lab='',miss=0;P.forEach(p=>{o+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.hi?5.5:4}" class="${p.hi?'bdh':'bd'}"><title>${esc(p.label+': '+p.x+', '+yl(p.y))}</title></circle>`});
+ [...P].sort((a,b)=>(b.hi?1:0)-(a.hi?1:0)).forEach(p=>{const cx=X(p.x),cy=Y(p.y),fs=p.hi?11:SM?8.5:9.5,w=String(p.label).length*fs*.6+2,h=fs+1;
+  const spots=[[cx+6,cy-h/2],[cx-6-w,cy-h/2],[cx-w/2,cy-7-h],[cx-w/2,cy+7],[cx+5,cy-h-3],[cx-5-w,cy-h-3],[cx+5,cy+3],[cx-5-w,cy+3]];
+  const s0=spots.map(([x,y])=>({x,y,w,h})).find(b=>!hit(b));if(!s0){miss++;return}boxes.push(s0);
+  lab+=`<text x="${s0.x+1}" y="${s0.y+h-2}" class="${p.hi?'bv':'bvs'}" style="font-size:${fs}px">${esc(p.label)}</text>`});o+=lab;
  if(c.x)o+=`<text x="${L+(W-L-R)/2}" y="${H-6}" class="bl" text-anchor="middle">${esc(c.x)}</text>`;
  if(c.y)o+=`<text x="12" y="${T+(H-T-B)/2}" class="bl" transform="rotate(-90 12 ${T+(H-T-B)/2})" text-anchor="middle">${esc(c.y)}</text>`;
  if(c.r!=null&&!c.quad)o+=`<text x="${W-R-6}" y="${T+14}" class="bv" text-anchor="end">r = ${(+c.r).toFixed(2)}</text>`;
- return wrap(c.title,o+'</svg>',c.note)}
+ // the key: every dot by name with its two numbers, so no team is just a dot
+ const key=P.length>8?`<details class="bckey"${miss&&P.length<=40?' open':''}><summary>Every ${P.length>12?'team':'point'} on this chart (${P.length})</summary><div>${[...P].sort((a,b)=>c.inv?a.y-b.y:b.y-a.y).map(p=>`<span class="${p.hi?'hi':''}"><b>${esc(p.label)}</b> ${esc(c.xs||c.x||'x')} ${typeof p.x==='number'?+p.x.toFixed(2):esc(p.x)} · ${esc(c.ys||c.y||'y')} ${yl(p.y)}</span>`).join('')}</div></details>`:'';
+ return wrap(c.title,o+'</svg>',c.note)+key}
 
 function dumbbell(c){
  const Rw=c.rows||[];if(!Rw.length)return '';const H=26+Rw.length*40,L=SM?96:120,R=SM?70:60,T=24;const all=Rw.flatMap(r=>[r.a,r.b,r.lg]).filter(v=>v!=null);

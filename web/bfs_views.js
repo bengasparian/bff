@@ -187,14 +187,15 @@ B.KIND=KIND;
 B.showStory=async id=>{B.ov('<div class="bload">Loading…</div>','story');const S=await B.data('stories');const s=(S&&S.stories||[]).find(x=>x.id===id);
  if(!s){B.ov('<div class="panel">That story is no longer available.</div>','story');return}
  const D=SP[s.sport]&&SP[s.sport].team?await B.data(s.sport):null;
- const blk=b=>{if(b.h)return `<h3>${E(b.h)}</h3>`;
-  if(b.learn)return `<aside class="blearn"><b>${E(b.learn.t)}</b>${(b.learn.p||[]).map(x=>`<p>${md(x)}</p>`).join('')}</aside>`;
+ const blk=b=>{if(b.h)return b.lvl===4?`<h4 class="btalk">${E(b.h)}</h4>`:`<h3>${E(b.h)}</h3>`;
+  if(b.learn)return b.learn.fold?`<details class="blearn"><summary>${E(b.learn.t)}</summary>${(b.learn.p||[]).map(x=>`<p>${md(x)}</p>`).join('')}</details>`:`<aside class="blearn"><b>${E(b.learn.t)}</b>${(b.learn.p||[]).map(x=>`<p>${md(x)}</p>`).join('')}</aside>`;
+  if(b.hook)return `<p class="bhook">${md(b.p)}</p>`;if(b.kick)return `<p class="bkick">${md(b.p)}</p>`;
   if(b.terms)return `<dl class="bterms"><div class="btt">Key terms</div>${b.terms.map(([k,v])=>`<div><dt>${E(k)}</dt><dd>${E(v)}</dd></div>`).join('')}</dl>`;if(b.p)return `<p>${md(b.p)}</p>`;if(b.q)return `<blockquote class="bq">${md(b.q)}</blockquote>`;if(b.chart)return BFSC.draw(b.chart);
   if(b.stats)return `<div class="bstat">${b.stats.map(x=>`<div><small>${E(x[0])}</small><b>${E(x[1])}</b>${x[2]?`<small>${E(x[2])}</small>`:''}</div>`).join('')}</div>`;
   if(b.table)return `<div class="btw"><table class="bxt"><thead><tr>${b.table.cols.map((c,j)=>`<th class="${(b.table.hm||[]).includes(j)?'hm':''}">${E(c)}</th>`).join('')}</tr></thead><tbody>${b.table.rows.map((r,i)=>`<tr>${r.map((v,j)=>`<td class="${(b.table.hm||[]).includes(j)?'hm':''}">${j===(b.table.tcol==null?2:b.table.tcol)&&b.table.teams&&D&&D.teams[b.table.teams[i]]?`<a class="btm2" href="#team/${s.sport}/${E(b.table.teams[i])}">${tLogo(D,b.table.teams[i])} ${E(v)}</a>`:E(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;return ''};
  const tm=s.team&&D&&D.teams[s.team];const words=(s.blocks||[]).map(b=>b.p||(b.learn?(b.learn.p||[]).join(' '):'')).filter(Boolean).reduce((n,t)=>n+t.split(/\s+/).length,0);
  B.ov(`<article class="bart"><div class="bsp">${E((SP[s.sport]||{}).n||s.sport)} · ${E(KIND[s.kind]||'Analysis')}</div><h1>${E(s.title)}</h1>${s.dek?`<p class="bdek">${E(s.dek)}</p>`:''}
- <div class="bby"><span class="bbyl">BFS</span><span><b>BFS Data Desk</b><small class="bmut">${E(new Date(s.first||s.at).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}))} · ${Math.max(1,Math.round(words/220))} min read${s.at!==(s.first||s.at)?` · updated ${E(ago(s.at))}`:''}</small></span></div>
+ <div class="bby"><span class="bbyl">BFS</span><span><b>${s.voice?E(s.voice.n):'BFS Data Desk'}</b>${s.voice?`<small class="bvoice">a BFS voice: ${E(s.voice.d)}</small>`:''}<small class="bmut">${E(new Date(s.first||s.at).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}))} · ${Math.max(1,Math.round(words/220))} min read${s.at!==(s.first||s.at)?` · updated ${E(ago(s.at))}`:''}</small></span></div>
  ${s.player?`<div class="bph">${face(s.player.hs,s.player.n)}<b>${E(s.player.n)}</b></div>`:tm?`<a class="bph" href="#team/${s.sport}/${E(s.team)}">${tLogo(D,s.team)}<b>${E(tm.n)}</b><small class="bmut">BFS Power ${sg(tm.P)} · ${ord(tm.rk)}</small></a>`:''}
  ${(s.blocks||[]).map(blk).join('')}<p class="bmut bfoot">Every number here was computed by BFS from the game data and checked against it before publishing. Charts are drawn from the same numbers.</p></article>`,'story')};
 

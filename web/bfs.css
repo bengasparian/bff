@@ -777,3 +777,12 @@ html[data-bfsth="goat"]{--acc:#facc15;--acc-ink:#1a1402;--acc2:#ff4fd8;--acc3:#f
 .fctiles div.up b{color:#3ddc97}.fctiles div.down b{color:#ff6b6b}
 .pfwhy{padding-left:1.2em;line-height:1.6}.pfwhy li{margin-bottom:6px}
 @media(max-width:640px){.pfh{flex-wrap:wrap}.pfface{width:76px!important;height:76px!important}.pfhm h2,.fchm h2{font-size:1.55rem}.fch{flex-wrap:wrap}.fchimg{width:80px;height:80px}.fchn{text-align:left;width:100%}.fchn b{display:inline;font-size:2rem;margin-right:8px}}
+.bcs .bvs{fill:var(--mute);font-weight:600}
+.bckey{margin:-4px 0 12px;font-size:.82rem}.bckey summary{cursor:pointer;color:var(--mute);font-weight:700}
+.bckey div{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:3px 12px;margin-top:6px}.bckey span{color:var(--mute)}.bckey b{color:var(--ink);margin-right:4px}.bckey .hi b{color:var(--acc)}
+/* ---- story voices */
+.bhook{font:600 italic 1.12rem/1.5 var(--body,inherit)!important;color:var(--ink);border-left:3px solid var(--acc);padding-left:12px;margin:4px 0 14px}
+.bkick{font-weight:800;color:var(--acc);margin-top:14px}
+.btalk{font:800 1rem var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--acc2);margin:14px 0 4px}
+.bvoice{display:block;font-size:.74rem;color:var(--mute);font-style:italic}
+details.blearn{padding:8px 14px}details.blearn>summary{cursor:pointer;font:800 .8rem var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--acc2)}details.blearn[open]>summary{margin-bottom:6px}
