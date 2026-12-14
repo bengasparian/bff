@@ -608,3 +608,31 @@ html[data-bfsth="gold"]{--acc:#facc15;--acc-ink:#1a1402;--acc2:#fde68a;--acc3:#f
 .th-lime i:nth-child(1){background:#b6ff3b}.th-lime i:nth-child(2){background:#22d3ee}.th-lime i:nth-child(3){background:#0b1120}
 .th-gold i:nth-child(1){background:#facc15}.th-gold i:nth-child(2){background:#fde68a}.th-gold i:nth-child(3){background:#000}
 @media(max-width:600px){.plgrid{grid-template-columns:1fr 1fr;gap:8px}.plcard{padding:11px}.plcard b{font-size:1.15rem}.plcard small{font-size:.78rem}.sgrid{grid-template-columns:1fr 1fr}.hlc{min-height:140px}.hlv{font-size:1.6rem}.pgsc{font-size:3.4rem}.ptsb small{display:none}}
+/* ---------- section bar inside Fantasy */
+.snback{color:var(--mute)!important;text-decoration:none}.snback:hover{color:var(--ink)!important}.snback::after{content:"/";margin-left:10px;color:var(--line2)}
+.snf{font:800 .95rem var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--acc);white-space:nowrap;padding:0 4px}
+/* ---------- fantasy tools (NBA, NHL, MLB) */
+.fpick{max-width:420px;margin:0 0 10px}
+.fcmp{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:10px 0}
+.fcmpc{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.fcmpc.win{border-color:var(--good);box-shadow:0 0 0 2px var(--good) inset}.fcmpc em{position:absolute;top:8px;right:8px;font:800 .75rem var(--cond);font-style:normal;text-transform:uppercase;color:var(--good)}
+.fcmpc .bface{width:54px;height:54px}.fcv{font:800 italic 1.8rem var(--cond)}.fcmpc small{color:var(--mute);font-size:.78rem}
+.ftr{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ftp{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.ftp span{flex:1;min-width:0}.ftp small{display:block;color:var(--mute)}
+.ftv{display:block;text-align:right;font:800 italic 1.5rem var(--cond);margin-top:6px}
+.fverd{display:flex;flex-direction:column;gap:2px;border-radius:14px;padding:12px 14px;margin:12px 0;border:1px solid var(--line2)}.fverd b{font:800 italic 1.4rem var(--cond)}
+.fverd.fair{border-color:var(--acc2)}.fverd.win{border-color:var(--good)}.fverd.win b{color:var(--good)}.fverd.lose{border-color:var(--bad)}.fverd.lose b{color:var(--bad)}
+.fchips{display:flex;flex-wrap:wrap;gap:6px}.fchip{display:flex;flex-direction:column;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)}.fchip small{color:var(--mute)}.fchip.st{border-color:color-mix(in srgb,var(--good) 50%,var(--line))}.fchip.re{border-color:color-mix(in srgb,var(--bad) 50%,var(--line))}
+.fmockset label{margin-right:10px;font-weight:600}.fmockset select{margin-left:4px;background:var(--bg2);color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:4px 6px}
+.fmockgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}.fmine{margin:0;padding-left:20px}.fmine li{padding:3px 0}
+.fgrade{display:flex;align-items:center;gap:14px;margin:10px 0}.fgrade b{font:800 italic 4rem/1 var(--cond);background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.flrow{display:flex;flex-wrap:wrap;gap:8px}.flrow select,.flrow input{background:var(--bg2);color:var(--ink);border:1px solid var(--line2);border-radius:10px;padding:8px 10px;font:inherit;min-width:0}.flrow input{flex:1 1 200px}
+@media(max-width:700px){.ftr,.fmockgrid{grid-template-columns:1fr}}
+/* ---------- leaders and award races */
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.lcat h3{margin:0 0 6px}.lcat ol,.lawl{list-style:none;margin:0;padding:0}
+.lcat li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.lcat li i,.lawl li i{font:800 italic .95rem var(--cond);color:var(--mute);font-style:normal}.lcat li b{font:800 1.05rem var(--cond)}.lcat li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lcat li:first-child b{color:var(--acc)}.lmore{margin-top:6px}
+.lawd{margin-bottom:14px}.lawl li{display:grid;grid-template-columns:1.6em 40px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.lawl li.lead{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 14%,transparent),transparent);border-radius:10px}
+.lawl li span{min-width:0}.lawl li small{display:block;color:var(--mute);font-size:.8rem}.lawl li em{font:800 1.1rem var(--cond);font-style:normal}

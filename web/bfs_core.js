@@ -38,16 +38,19 @@ const ICON={all:'<path d="M4 5h7v6H4zM13 5h7v3h-7zM13 10h7v9h-7zM4 13h7v6H4z"/>'
  home:'<path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',scores:'<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M12 5v14M3.5 12h17"/>',
  search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',play:'<path d="M7.5 8.5h9a4.5 4.5 0 0 1 4.3 5.8l-1 3.3a2.2 2.2 0 0 1-3.7.9L14 16h-4l-2.1 2.5a2.2 2.2 0 0 1-3.7-.9l-1-3.3A4.5 4.5 0 0 1 7.5 8.5z"/><path d="M8 11.5v3M6.5 13h3"/><circle cx="15.5" cy="12" r=".6"/><circle cx="17" cy="14" r=".6"/>',ask:'<path d="M4 5.5h16v10H9l-5 4z"/><path d="M8.5 9.5h7M8.5 12h4.5"/>'};
 // the sections of each sport: [view, label, NFL pane it opens (the NFL fantasy tools) or nothing (a hub page)]
+// the sections of each sport: [view, label, NFL pane it opens (the NFL fantasy tools) or nothing (a hub page), 1 = a fantasy
+// section (they show in their own bar once you open Fantasy, so the sport's main bar stays simple)]
 const SEC={
  all:[['news','News'],['scores','Scores'],['power','Power Rankings']],
- team:[['news','News'],['scores','Scores'],['power','Power Rankings'],['standings','Standings'],['fantasy','Fantasy']],
- nfl:[['news','News'],['scores','Scores','live'],['power','Power Rankings'],['standings','Standings'],['fantasy','Fantasy','players'],['fnews','Fantasy news','news'],
-  ['league','My League','league'],['draft','Draft','draft'],['help','Fantasy Help','help'],['learn','Learn','learn']],
+ team:[['news','News'],['scores','Scores'],['power','Power Rankings'],['standings','Standings'],['leaders','Leaders & Awards'],
+  ['fantasy','Fantasy',null,1],['fstart','Start / Sit',null,1],['fwaiver','Waivers',null,1],['ftrade','Trades',null,1],['fdraft','Draft',null,1],['fleague','My League',null,1],['flearn','Learn',null,1]],
+ nfl:[['news','News'],['scores','Scores','live'],['power','Power Rankings'],['standings','Standings'],['leaders','Leaders & Awards'],
+  ['fantasy','Fantasy','players',1],['league','My League','league',1],['draft','Draft','draft',1],['help','Help','help',1],['learn','Learn','learn',1]],
  mma:[['news','News'],['events','Fights'],['rankings','Rankings']],
  boxing:[['news','News'],['champs','Champions']],
- soc:[['news','News'],['scores','Scores'],['power','Power & Odds'],['standings','Table']],
+ soc:[['news','News'],['scores','Scores'],['power','Power & Odds'],['standings','Table'],['leaders','Top Scorers']],
  cup:[['news','News'],['scores','Scores'],['standings','Table']],
- play:[['games','Games'],['shop','Shop'],['leaders','Leaderboards']]};
+ play:[['games','Games'],['shop','Shop'],['lboard','Leaderboards']]};
 const OLDV={today:'news',stories:'news'};      // old links keep working
 const st={sport:'all',view:'news',day:null,timer:null,live:{},D:{},at:{},req:0};
 
@@ -124,7 +127,8 @@ function chip(sport,g,D){
  return `<a class="schip${live?' live':''}" href="#g/${sport}/${E(g.id)}"><span class="scs">${E(SP[sport].s||SP[sport].n)} · ${live?`<b class="lv">${E(g.detail||'LIVE')}</b>`:pre?E(tm12(g.date)):E(g.detail||'Final')}</span>${isSoc(sport)?r(g.h)+r(g.a):r(g.a)+r(g.h)}${pk?`<span class="scp">${pk}</span>`:''}</a>`}
 
 // ------------------------------------------------------------------ the shell: header rows, sport bar, section bar, app bar
-function views(sport){if(sport==='soccer')sport=lastSoc();if(isSoc(sport))return SP[sport].cup?SEC.cup:SEC.soc;return SEC[sport]||(sport==='mma'?SEC.mma:sport==='boxing'?SEC.boxing:SEC.team.filter(v=>v[0]!=='fantasy'||(SP[sport]||{}).fant))}
+function views(sport){if(sport==='soccer')sport=lastSoc();if(isSoc(sport))return SP[sport].cup?SEC.cup:SEC.soc;return SEC[sport]||SEC.team.filter(v=>!v[3]||(SP[sport]||{}).fant)}
+const FLAB={fantasy:'Rankings'};
 function lastSoc(){const v=lsG('bfs_soc');return SOC.includes(v)?v:'epl'}
 const PANE_SEC={players:'fantasy',live:'scores',news:'fnews',league:'league',draft:'draft',help:'help',learn:'learn'};
 function curSec(){const tab=document.body.dataset.tab;if(tab==='hub')return st.view;if(st.sport==='nfl')return PANE_SEC[tab]||'';return ''}
@@ -160,9 +164,13 @@ function paint(){
  const sn=$('subnav');if(sn){if(sp==='community'){sn.innerHTML='';sn.hidden=true}else{sn.hidden=false;const cs=curSec();
   const lead=isSoc(sp)?`<label class="snt snsel"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON.soccer}</svg><select aria-label="League" onchange="BFS.go(this.value,BFS.views(this.value).some(v=>v[0]===BFS.st.view)?BFS.st.view:'news')">${SOC.map(k=>`<option value="${k}"${k===sp?' selected':''}>${E(SP[k].n)}</option>`).join('')}</select></label>`
    :`<span class="snt"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[sp]||ICON.all}</svg>${E(sp==='all'?'All sports':SP[sp].s||SP[sp].n)}</span>`;
-  sn.innerHTML=lead+views(sp).map(v=>`<a href="${secHref(sp,v)}" class="${v[0]===cs?'on':''}">${E(v[1])}</a>`).join('');
+  const vs=views(sp),inF=vs.some(v=>v[3]&&v[0]===cs);
+  // inside Fantasy: a back link to the sport and the fantasy sections; elsewhere: the sport's sections and one Fantasy link
+  const items=inF?vs.filter(v=>v[3]):vs.filter(v=>!v[3]||v[0]==='fantasy');
+  const head2=inF?`<a class="snt snback" href="${secHref(sp,vs[0])}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[sp]||ICON.soccer}</svg>${E(SP[sp].s||SP[sp].n)}</a><span class="snf">Fantasy</span>`:lead;
+  sn.innerHTML=head2+items.map(v=>`<a href="${secHref(sp,v)}" class="${v[0]===cs?'on':''}">${E(inF?(v[0]==='fantasy'?(sp==='nfl'?'Players':'Rankings'):v[1]):v[1])}</a>`).join('');
   const o=sn.querySelector('a.on');if(o&&sn.scrollWidth>sn.clientWidth){const r=o.getBoundingClientRect(),R=sn.getBoundingClientRect();if(r.left<R.left||r.right>R.right)sn.scrollLeft+=r.left-R.left-24}}}
- const tab=document.body.dataset.tab;document.body.dataset.nflx=sp==='nfl'&&tab&&tab!=='hub'?'1':'';
+ const tab=document.body.dataset.tab;document.body.dataset.nflx=sp==='nfl'&&['players','news','league','draft','help','learn'].includes(tab)?'1':'';
  const ab=$('appbar');if(ab){const k=sp==='play'&&tab==='hub'?'play':tab==='community'?'comm':(tab==='hub'&&st.view==='scores')||tab==='live'||(tab==='hub'&&['events','champs'].includes(st.view))?'scores':sp==='all'&&tab==='hub'&&st.view==='news'?'home':'';
   ab.querySelectorAll('[data-ab]').forEach(x=>x.classList.toggle('on',x.dataset.ab===k))}}
 function go(sport,view){
@@ -198,8 +206,15 @@ function route(h){
  if(!OVR.test(h||''))hideOv();
  if(!h){if(st.sport==='nfl'&&document.body.dataset.tab&&document.body.dataset.tab!=='hub')return false;openHub('all','news');return true}
  const [k,a,b]=h.split('/');
- if(k==='s'&&(SP[a]||a==='all')){go(a,b||'news');return true}
  const inHub=()=>document.body.dataset.tab==='hub'||document.body.dataset.tab==='community';
+ if(k==='s'&&(SP[a]||a==='all')){
+  // back to the page already on screen (closing a story, a team or an article): keep it as it is, scrolled where it was
+  const sp=a==='soccer'?lastSoc():a,vw=OLDV[b||'news']||b||'news';
+  if(document.body.dataset.tab==='hub'&&st.sport===sp&&st.view===vw&&$('hubbody')&&$('hubbody').children.length){paint();return true}
+  go(a,b||'news');return true}
+ // one news feed per sport: the old NFL fantasy news page is the NFL news page, and a BFS NFL article opens over the
+ // page you are on (or over NFL news when the link is opened on its own)
+ if(k==='news'){if(!inHub())openHub('nfl','news');if(a==='a'&&b&&typeof openArticle==='function')openArticle(b,true);else setHash('s/nfl/news',false);return true}
  if(k==='story'){if(!inHub())openHub(st.sport==='nfl'||st.sport==='community'?'all':st.sport,'news');setHash(h,false);BFS.showStory(a);return true}
  if(k==='team'&&SP[a]){if(!inHub())openHub(a,'power');setHash(h,false);BFS.showTeam(a,b);return true}
  if(k==='g'&&SP[a]){if(!inHub())openHub(a==='nfl'?'all':a,a==='nfl'?'news':'scores');setHash(h,false);BFS.showGame(a,b);return true}

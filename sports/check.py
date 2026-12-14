@@ -62,6 +62,15 @@ def soccer(D, s):
     assert a["n"] == 0 or 0 <= a["right"] <= a["n"]
 
 
+def leaders(D):
+    assert len(D["sports"]) >= 5, "too few sports"
+    for k, v in D["sports"].items():
+        for c in v.get("cats", []):
+            assert c["rows"] and all(r.get("n") for r in c["rows"]), f"{k} {c.get('k')} has an empty row"
+        for a in v.get("awards", []):
+            assert all(math.isfinite(r["idx"]) for r in a["rows"])
+
+
 def fantasy(D, s):
     P = D["players"]; assert len(P) >= 100, f"only {len(P)} players"
     for p in P:
@@ -96,7 +105,7 @@ def stories(D):
 CHECKS = {**{s: (lambda D, s=s: team_sport(D, s)) for s in ("nba", "nhl", "mlb", "ncaam", "ncaaf", "nfl", "wnba")},
           **{f"{s}_fantasy": (lambda D, s=s: fantasy(D, s)) for s in ("nba", "nhl", "mlb")},
           **{s: (lambda D, s=s: soccer(D, s)) for s in ("epl", "laliga", "bund", "seriea", "ligue1", "mls")},
-          "mma": mma, "boxing": boxing, "stories": stories}
+          "mma": mma, "boxing": boxing, "stories": stories, "leaders": leaders}
 
 for name, fn in CHECKS.items():
     f = os.path.join(OUT, f"{name}.json")

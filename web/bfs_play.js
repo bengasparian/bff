@@ -150,7 +150,7 @@ B.render.shop=async()=>{const w=await wallet().catch(()=>null);const own=new Set
  return `${gate()}${ptsLine(w)}<p class="bmut">Everything here costs points you earn by playing; nothing costs money. What you equip shows on your profile, your posts and around the site.</p>
  ${SHOP.map(([c,cn,sub,L])=>`<section class="psec"><div class="bsech"><h3>${E(cn)}</h3><span class="bmut">${E(sub)}</span></div><div class="sgrid">${L.map(([k,p,n])=>{const id=`${c}_${k}_${p}`,has=own.has(id),on=has&&isOn(id);
   return `<div class="sitem${has?' own':''}${on?' on':''}"><div class="sprev">${prev(id)}</div><b>${E(n)}</b><span class="spr">${has?(on?'Equipped':'Owned'):`${p.toLocaleString()} pts`}</span>${w?(has?`<button class="ghost" type="button" data-eq="${id}">${on?'Take off':'Use'}</button>`:`<button class="btn" type="button" data-buy="${id}"${(w.pts||0)<p?' disabled':''}>Buy</button>`):''}</div>`}).join('')}</div></section>`).join('')}`};
-B.render.leaders=async()=>{if(!MEMBERS()||!(await rulesLive()))return gate()||'<div class="pnote">Leaderboards start when the points system is switched on.</div>';
+B.render.lboard=async()=>{if(!MEMBERS()||!(await rulesLive()))return gate()||'<div class="pnote">Leaderboards start when the points system is switched on.</div>';
  const tab=st.lbt||'week',g=st.lbg||'ft';let rows=[];
  try{rows=tab==='week'?await top(`weeks/${weekNow()}`,'pts','pts'):tab==='all'?await top('','wallets','earned'):await top(`best/${g}`,'s','score',20)}catch(e){rows=[]}
  const val=r=>tab==='week'?r.pts:tab==='all'?r.earned:r.score;
@@ -179,7 +179,7 @@ function closeGame(){if(RUN&&RUN.stop)RUN.stop();RUN=null;const o=$('pgame');if(
 function result(g,r,score,line){const def=G[g],el=$('pgstage');if(!el)return;
  const msg=r.saved?`<b class="pgpts${r.pts?'':' zero'}">+${r.pts} points</b>`:r.why==='signin'?`<b class="pgpts${r.pts?'':' zero'}">${r.pts} points</b><small>Sign in and every play like this one adds to your points.</small>`:r.why==='practice'?`<b class="pgpts">${r.pts}</b><small>Practice mode: the points system is being switched on.</small>`:r.why==='fast'?`<small>Too quick since your last paid play of this game. This one did not count.</small>`:`<small>The points did not save. Check your connection and play again.</small>`;
  el.innerHTML=`<div class="pgend"><div class="pgsc">${Math.round(score)}<small>/ ${def.max}</small></div>${line?`<p>${line}</p>`:''}${r.isBest?'<p class="pgnew">New personal best!</p>':''}${msg}
- <div class="pgbtns"><button class="btn" type="button" id="pgagain">Play again</button><button class="ghost" type="button" id="pgshare">Share in Community</button><a class="ghost" href="#s/play/leaders">Leaderboards</a></div></div>`;
+ <div class="pgbtns"><button class="btn" type="button" id="pgagain">Play again</button><button class="ghost" type="button" id="pgshare">Share in Community</button><a class="ghost" href="#s/play/lboard">Leaderboards</a></div></div>`;
  $('pgagain').onclick=()=>openGame(g);
  $('pgshare').onclick=()=>{closeGame();location.hash='community';setTimeout(()=>{const t=document.querySelector('#cm_form textarea');if(t){t.value=`I scored ${Math.round(score)} in ${def.n} on BFS Play. Beat that. #bfsplay`;t.focus();t.dispatchEvent(new Event('input',{bubbles:true}))}},900)};
  if(r.isBest)celebrate(cos(W.doc).ce||'confetti')}

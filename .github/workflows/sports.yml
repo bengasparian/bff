@@ -57,6 +57,10 @@ jobs:
         id: fantasy
         continue-on-error: true
         run: python -m sports.fantasy
+      - name: Stat leaders and award races
+        id: leaders
+        continue-on-error: true
+        run: python -m sports.leaders
       - name: UFC ratings and fight cards
         id: mma
         continue-on-error: true

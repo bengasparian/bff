@@ -626,7 +626,7 @@ const photoImg=(ph,cls)=>'';
 // On your own site: email + password accounts with Google Firebase (free plan; switched on by the site owner, see README).
 // On claude.ai: your Claude sign-in is the account, saved with this page's own storage.
 // Everything also stays saved on the device, so the site works the same with or without an account.
-const TERMS_V='2026-11-07',ACC_KEYS=['ff_league','ff_mine','ff_favs','ff_fmt','ff_score','ff_theme','ff_photos','ff_opp','ff_lv'];
+const TERMS_V='2026-11-07',ACC_KEYS=['ff_league','ff_mine','ff_favs','ff_fmt','ff_score','ff_theme','ff_photos','ff_opp','ff_lv','bfs_fav','bfs_lg_nba','bfs_lg_nhl','bfs_lg_mlb'];
 const ACFG=D.auth||{},FBC=ACFG.firebase&&ACFG.firebase.apiKey&&ACFG.firebase.projectId?ACFG.firebase:null;
 const ACC={mode:ON_CLAUDE?'claude':FBC?'firebase':'none',user:null,view:'main',msg:'',err:'',busy:false,at:null,needTerms:false,cl:null};
 const accLS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}};

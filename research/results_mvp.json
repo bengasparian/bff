@@ -1,0 +1,85 @@
+{
+ "w": 0.75,
+ "train": {
+  "seasons": [
+   2014,
+   2020
+  ],
+  "no1": 6,
+  "ranks": [
+   1,
+   1,
+   1,
+   4,
+   1,
+   1,
+   1
+  ]
+ },
+ "test": {
+  "seasons": [
+   2021,
+   2026
+  ],
+  "no1": 5,
+  "top3": 6,
+  "n": 6,
+  "detail": {
+   "2021": {
+    "mvp": "Nikola Jokic",
+    "rank": 1,
+    "top3": [
+     "Nikola Jokic",
+     "Joel Embiid",
+     "Giannis Antetokounmpo"
+    ]
+   },
+   "2022": {
+    "mvp": "Nikola Jokic",
+    "rank": 2,
+    "top3": [
+     "Giannis Antetokounmpo",
+     "Nikola Jokic",
+     "Joel Embiid"
+    ]
+   },
+   "2023": {
+    "mvp": "Joel Embiid",
+    "rank": 1,
+    "top3": [
+     "Joel Embiid",
+     "Giannis Antetokounmpo",
+     "Nikola Jokic"
+    ]
+   },
+   "2024": {
+    "mvp": "Nikola Jokic",
+    "rank": 1,
+    "top3": [
+     "Nikola Jokic",
+     "Shai Gilgeous-Alexander",
+     "Luka Doncic"
+    ]
+   },
+   "2025": {
+    "mvp": "Shai Gilgeous-Alexander",
+    "rank": 1,
+    "top3": [
+     "Shai Gilgeous-Alexander",
+     "Nikola Jokic",
+     "Giannis Antetokounmpo"
+    ]
+   },
+   "2026": {
+    "mvp": "Shai Gilgeous-Alexander",
+    "rank": 1,
+    "top3": [
+     "Shai Gilgeous-Alexander",
+     "Nikola Jokic",
+     "Luka Doncic"
+    ]
+   }
+  }
+ },
+ "method": "z(Game Score per game) + w * z(team win %), players with enough games"
+}
