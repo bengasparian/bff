@@ -302,8 +302,9 @@ function HL(el,done,hud,sp){let streak=0,alive=true;
  (async()=>{const P=await pool(sp);
   const stats=[{n:'BFS Power',u:o=>o.m.P,f:v=>BFSC.sgn(v,2),src:'teams',sub:o=>`${B.SP[o.s].s||B.SP[o.s].n} · ${o.m.rec}`},{n:'Wins this season',u:o=>o.m.w,f:v=>v,src:'teams',filter:o=>o.m.w!=null&&!B.isSoc(o.s),sub:o=>`${B.SP[o.s].s||B.SP[o.s].n}`},
    {n:'Points this season',u:o=>o.m.pts,f:v=>v,src:'teams',filter:o=>B.isSoc(o.s)&&o.m.pts!=null,sub:o=>B.SP[o.s].n},{n:'Fantasy points per game',u:p=>p.fp,f:v=>(+v).toFixed(1),src:'players',sub:p=>`${(p.s||'').toUpperCase()} · ${p.tm||''} ${p.pos||''}`}];
-  const draw=()=>{if(!alive)return;const S=rnd(stats),L=(S.src==='teams'?P.teams:P.players).filter(o=>(!S.filter||S.filter(o))&&S.u(o)!=null);
-   const sameSport=S.src==='teams'?rnd(L).s:null;const L2=sameSport?L.filter(o=>o.s===sameSport):L;let a=rnd(L2),b=rnd(L2),k=0;while((b===a||S.u(a)===S.u(b))&&k++<30)b=rnd(L2);
+  const draw=()=>{if(!alive)return;const OK=stats.map(S=>[S,(S.src==='teams'?P.teams:P.players).filter(o=>(!S.filter||S.filter(o))&&S.u(o)!=null)]).filter(x=>x[1].length>=2);
+   if(!OK.length){card(el,'<p>Not enough numbers for this sport right now. Pick another sport.</p>');return}const [S,L]=rnd(OK);
+   const sameSport=S.src==='teams'?rnd(L).s:null;let L2=sameSport?L.filter(o=>o.s===sameSport):L;if(L2.length<2)L2=L;let a=rnd(L2),b=rnd(L2),k=0;while((b===a||S.u(a)===S.u(b))&&k++<30)b=rnd(L2);
    const name=o=>o.n,img=o=>o.logo?`<img src="${E(o.logo)}" alt="" loading="lazy" onerror="this.remove()">`:'';
    hud(`Streak ${streak} · ${Math.min(150,streak*10)} pts`);
    card(el,`<div class="hlstat">${E(S.n)}</div><div class="hlrow"><div class="hlc">${img(a)}<b>${E(name(a))}</b><small>${E(S.sub(a))}</small><span class="hlv">${E(String(S.f(S.u(a))))}</span></div><div class="hlvs">vs</div><div class="hlc">${img(b)}<b>${E(name(b))}</b><small>${E(S.sub(b))}</small><span class="hlv">?</span></div></div>
