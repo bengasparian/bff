@@ -128,6 +128,65 @@ window.BFSAVX=avShop;
 const FLAIR={bolt:'⚡',ice:'🧊',fire:'🔥',hundred:'💯',target:'🎯',rocket:'🚀',brain:'🧠',crown:'👑',gem:'💎',goat:'🐐'};
 const BADGE={hooper:['🏀','Hooper'],gridiron:['🏈','Gridiron'],puck:['🏒','Puckhead'],slugger:['⚾','Slugger'],futbol:['⚽','Fútbol'],octagon:['🥊','Fight night'],campus:['🎓','Campus'],brain:['🧠','Big brain'],clutch:['⏱️','Clutch'],ice:['🧊','Ice veins'],sharp:['🎯','Sharp'],champ:['🏆','Champ'],goat:['🐐','GOAT']};
 const kOf=id=>String(id||'').split('_')[1]||'';
+// ------------------------------------------------------------------ Moments: collectible cards of the greatest moments in sports (they fill the trophy case on your profile)
+// [key, price, title, sport emoji, date, the story in a sentence]
+const MOMENTS=[
+ ['robinson',2500,'Jackie Robinson debuts','⚾','April 15, 1947','Jackie Robinson plays first base for the Brooklyn Dodgers and breaks Major League Baseball\'s color line.'],
+ ['wilt100',3000,'Wilt scores 100','🏀','March 2, 1962','Wilt Chamberlain scores 100 points for the Philadelphia Warriors against the Knicks in Hershey, Pennsylvania, still the NBA record.'],
+ ['guarantee',3000,'Namath\'s guarantee','🏈','January 12, 1969','Joe Namath guarantees a win, and the AFL\'s Jets beat the NFL\'s Colts 16-7 in Super Bowl III.'],
+ ['orr',3000,'Bobby Orr flies','🏒','May 10, 1970','Bobby Orr scores in overtime against St. Louis and flies through the air as the Bruins win the Stanley Cup.'],
+ ['immaculate',3500,'The Immaculate Reception','🏈','December 23, 1972','Franco Harris scoops a deflected pass off his shoelaces and scores: Steelers 13, Raiders 7 in the playoffs.'],
+ ['hank715',3500,'Hank Aaron\'s 715th','⚾','April 8, 1974','Hank Aaron homers off Al Downing for No. 715 and passes Babe Ruth as baseball\'s home run king.'],
+ ['rumble',4000,'The Rumble in the Jungle','🥊','October 30, 1974','Muhammad Ali leans on the ropes, lets George Foreman punch himself out, and knocks him out in the eighth round in Kinshasa.'],
+ ['miracle',5000,'The Miracle on Ice','🏒','February 22, 1980','A team of American college players beats the Soviet Union 4-3 at the Lake Placid Olympics.'],
+ ['thecatch',4000,'The Catch','🏈','January 10, 1982','Joe Montana throws, Dwight Clark leaps in the back of the end zone, and the 49ers beat Dallas 28-27 to reach the Super Bowl.'],
+ ['great92',4000,'Gretzky\'s 92','🏒','1981-82 season','Wayne Gretzky scores 92 goals in one season, an NHL record nobody has come close to since.'],
+ ['flutie',3000,'Flutie\'s Hail Mary','🏈','November 23, 1984','Doug Flutie\'s last-second heave finds Gerard Phelan: Boston College 47, Miami 45.'],
+ ['handofgod',5000,'The Hand of God and the Goal of the Century','⚽','June 22, 1986','Diego Maradona scores twice in four minutes against England at the World Cup: one with his hand, one past five defenders.'],
+ ['gibson',4000,'Gibson\'s home run','⚾','October 15, 1988','A hobbling Kirk Gibson pinch-hits and homers off Dennis Eckersley to win Game 1 of the World Series for the Dodgers.'],
+ ['theshot',5000,'The Shot','🏀','May 7, 1989','Michael Jordan hangs in the air over Craig Ehlo and hits at the buzzer: Bulls 101, Cavaliers 100.'],
+ ['douglas',4000,'Douglas shocks Tyson','🥊','February 11, 1990','Buster Douglas, a 42-to-1 underdog, knocks out the unbeaten Mike Tyson in the tenth round in Tokyo.'],
+ ['laettner',4000,'Laettner\'s shot','🏀','March 28, 1992','Grant Hill throws the length of the floor, Christian Laettner turns and scores: Duke 104, Kentucky 103 in overtime.'],
+ ['leslie',3000,'The first WNBA dunk','🏀','July 30, 2002','Lisa Leslie of the Los Angeles Sparks dunks on a breakaway against the Miami Sol, the first dunk in WNBA history.'],
+ ['reverse',5000,'The Reverse of the Curse','⚾','October 2004','Down 3-0 to the Yankees, the Red Sox win four straight, the first team in baseball history to come back from 0-3, and go on to win the World Series.'],
+ ['kobe81',4000,'Kobe\'s 81','🏀','January 22, 2006','Kobe Bryant scores 81 points against the Toronto Raptors, the second-most in NBA history.'],
+ ['helmet',5000,'The Helmet Catch','🏈','February 3, 2008','David Tyree pins Eli Manning\'s pass to his helmet, and the Giants end the Patriots\' perfect season in Super Bowl XLII.'],
+ ['aguero',6000,'Agüerooooo','⚽','May 13, 2012','At 93:20 Sergio Agüero scores to beat QPR 3-2 and win Manchester City the Premier League on goal difference.'],
+ ['rayallen',6000,'Ray Allen\'s corner three','🏀','June 18, 2013','Down three with seconds left in Game 6 of the Finals, Ray Allen backpedals to the corner and ties it; the Heat go on to win the title.'],
+ ['kicksix',6000,'The Kick Six','🏈','November 30, 2013','Alabama tries a 57-yard field goal on the last play; Chris Davis catches it short and runs it back 109 yards: Auburn 34, Alabama 28.'],
+ ['butler',6000,'Butler\'s goal-line pick','🏈','February 1, 2015','Malcolm Butler jumps the route at the 1-yard line and seals the Patriots\' win in Super Bowl XLIX.'],
+ ['holm',6000,'Holm\'s head kick','🥊','November 2015','Holly Holm knocks out the unbeaten Ronda Rousey with a head kick in the second round at UFC 193 in Melbourne.'],
+ ['theblock',10000,'The Block','🏀','June 19, 2016','LeBron James chases down Andre Iguodala in Game 7 of the Finals; the Cavaliers finish the comeback from 3-1 down.'],
+ ['283',10000,'28-3','🏈','February 5, 2017','Down 28-3 in Super Bowl LI, the Patriots score 31 straight points and beat Atlanta 34-28 in the first Super Bowl overtime.'],
+ ['messi22',25000,'Messi\'s World Cup','⚽','December 18, 2022','Argentina and France draw 3-3 in maybe the greatest final ever; Argentina win on penalties and Lionel Messi finally lifts the World Cup.']];
+const MOI={};MOMENTS.forEach(m=>{MOI[m[0]]=m});
+SHOP.push(['mo','Moments','Collect the greatest moments in sports. Each card tells its story; owned cards fill the trophy case on your profile, and you can wear up to three as badges.',MOMENTS.map(m=>[m[0],m[1],m[2]])]);
+SHOP.forEach(([c,cn,,L])=>{if(c==='mo')L.forEach(([k,p,n])=>{const id=`${c}_${k}_${p}`;ITEM[id]={id,c,k,p,n,cn}})});
+// team pennants: rep your team, for every NFL, NBA, NHL and MLB team (worn in a badge slot)
+const TPL=['nfl','nba','nhl','mlb'],TPN={nfl:'NFL',nba:'NBA',nhl:'NHL',mlb:'MLB'};let TPD=null;
+async function teamItems(){if(TPD)return TPD;TPD=(async()=>{const out=[];const Ds=await Promise.all(TPL.map(s=>B.data(s).catch(()=>null)));
+ Ds.forEach((D,i)=>{const s=TPL[i];Object.entries((D&&D.teams)||{}).sort((a,b)=>String(a[1].n).localeCompare(String(b[1].n))).forEach(([tid,t])=>{const k=(s+String(t.ab||tid)).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,16);
+  const id=`tp_${k}_1000`;ITEM[id]={id,c:'tp',k,p:1000,n:t.n,cn:'Team pennants',sp:s,ab:t.ab,col:t.c,col2:t.c2,tid};out.push(id)})});return out})();return TPD}
+const pennant=it=>`<span class="pnx" style="--p1:#${E(it.col||'334155')};--p2:#${E(it.col2||'94a3b8')}"><b>${E(it.ab||'')}</b><small>${E(TPN[it.sp]||'')}</small></span>`;
+// a worn badge, whatever kind it is
+function badgeHtml(id){const it=ITEM[id];if(!it)return '';if(it.c==='bd'){const b=BADGE[it.k];return b?`<span class="bdx" title="${E(b[1])}">${b[0]} ${E(b[1])}</span>`:''}
+ if(it.c==='tp')return `<span class="bdx bdtp" title="${E(it.n)}">${pennant(it)}</span>`;if(it.c==='mo'){const m=MOI[it.k];return m?`<span class="bdx bdmo" title="${E(m[2])} · ${E(m[4])}">${m[3]} ${E(m[2])}</span>`:''}return ''}
+function momentCard(id,small){const it=ITEM[id],m=it&&MOI[it.k];if(!m)return '';return `<div class="mocard${small?' sm':''} t-${tierOf(m[1])[1]}"><span class="moyr">${E(m[4])}</span><span class="moic">${m[3]}</span><b>${E(m[2])}</b>${small?'':`<p>${E(m[5])}</p>`}</div>`}
+// achievements: earned by playing, never bought
+const ACH=[['first','First points','Earn your first points',w=>(w.earned||0)>0],['k1','1,000 club','Earn 1,000 points',w=>(w.earned||0)>=1000],['k10','10K club','Earn 10,000 points',w=>(w.earned||0)>=1e4],
+ ['k50','50K club','Earn 50,000 points',w=>(w.earned||0)>=5e4],['k100','Six figures','Earn 100,000 points',w=>(w.earned||0)>=1e5],
+ ['own10','Collector','Own 10 items',w=>(w.items||[]).length>=10],['own25','Big collector','Own 25 items',w=>(w.items||[]).length>=25],['own50','Warehouse','Own 50 items',w=>(w.items||[]).length>=50],
+ ['mo1','Historian','Own a Moment',w=>(w.items||[]).some(i=>i.startsWith('mo_'))],['mo10','Museum','Own 10 Moments',w=>(w.items||[]).filter(i=>i.startsWith('mo_')).length>=10],
+ ['moall','Hall of Fame curator','Own every Moment',w=>MOMENTS.every(m=>(w.items||[]).includes(`mo_${m[0]}_${m[1]}`))],
+ ['fan','True fan','Own a team pennant',w=>(w.items||[]).some(i=>i.startsWith('tp_'))],['fan4','Four-sport fan','Own a pennant in all four leagues',w=>TPL.every(s=>(w.items||[]).some(i=>i.startsWith('tp_'+s)))],
+ ['goat','GOAT status','Own any GOAT item',w=>(w.items||[]).some(i=>price(i)>=50000)]];
+function achHtml(w,mine){if(!w)return '';const real=w.__adm?Object.assign({},w,{items:w.items||[]}):w;const got=ACH.filter(a=>a[3](real));
+ return `<div class="achs">${ACH.map(a=>{const ok=got.includes(a);return (ok||mine)?`<span class="ach${ok?' on':''}" title="${E(a[2])}"><i>${ok?'🏅':'🔒'}</i><b>${E(a[1])}</b><small>${E(a[2])}</small></span>`:''}).join('')}</div><p class="bmut">${got.length} of ${ACH.length} achievements. Achievements are earned by playing and collecting; they can't be bought.</p>`}
+// trophy case for a member's profile (Community), from their public wallet
+async function trophyHtml(u,mine){const w=await walletOf(u);if(!w)return '';await teamItems();const items=w.items||[];const mo=items.filter(i=>i.startsWith('mo_')&&ITEM[i]),bd=String((w.eq||{}).bd||'').split(',').filter(i=>i&&ITEM[i]&&(items.includes(i)||w.__adm));
+ return `${bd.length?`<div class="tpbd">${bd.map(badgeHtml).join('')}</div>`:''}<details class="panel tcase"${mine?' open':''}><summary><b>Trophy case</b> <small class="bmut">${mo.length} moment${mo.length===1?'':'s'} · ${ACH.filter(a=>a[3](w)).length} achievements</small></summary>
+  ${mo.length?`<div class="mogrid">${mo.map(i=>momentCard(i,true)).join('')}</div>`:`<p class="bmut">${mine?'No Moments yet: collect them in the <a href="#s/play/shop">shop</a>.':'No Moments collected yet.'}</p>`}${achHtml(w,mine)}</details>`}
+
 // how someone's name, avatar and extras look with what they have equipped (only items they own)
 function cos(w){const eq=(w&&w.eq)||{},own=new Set((w&&w.items)||[]);const ok=id=>id&&ITEM[id]&&(own.has(id)||!!(w&&w.__adm));
  return {fr:ok(eq.fr)?kOf(eq.fr):'',ne:ok(eq.ne)?kOf(eq.ne):'',tt:ok(eq.tt)?ITEM[eq.tt].n:'',fl:ok(eq.fl)?FLAIR[kOf(eq.fl)]||'':'',bn:ok(eq.bn)?kOf(eq.bn):'',ce:ok(eq.ce)?kOf(eq.ce):'',
@@ -142,7 +201,8 @@ function paintPts(){const el=$('ptsbadge');const w=W.doc;if(el){el.hidden=!w;if(
 function decorate(root){if(!W.live)return;(root||document).querySelectorAll('.cmpost[data-uid]:not([data-cx])').forEach(async el=>{el.dataset.cx='1';const w=await walletOf(el.dataset.uid);if(!w)return;const c=cos(w);
  const un=el.querySelector('.cmun b');if(un&&(c.ne||c.tt)){un.outerHTML=`<b>${nameHtml(un.textContent,c)}</b>`}
  const av=el.querySelector('header a:first-child');if(av&&c.fr&&!av.querySelector('.frx'))av.innerHTML=framed(av.innerHTML,c);
- if(c.fl){const h=el.querySelector('header');if(h&&!h.querySelector('.flx'))h.insertAdjacentHTML('beforeend',`<span class="flx" title="Post flair">${c.fl}</span>`)}})}
+ if(c.fl){const h=el.querySelector('header');if(h&&!h.querySelector('.flx'))h.insertAdjacentHTML('beforeend',`<span class="flx" title="Post flair">${c.fl}</span>`)}
+ const bids=String((w.eq||{}).bd||'').split(',').filter(i=>i&&(w.items||[]).includes(i)||w.__adm&&i);if(bids.length){if(bids.some(i=>i.startsWith('tp_')))await teamItems();const nm=el.querySelector('.cmun');if(nm&&!el.querySelector('.pbds'))nm.insertAdjacentHTML('afterend',`<span class="pbds">${bids.map(badgeHtml).join('')}</span>`)}})}
 if(typeof cmPost==='function'){const c0=cmPost;window.cmPost=cmPost=function(x,o){const h=c0(x,o);return x&&x.uid?h.replace('<article class="cmpost"',`<article class="cmpost" data-uid="${E(x.uid)}"`):h}}
 new MutationObserver(m=>{if(m.some(r=>r.addedNodes.length))decorate()}).observe(document.body,{childList:true,subtree:true});
 
@@ -153,7 +213,7 @@ function gate(){if(!MEMBERS())return '<div class="pnote">Points need BFS account
  if(W.live===false)return '<div class="pnote"><b>Practice mode for now.</b> The points system is being switched on; until then your scores show but no points are saved.</div>';return ''}
 B.render.games=async()=>{await wallet().catch(()=>null);await myBests().catch(()=>{});const best=Object.assign({},LS('bfs_best')||{},W.best||{});
  return `${gate()}${ptsLine(W.doc)}${KINDS.map(([k,n,sub])=>`<section class="psec"><div class="bsech"><h3>${E(n)}</h3><span class="bmut">${E(sub)}</span></div><div class="plgrid">${Object.entries(G).filter(([,g])=>g.k===k).map(([id,g])=>`<button class="plcard pc-${id}" type="button" data-play="${id}"><span class="pci">${SPI(g.sp==='soccer'?'soccer':g.sp)}</span><b>${E(g.n)}</b><small>${E(g.d)}</small><span class="pcf">${g.srv?'<i>Scored after the games</i>':g.max?`<i>${g.max} pts max</i>`:''}${best[id]?`<i>Best ${best[id]}</i>`:''}</span></button>`).join('')}</div></section>`).join('')}`};
-B.render.shop=async()=>{const w=await wallet().catch(()=>null);const own=new Set(w&&w.__adm?Object.keys(ITEM):(w&&w.items)||[]),eq=(w&&w.eq)||{},me=PROF.me||{};
+B.render.shop=async()=>{const [w,tpi]=await Promise.all([wallet().catch(()=>null),teamItems()]);const own=new Set(w&&w.__adm?Object.keys(ITEM):(w&&w.items)||[]),eq=(w&&w.eq)||{},me=PROF.me||{};
  const prev=(id)=>{const it=ITEM[id],k=it.k;switch(it.c){
   case 'av':return avShop(id,64);
   case 'fr':return framed(uAv(Object.assign({},me,{uid:uid()}),56,true),{fr:k});
@@ -163,14 +223,19 @@ B.render.shop=async()=>{const w=await wallet().catch(()=>null);const own=new Set
   case 'th':return `<span class="thsw th-${k}"><i></i><i></i><i></i></span>`;
   case 'fl':return `<span class="flbig">${FLAIR[k]}</span>`;
   case 'bn':return `<span class="bnx bn-${k}"></span>`;
-  case 'ce':return `<button class="ghost ceprev" type="button" data-ce="${k}">Preview</button>`}};
- const isOn=id=>{const it=ITEM[id];return it.c==='av'?me.av===id:it.c==='bd'?(eq.bd||'').split(',').includes(id):eq[it.c]===id};
+  case 'ce':return `<button class="ghost ceprev" type="button" data-ce="${k}">Preview</button>`;
+  case 'mo':return momentCard(id,true);
+  case 'tp':return pennant(it)}};
+ const isOn=id=>{const it=ITEM[id];return it.c==='av'?me.av===id:['bd','mo','tp'].includes(it.c)?(eq.bd||'').split(',').includes(id):eq[it.c]===id};
  const pts=(w&&w.pts)||0,nOwn=own.size,nAll=Object.keys(ITEM).length;
  return `${gate()}${ptsLine(w)}<p class="bmut">Everything here costs points you earn by playing; nothing costs money. What you equip shows on your profile, your posts and around the site.${w?(w.__adm?' <b>Owner account: every item is unlocked.</b>':` You own ${nOwn} of ${nAll} items.`):''}</p>
  <div class="stiers">${TIERS.slice().reverse().map(t=>`<span class="stier t-${t[1]}">${E(t[2])}<small>${t[0]?t[0].toLocaleString()+'+':'under 1,000'}</small></span>`).join('')}</div>
- <nav class="sjump" aria-label="Shop sections">${SHOP.map(([c,cn])=>`<button type="button" class="ghost" data-jump="${c}">${E(cn)}</button>`).join('')}</nav>
+ <nav class="sjump" aria-label="Shop sections">${SHOP.map(([c,cn])=>`<button type="button" class="ghost" data-jump="${c}">${E(cn)}</button>`).join('')}<button type="button" class="ghost" data-jump="tp">Team pennants</button>${w?'<button type="button" class="ghost" data-jump="ach">Achievements</button>':''}</nav>
  ${SHOP.map(([c,cn,sub,L])=>`<section class="psec" id="shop-${c}"><div class="bsech"><h3>${E(cn)}</h3><span class="bmut">${E(sub)}</span></div><div class="sgrid">${L.map(([k,p,n])=>{const id=`${c}_${k}_${p}`,has=own.has(id),on=has&&isOn(id),t=tierOf(p);
-  return `<div class="sitem t-${t[1]}${has?' own':''}${on?' on':''}"><span class="stag">${E(t[2])}</span><div class="sprev">${prev(id)}</div><b>${E(n)}</b><span class="spr">${has?(on?'Equipped':'Owned'):`${p.toLocaleString()} pts`}</span>${w?(has?`<button class="ghost" type="button" data-eq="${id}">${on?'Take off':'Use'}</button>`:`<button class="btn" type="button" data-buy="${id}"${pts<p?' disabled':''}>${pts<p?`${(p-pts).toLocaleString()} to go`:'Buy'}</button>`):''}</div>`}).join('')}</div></section>`).join('')}`};
+  return `<div class="sitem t-${t[1]}${has?' own':''}${on?' on':''}"><span class="stag">${E(t[2])}</span><div class="sprev${c==='mo'?' sprmo':''}">${prev(id)}</div><b>${E(n)}</b>${c==='mo'&&MOI[k]?`<small class="mostory">${E(MOI[k][5])}</small>`:''}<span class="spr">${has?(on?'Equipped':'Owned'):`${p.toLocaleString()} pts`}</span>${w?(has?`<button class="ghost" type="button" data-eq="${id}">${on?'Take off':'Use'}</button>`:`<button class="btn" type="button" data-buy="${id}"${pts<p?' disabled':''}>${pts<p?`${(p-pts).toLocaleString()} to go`:'Buy'}</button>`):''}</div>`}).join('')}</div></section>`).join('')}
+ ${tpHtml(tpi,own,isOn,w,pts)}${w?`<section class="psec" id="shop-ach"><div class="bsech"><h3>Achievements</h3><span class="bmut">Earned, never bought</span></div>${achHtml(w,true)}</section>`:''}`};
+function tpHtml(ids,own,isOn,w,pts){if(!ids.length)return '';const bySp={};ids.forEach(id=>{(bySp[ITEM[id].sp]=bySp[ITEM[id].sp]||[]).push(id)});
+ return `<section class="psec" id="shop-tp"><div class="bsech"><h3>Team pennants</h3><span class="bmut">Rep your team: wear its pennant in a badge slot, on your profile and next to your posts. 1,000 pts each.</span></div>${TPL.filter(s=>bySp[s]).map(s=>`<h4 class="tph">${TPN[s]}</h4><div class="tpgrid">${bySp[s].map(id=>{const it=ITEM[id],has=own.has(id),on=has&&isOn(id);return `<div class="tpi${has?' own':''}${on?' on':''}">${pennant(it)}<span>${E(it.n)}</span>${w?(has?`<button class="ghost" type="button" data-eq="${id}">${on?'Take off':'Wear'}</button>`:`<button class="btn" type="button" data-buy="${id}"${pts<1000?' disabled':''}>Buy</button>`):''}</div>`}).join('')}</div>`).join('')}</section>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-jump]');if(!b)return;const el=document.getElementById('shop-'+b.dataset.jump);if(el)window.scrollTo({top:el.getBoundingClientRect().top+scrollY-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh'))||120)-56,behavior:'smooth'})});
 B.render.lboard=async()=>{if(!MEMBERS()||!(await rulesLive()))return gate()||'<div class="pnote">Leaderboards start when the points system is switched on.</div>';
  const tab=st.lbt||'week',g=st.lbg||'ft';let rows=[];
@@ -186,7 +251,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-play
  if(b.dataset.ce){celebrate(b.dataset.ce);return}
  if(W.busy)return;W.busy=true;b.disabled=true;
  try{if(b.dataset.buy){const id=b.dataset.buy;await buy(id);toast(`Bought <b>${E(ITEM[id].n)}</b>. Press Use to put it on.`,'good')}
-  else{const id=b.dataset.eq,it=ITEM[id];if(it.c==='av'){await wearAvatar(PROF.me.av===id?(AVP[0]||{}).id:id)}else await equip(it.c,id);applyMine()}
+  else{const id=b.dataset.eq,it=ITEM[id];if(it.c==='av'){await wearAvatar(PROF.me.av===id?(AVP[0]||{}).id:id)}else await equip(['mo','tp'].includes(it.c)?'bd':it.c,id);applyMine()}
   B.refresh()}catch(err){toast(E(err.message||'That did not go through. Try again.'),'bad')}finally{W.busy=false;b.disabled=false}});
 
 // ------------------------------------------------------------------ the game screen
@@ -328,7 +393,7 @@ const GAMES={hl:withSport(HL),gp:withSport(GP,true),tr:withSport(TR),gr:GR,pick:
 // ------------------------------------------------------------------ the header points badge and sign-in refresh
 function badge(){const acc=$('accbtn');if(!acc||$('ptsbadge'))return;const a=document.createElement('a');a.id='ptsbadge';a.className='ptsb';a.href='#s/play/games';a.hidden=true;a.title='Your BFS points';acc.before(a)}
 badge();let lastU=null;setInterval(()=>{const u=signedIn()?uid():null;if(u!==lastU){lastU=u;W.doc=null;W.best=null;if(u)wallet().catch(()=>{});else{paintPts();applyMine()}}},1500);
-window.BFSPLAY={G,ITEM,SHOP,wallet,award,cos,nameHtml,framed,walletOf,openGame,weekNow,live:()=>W.live===true};
+window.BFSPLAY={trophyHtml,teamItems,G,ITEM,SHOP,wallet,award,cos,nameHtml,framed,walletOf,openGame,weekNow,live:()=>W.live===true};
 rulesLive().catch(()=>{});
 // this file loads after the first page is drawn: if that page was a Play page, draw it again now that its views exist
 if(st.sport==='play'&&document.body.dataset.tab==='hub')B.refresh();
