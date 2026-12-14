@@ -167,6 +167,36 @@ def nba_missing(cur):
     return K, res
 
 
+def nhl_missing(cur):
+    """NHL: team id -> (missing skater Game Score, names) for regular skaters ESPN lists as out (research/nhl_avail_bt.py:
+    on 2022-2026 games this improved log loss over Elo by 0.0018, 95% interval 0.0004 to 0.0032; goalie changes did not help)"""
+    try:
+        K = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "research", "results_nhl_avail.json")))["s"]["p"][2]
+        F = json.load(open(os.path.join(os.environ.get("BFS_OUT", "data"), "nhl_fantasy.json")))
+    except Exception:
+        return None, {}
+    out = {str(p["id"]): p for p in F.get("players", []) if p.get("grp") != "g" and str(p.get("inj") or "").upper() in ("OUT", "INJURY_RESERVE", "SUSPENSION")}
+    if not out: return K, {}
+    s = S.sdv("nhl_skater_boxscores", f"skater_box_{cur}")
+    if s is None: return K, {}
+    s = s[s.game_id.astype(str).str[4:6] == "02"].copy()
+    if s.empty: return K, {}
+    n = lambda c: pd.to_numeric(s[c], errors="coerce").fillna(0)
+    s["t"] = pd.to_numeric(s.toi.astype(str).str.split(":").str[0], errors="coerce").fillna(0) + pd.to_numeric(s.toi.astype(str).str.split(":").str[1], errors="coerce").fillna(0) / 60
+    s["gs"] = .75 * n("goals") + .625 * n("assists") + .075 * n("shots_on_goal") + .05 * n("blocked_shots") - .075 * n("pim") + .15 * n("plus_minus")
+    tg = s.groupby("team_abbrev").game_id.nunique()
+    s = s.sort_values("game_date")
+    P = s.groupby("player_id").agg(gp=("game_id", "nunique"), g=("gs", "mean"), toi=("t", "mean"), team=("team_abbrev", "last"), n=("player_name", "last"))
+    from .advanced import nhl_ids
+    look = nhl_ids(); res = {}
+    for pid, r in P.iterrows():
+        if r.gp < .6 * tg.get(r.team, 99) or r.toi < 12: continue
+        e = look(r.n, r.team)
+        if not e or str(e) not in out: continue
+        fp = out[str(e)]; v = res.setdefault(str(fp.get("tid")), [0.0, []]); v[0] += float(r.g); v[1].append(fp["n"])
+    return K, res
+
+
 def build(sport):
     t0 = time.time()
     cur = current_season(sport)
@@ -270,7 +300,7 @@ def build(sport):
         allg = pd.concat([g_done[["t", "home", "away"]].assign(k=-1), U], ignore_index=True)
         allg = add_rest(allg)
         rest = {int(k): (rh, ra) for k, rh, ra in zip(allg.k, allg.rest_h, allg.rest_a) if k >= 0}
-        KM, MISS = nba_missing(cur) if sport == "nba" else (None, {})
+        KM, MISS = nba_missing(cur) if sport == "nba" else nhl_missing(cur) if sport == "nhl" else (None, {})
         for j, u in enumerate(sorted(ups, key=lambda x: x["t"])):
             h, a = u["home"]["id"], u["away"]["id"]
             if h not in P_all or a not in P_all: p = None
