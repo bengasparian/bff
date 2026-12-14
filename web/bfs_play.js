@@ -26,16 +26,20 @@ const KINDS=[['arcade','Arcade','Timing and aim. Pure skill, a minute a game.'],
 const SPI=s=>`<svg viewBox="0 0 24 24" aria-hidden="true">${B.ICON[s]||B.ICON.all}</svg>`;
 
 // ------------------------------------------------------------------ the shop (id = category_name_price; the rules read the price from the id)
+// every item's price is part of its id (cat_name_price), which is how the database rules check what a purchase costs.
+// Tiers go by price; GOAT items take about a thousand perfect games, so very few people will ever own one.
 const SHOP=[
- ['av','Avatars','Animated BFS avatars for your profile and posts',[['spraycan',600,'Spray can'],['boombox',800,'Boombox'],['sneaker',700,'Kicks'],['flame',900,'Heat check'],['bolt',900,'Lightning'],['rocket',1000,'Liftoff'],['crown',1500,'Crown'],['wings',1800,'Wings'],['diamond',2500,'Diamond'],['goat',3000,'GOAT']]],
- ['fr','Frames','A ring around your avatar everywhere it shows',[['tape',500,'Caution tape'],['neon',600,'Neon'],['spray',800,'Spray ring'],['fire',1200,'On fire'],['gold',1500,'Gold chain'],['rainbow',2000,'Prism']]],
- ['ne','Name effects','How your username looks in Community',[['neon',800,'Neon sign'],['spray',1200,'Spray tag'],['glitch',1500,'Misprint'],['chrome',1800,'Chrome'],['gold',2000,'Gold'],['fire',2500,'Flames']]],
- ['tt','Titles','A word after your name',[['scout',700,'Scout'],['coach',900,'Coach'],['oracle',1500,'Oracle'],['legend',2500,'Legend']]],
- ['bd','Badges','Up to three show on your profile',[['hooper',500,'Hooper'],['gridiron',500,'Gridiron'],['puck',500,'Puckhead'],['slugger',500,'Slugger'],['futbol',500,'Fútbol'],['sharp',900,'Sharp'],['champ',2000,'Champ'],['goat',3000,'GOAT']]],
- ['th','Themes','Repaint the whole site (only you see it)',[['concrete',700,'Concrete'],['ice',900,'Ice'],['vice',900,'Vice'],['blood',900,'Blood orange'],['lime',600,'Classic lime'],['gold',1500,'Black and gold']]],
- ['fl','Post flair','A sticker on your posts',[['bolt',300,'Bolt'],['ice',300,'Ice cold'],['fire',300,'Fire'],['hundred',400,'Hundred'],['crown',600,'Crown'],['goat',800,'GOAT']]],
- ['bn','Banners','The top of your profile',[['wall',500,'Brick wall'],['court',600,'Hardwood'],['pitch',600,'The pitch'],['rink',600,'The rink'],['diamond',600,'The diamond'],['city',800,'Night city']]],
- ['ce','Celebrations','What happens when you set a new best',[['confetti',400,'Confetti'],['stars',500,'Stars'],['spray',600,'Paint splats'],['fireworks',900,'Fireworks']]]];
+ ['av','Avatars','Animated BFS avatars for your profile and posts',[['spraycan',500,'Spray can'],['sneaker',700,'Kicks'],['boombox',900,'Boombox'],['hoop',1200,'Swish'],['puck',1200,'Snipe'],['cap',1500,'Ball cap'],['headphones',2000,'Pregame'],['flame',2500,'Heat check'],['bolt',3000,'Lightning'],['shades',4000,'Too cool'],['rocket',6000,'Liftoff'],['trophy',8000,'Hardware'],['crown',12000,'Crown'],['comet',15000,'Comet'],['wings',20000,'Wings'],['diamond',30000,'Diamond'],['phoenix',45000,'Phoenix'],['goat',100000,'GOAT']]],
+ ['fr','Frames','A ring around your avatar everywhere it shows',[['tape',500,'Caution tape'],['neon',900,'Neon'],['spray',1500,'Spray ring'],['ice',2500,'Frostbite'],['glitch',4000,'Misprint'],['fire',7000,'On fire'],['gold',12000,'Gold chain'],['rainbow',25000,'Prism'],['diamond',40000,'Ice out'],['goat',75000,'GOAT ring']]],
+ ['ne','Name effects','How your username looks in Community',[['neon',800,'Neon sign'],['spray',1200,'Spray tag'],['ice',2000,'Ice cold'],['glitch',3000,'Misprint'],['chrome',6000,'Chrome'],['gold',12000,'Gold'],['rainbow',20000,'Prism'],['fire',30000,'Flames'],['goat',90000,'GOAT']]],
+ ['tt','Titles','A word after your name',[['rookie',300,'Rookie'],['starter',500,'Starter'],['gymrat',700,'Gym Rat'],['scout',900,'Scout'],['sixth',1200,'Sixth Man'],['coach',2000,'Coach'],['sharp',3500,'Sharp'],['closer',5000,'Closer'],['allstar',8000,'All-Star'],['oracle',12000,'Oracle'],['mvp',20000,'MVP'],['hof',35000,'Hall of Famer'],['legend',45000,'Legend'],['goat',150000,'The GOAT']]],
+ ['bd','Badges','Up to three show on your profile',[['hooper',500,'Hooper'],['gridiron',500,'Gridiron'],['puck',500,'Puckhead'],['slugger',500,'Slugger'],['futbol',500,'Fútbol'],['octagon',600,'Fight night'],['campus',600,'Campus'],['brain',1500,'Big brain'],['clutch',2500,'Clutch'],['ice',4000,'Ice veins'],['sharp',6000,'Sharp'],['champ',15000,'Champ'],['goat',100000,'GOAT']]],
+ ['th','Themes','Repaint the whole site (only you see it)',[['lime',600,'Classic lime'],['concrete',900,'Concrete'],['ice',1500,'Ice'],['vice',2500,'Vice'],['blood',3500,'Blood orange'],['midnight',5000,'Midnight'],['matrix',8000,'Matrix'],['sunset',12000,'Sunset strip'],['gold',30000,'Black and gold'],['goat',120000,'GOAT']]],
+ ['fl','Post flair','A sticker on your posts',[['bolt',300,'Bolt'],['ice',300,'Ice cold'],['fire',400,'Fire'],['hundred',500,'Hundred'],['target',800,'Bullseye'],['rocket',1200,'Rocket'],['brain',1500,'Big brain'],['crown',3000,'Crown'],['gem',6000,'Gem'],['goat',50000,'GOAT']]],
+ ['bn','Banners','The top of your profile',[['wall',500,'Brick wall'],['court',800,'Hardwood'],['pitch',800,'The pitch'],['rink',800,'The rink'],['diamond',800,'The diamond'],['gridiron',900,'The gridiron'],['city',2500,'Night city'],['aurora',6000,'Aurora'],['stadium',10000,'Under the lights'],['goat',80000,'GOAT']]],
+ ['ce','Celebrations','What happens when you set a new best',[['confetti',400,'Confetti'],['stars',700,'Stars'],['spray',1200,'Paint splats'],['lightning',3000,'Lightning'],['fireworks',6000,'Fireworks'],['goat',60000,'GOAT parade']]]];
+const TIERS=[[50000,'goat','GOAT'],[15000,'legend','Legendary'],[5000,'epic','Epic'],[1000,'rare','Rare'],[0,'common','Common']];
+const tierOf=p=>TIERS.find(t=>p>=t[0]);
 const ITEM={};SHOP.forEach(([c,cn,,L])=>L.forEach(([k,p,n])=>{const id=`${c}_${k}_${p}`;ITEM[id]={id,c,k,p,n,cn}}));
 const price=id=>+String(id).split('_').pop();
 const SLOTS={fr:'Frame',ne:'Name effect',tt:'Title',bd:'Badges',th:'Theme',fl:'Post flair',bn:'Banner',ce:'Celebration'};
@@ -106,12 +110,21 @@ const AVS={spraycan:['#ff4fd8','#22d3ee','<rect x="24" y="22" width="16" height=
  wings:['#e2e8f0','#22d3ee','<g class="pflap"><path d="M31 30C22 18 12 20 8 24c6 0 10 3 12 6-5-1-9 1-11 4 6-1 10 0 13 3z" fill="#fff"/><path d="M33 30c9-12 19-10 23-6-6 0-10 3-12 6 5-1 9 1 11 4-6-1-10 0-13 3z" fill="#fff"/></g><circle cx="32" cy="34" r="5" fill="#fff"/>'],
  diamond:['#22d3ee','#ff4fd8','<path class="pshine" d="M20 22h24l8 10-20 20-20-20z" fill="#fff"/><path d="M20 22l12 30 12-30M12 32h40" stroke="#22d3ee" stroke-width="1.8" fill="none"/>'],
  goat:['#ff4fd8','#facc15','<path d="M22 20c-3-6-8-7-11-6 4 1 6 4 6 8M42 20c3-6 8-7 11-6-4 1-6 4-6 8" stroke="#fff" stroke-width="3" fill="none"/><path d="M20 22h24l-3 16-9 10-9-10z" fill="#fff"/><path d="M28 48l4 6 4-6" fill="#fff"/><circle cx="27" cy="31" r="2" fill="#ff4fd8"/><circle cx="37" cy="31" r="2" fill="#ff4fd8"/><text x="32" y="16" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" class="pbob">G.O.A.T.</text>']};
+Object.assign(AVS,{ hoop:['#f97316','#7c3aed','<rect x="16" y="12" width="32" height="20" rx="2" fill="#fff" opacity=".9"/><rect x="26" y="18" width="12" height="9" fill="none" stroke="#f97316" stroke-width="2"/><path d="M24 32h16" stroke="#ff4fd8" stroke-width="3"/><path d="M26 33l2 9h8l2-9M30 33v9M34 33v9" stroke="#fff" stroke-width="1.5" fill="none"/><circle class="prise" cx="32" cy="50" r="6" fill="#fff"/>'],
+ puck:['#0ea5e9','#e2e8f0','<path d="M18 12l14 30h16" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse class="pz1" cx="44" cy="50" rx="7" ry="3" fill="#0b1120"/>'],
+ cap:['#ef4444','#1d4ed8','<path d="M16 38c0-12 7-20 16-20s16 8 16 20z" fill="#fff"/><path d="M14 38h40c0 3-3 5-8 5H14z" fill="#fff" opacity=".85"/><path d="M32 18v20" stroke="#ef4444" stroke-width="1.5"/><circle cx="32" cy="18" r="2" fill="#ef4444"/>'],
+ headphones:['#7c3aed','#ff4fd8','<path d="M16 38v-6a16 16 0 0 1 32 0v6" stroke="#fff" stroke-width="4" fill="none"/><rect class="pbeat" x="12" y="34" width="9" height="14" rx="3" fill="#fff"/><rect class="pbeat" x="43" y="34" width="9" height="14" rx="3" fill="#fff"/>'],
+ shades:['#facc15','#f97316','<circle cx="32" cy="34" r="16" fill="#fff"/><path d="M17 30h30v3c0 4-3 6-7 6s-6-2-7-5h-2c-1 3-3 5-7 5s-7-2-7-6z" fill="#0b1120"/><path class="pshine" d="M21 31l4 0M38 31l4 0" stroke="#fff" stroke-width="1.5"/><path d="M26 43c3 2 9 2 12 0" stroke="#0b1120" stroke-width="2" fill="none"/>'],
+ trophy:['#eab308','#7c3aed','<g class="pbob"><path d="M22 14h20v10a10 10 0 0 1-20 0z" fill="#fff"/><path d="M22 17h-6c0 6 3 9 7 9M42 17h6c0 6-3 9-7 9" stroke="#fff" stroke-width="2.5" fill="none"/><rect x="29" y="34" width="6" height="7" fill="#fff"/><rect x="23" y="41" width="18" height="6" rx="1.5" fill="#fff"/></g><path class="pshine" d="M26 16v8" stroke="#eab308" stroke-width="2"/>'],
+ comet:['#1e1b4b','#22d3ee','<path class="pshine" d="M10 54L36 28" stroke="#22d3ee" stroke-width="7" stroke-linecap="round" opacity=".55"/><path d="M14 52L36 30" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/><circle class="pbob" cx="40" cy="24" r="9" fill="#fff"/>'],
+ phoenix:['#f97316','#ff4fd8','<g class="pflap"><path d="M32 36C24 24 12 22 6 26c8 1 12 5 14 9-6-1-10 1-12 5 7-2 12-1 16 2z" fill="#fff"/><path d="M32 36c8-12 20-14 26-10-8 1-12 5-14 9 6-1 10 1 12 5-7-2-12-1-16 2z" fill="#fff"/></g><path class="pflk" d="M32 30c3 3 4 7 0 16-4-9-3-13 0-16z" fill="#facc15"/><circle cx="32" cy="26" r="4" fill="#fff"/>'],
+});
 function avShop(id,size){const k=String(id).split('_')[1],a=AVS[k];if(!a)return null;
  return `<svg class="uav uavx" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="sg${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a[0]}"/><stop offset="1" stop-color="${a[1]}"/></linearGradient></defs><circle cx="32" cy="32" r="32" fill="url(#sg${k})"/><path d="M6 46c8-3 14 2 22-1s14-5 30 1v6H6z" fill="#000" opacity=".18"/>${a[2]}</svg>`}
 // the page's avatar function learns the shop avatars
 window.BFSAVX=avShop;
-const FLAIR={bolt:'⚡',ice:'🧊',fire:'🔥',hundred:'💯',crown:'👑',goat:'🐐'};
-const BADGE={hooper:['🏀','Hooper'],gridiron:['🏈','Gridiron'],puck:['🏒','Puckhead'],slugger:['⚾','Slugger'],futbol:['⚽','Fútbol'],sharp:['🎯','Sharp'],champ:['🏆','Champ'],goat:['🐐','GOAT']};
+const FLAIR={bolt:'⚡',ice:'🧊',fire:'🔥',hundred:'💯',target:'🎯',rocket:'🚀',brain:'🧠',crown:'👑',gem:'💎',goat:'🐐'};
+const BADGE={hooper:['🏀','Hooper'],gridiron:['🏈','Gridiron'],puck:['🏒','Puckhead'],slugger:['⚾','Slugger'],futbol:['⚽','Fútbol'],octagon:['🥊','Fight night'],campus:['🎓','Campus'],brain:['🧠','Big brain'],clutch:['⏱️','Clutch'],ice:['🧊','Ice veins'],sharp:['🎯','Sharp'],champ:['🏆','Champ'],goat:['🐐','GOAT']};
 const kOf=id=>String(id||'').split('_')[1]||'';
 // how someone's name, avatar and extras look with what they have equipped (only items they own)
 function cos(w){const eq=(w&&w.eq)||{},own=new Set((w&&w.items)||[]);const ok=id=>id&&own.has(id);
@@ -150,9 +163,13 @@ B.render.shop=async()=>{const w=await wallet().catch(()=>null);const own=new Set
   case 'bn':return `<span class="bnx bn-${k}"></span>`;
   case 'ce':return `<button class="ghost ceprev" type="button" data-ce="${k}">Preview</button>`}};
  const isOn=id=>{const it=ITEM[id];return it.c==='av'?me.av===id:it.c==='bd'?(eq.bd||'').split(',').includes(id):eq[it.c]===id};
- return `${gate()}${ptsLine(w)}<p class="bmut">Everything here costs points you earn by playing; nothing costs money. What you equip shows on your profile, your posts and around the site.</p>
- ${SHOP.map(([c,cn,sub,L])=>`<section class="psec"><div class="bsech"><h3>${E(cn)}</h3><span class="bmut">${E(sub)}</span></div><div class="sgrid">${L.map(([k,p,n])=>{const id=`${c}_${k}_${p}`,has=own.has(id),on=has&&isOn(id);
-  return `<div class="sitem${has?' own':''}${on?' on':''}"><div class="sprev">${prev(id)}</div><b>${E(n)}</b><span class="spr">${has?(on?'Equipped':'Owned'):`${p.toLocaleString()} pts`}</span>${w?(has?`<button class="ghost" type="button" data-eq="${id}">${on?'Take off':'Use'}</button>`:`<button class="btn" type="button" data-buy="${id}"${(w.pts||0)<p?' disabled':''}>Buy</button>`):''}</div>`}).join('')}</div></section>`).join('')}`};
+ const pts=(w&&w.pts)||0,nOwn=own.size,nAll=Object.keys(ITEM).length;
+ return `${gate()}${ptsLine(w)}<p class="bmut">Everything here costs points you earn by playing; nothing costs money. What you equip shows on your profile, your posts and around the site.${w?` You own ${nOwn} of ${nAll} items.`:''}</p>
+ <div class="stiers">${TIERS.slice().reverse().map(t=>`<span class="stier t-${t[1]}">${E(t[2])}<small>${t[0]?t[0].toLocaleString()+'+':'under 1,000'}</small></span>`).join('')}</div>
+ <nav class="sjump" aria-label="Shop sections">${SHOP.map(([c,cn])=>`<button type="button" class="ghost" data-jump="${c}">${E(cn)}</button>`).join('')}</nav>
+ ${SHOP.map(([c,cn,sub,L])=>`<section class="psec" id="shop-${c}"><div class="bsech"><h3>${E(cn)}</h3><span class="bmut">${E(sub)}</span></div><div class="sgrid">${L.map(([k,p,n])=>{const id=`${c}_${k}_${p}`,has=own.has(id),on=has&&isOn(id),t=tierOf(p);
+  return `<div class="sitem t-${t[1]}${has?' own':''}${on?' on':''}"><span class="stag">${E(t[2])}</span><div class="sprev">${prev(id)}</div><b>${E(n)}</b><span class="spr">${has?(on?'Equipped':'Owned'):`${p.toLocaleString()} pts`}</span>${w?(has?`<button class="ghost" type="button" data-eq="${id}">${on?'Take off':'Use'}</button>`:`<button class="btn" type="button" data-buy="${id}"${pts<p?' disabled':''}>${pts<p?`${(p-pts).toLocaleString()} to go`:'Buy'}</button>`):''}</div>`}).join('')}</div></section>`).join('')}`};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-jump]');if(!b)return;const el=document.getElementById('shop-'+b.dataset.jump);if(el)window.scrollTo({top:el.getBoundingClientRect().top+scrollY-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh'))||120)-56,behavior:'smooth'})});
 B.render.lboard=async()=>{if(!MEMBERS()||!(await rulesLive()))return gate()||'<div class="pnote">Leaderboards start when the points system is switched on.</div>';
  const tab=st.lbt||'week',g=st.lbg||'ft';let rows=[];
  try{rows=tab==='week'?await top(`weeks/${weekNow()}`,'pts','pts'):tab==='all'?await top('','wallets','earned'):await top(`best/${g}`,'s','score',20)}catch(e){rows=[]}
@@ -189,7 +206,7 @@ function result(g,r,score,line){const def=G[g],el=$('pgstage');if(!el)return;
  $('pgagain').onclick=()=>openGame(g);
  $('pgshare').onclick=()=>{closeGame();location.hash='community';setTimeout(()=>{const t=document.querySelector('#cm_form textarea');if(t){t.value=`I scored ${Math.round(score)} in ${def.n} on BFS Play. Beat that. #bfsplay`;t.focus();t.dispatchEvent(new Event('input',{bubbles:true}))}},900)};
  if(r&&r.isBest)celebrate(cos(W.doc).ce||'confetti')}
-function celebrate(kind){const c=document.createElement('div');c.className='celx ce-'+kind;const n=kind==='fireworks'?5:46;
+function celebrate(kind){const c=document.createElement('div');c.className='celx ce-'+kind;const n=kind==='fireworks'?5:kind==='lightning'?4:kind==='goat'?18:46;
  for(let i=0;i<n;i++){const s=document.createElement('i');s.style.left=(Math.random()*100)+'%';s.style.animationDelay=(Math.random()*.5)+'s';s.style.setProperty('--h',Math.floor(Math.random()*360));s.style.setProperty('--x',(Math.random()*2-1).toFixed(2));c.appendChild(s)}
  document.body.appendChild(c);setTimeout(()=>c.remove(),2600)}
 
