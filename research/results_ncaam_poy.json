@@ -1,0 +1,86 @@
+{
+ "w": 0.3,
+ "v": 0.2,
+ "train": {
+  "seasons": [
+   2014,
+   2020
+  ],
+  "no1": 5,
+  "ranks": [
+   1,
+   1,
+   4,
+   1,
+   8,
+   1,
+   1
+  ]
+ },
+ "test": {
+  "seasons": [
+   2021,
+   2026
+  ],
+  "no1": 4,
+  "top3": 6,
+  "n": 6,
+  "detail": {
+   "2021": {
+    "mvp": "Luka Garza",
+    "rank": 1,
+    "top3": [
+     "Luka Garza",
+     "Drew Timme",
+     "Corey Kispert"
+    ]
+   },
+   "2022": {
+    "mvp": "Oscar Tshiebwe",
+    "rank": 2,
+    "top3": [
+     "Keegan Murray",
+     "Oscar Tshiebwe",
+     "Kofi Cockburn"
+    ]
+   },
+   "2023": {
+    "mvp": "Zach Edey",
+    "rank": 1,
+    "top3": [
+     "Zach Edey",
+     "Trayce Jackson-Davis",
+     "Taevion Kinsey"
+    ]
+   },
+   "2024": {
+    "mvp": "Zach Edey",
+    "rank": 1,
+    "top3": [
+     "Zach Edey",
+     "DaRon Holmes II",
+     "Riley Minix"
+    ]
+   },
+   "2025": {
+    "mvp": "Cooper Flagg",
+    "rank": 2,
+    "top3": [
+     "Johni Broome",
+     "Cooper Flagg",
+     "Ryan Kalkbrenner"
+    ]
+   },
+   "2026": {
+    "mvp": "Cameron Boozer",
+    "rank": 1,
+    "top3": [
+     "Cameron Boozer",
+     "AJ Dybantsa",
+     "Caleb Wilson"
+    ]
+   }
+  }
+ },
+ "method": "z(Game Score per game) + w * z(team win %) + v * z(schedule-adjusted team margin), players with 60%+ of their team's games"
+}

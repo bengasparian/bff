@@ -5,8 +5,9 @@ basketball, and each soccer league's scoring and assist leaders.
 Award races:
   - NBA MVP ladder: z(Game Score per game) + w x z(team win %), for players on pace for the NBA's 65-game minimum.
     w comes from research/mvp_bt.py (chosen on 2014-2020, tested on 2021-2026 against the real winners).
-  - The other awards are shown as the statistical races they are decided on (NHL: points, goals; NFL: the passing
-    leaders; soccer: the Golden Boot), without a made-up model.
+  - Every other sport's races come from sports/awards.py (NFL MVP and Defensive Player of the Year, NHL Hart, Art Ross and
+    Rocket Richard, WNBA MVP, college basketball Player of the Year, each soccer league's Golden Boot, and the season's
+    winners once the votes are in).
     python -m sports.leaders
 """
 import os, json, datetime, math
@@ -24,9 +25,23 @@ def num(x):
     except Exception: return None
 
 
-def team_of(x, a):
+def team_of(x, a, sport=None):
     t = x.get("team") or a.get("team") or {}
-    return {"tm": t.get("abbreviation"), "tid": str(t.get("id") or "") or None}
+    ab = t.get("abbreviation")
+    if sport == "nfl": return {"tm": ab, "tid": ab}                 # BFS's NFL team pages are keyed by abbreviation
+    return {"tm": ab, "tid": str(t.get("id") or "") or None}
+
+
+RATE3 = {"AVG", "OBP", "SLG", "OPS"}; RATE2 = {"ERA", "WHIP"}
+
+
+def show(v, dv, ab):
+    """ESPN's display value, unless it is a whole stat line (MLB gives "179-567, 42 HR, ..."): then the number itself"""
+    if dv and len(str(dv)) <= 9: return dv
+    if v is None: return dv
+    if ab in RATE3: return f"{v:.3f}".lstrip("0") if v < 1 else f"{v:.3f}"
+    if ab in RATE2: return f"{v:.2f}"
+    return str(int(v)) if float(v).is_integer() else f"{v:.1f}"
 
 
 def v3_leaders(sport):
@@ -36,12 +51,13 @@ def v3_leaders(sport):
     season = (js.get("requestedSeason") or js.get("currentSeason") or {}).get("displayName")
     out = []
     for c in (cats or [])[:18]:
+        if sport == "mlb" and c.get("abbreviation") == "OBA": continue   # ESPN's list has no innings minimum (a 1-inning pitcher "leads")
         rows = []
         for x in (c.get("leaders") or [])[:10]:
             a = x.get("athlete") or {}
             if not a.get("id"): continue
-            rows.append({"id": str(a["id"]), "n": a.get("displayName"), **team_of(x, a), "pos": (a.get("position") or {}).get("abbreviation"),
-                         "v": num(x.get("value")), "dv": x.get("displayValue")})
+            rows.append({"id": str(a["id"]), "n": a.get("displayName"), **team_of(x, a, sport), "pos": (a.get("position") or {}).get("abbreviation"),
+                         "v": num(x.get("value")), "dv": show(num(x.get("value")), x.get("displayValue"), c.get("abbreviation"))})
         if rows: out.append({"k": c.get("name"), "n": c.get("displayName") or c.get("name"), "ab": c.get("abbreviation"), "rows": rows})
     return {"season": season, "cats": out}
 
@@ -90,8 +106,15 @@ def nba_mvp():
     for r in E: r["idx"] = round((r["gmsc"] - mg) / sg_ + w * (r["win"] - mw) / sw, 3); r["gmsc"] = round(r["gmsc"], 1); r["win"] = round(r["win"], 3)
     top = sorted([r for r in E if r["ok"]], key=lambda r: -r["idx"])[:10]
     out_ = sorted([r for r in E if not r["ok"]], key=lambda r: -r["idx"])[:3]
-    return {"k": "mvp", "n": "MVP ladder", "rows": top, "out": out_, "w": w, "test": R.get("test"), "train": R.get("train"),
-            "method": "Game Score per game (Hollinger) and team win %, as z-scores against this season's regulars; the mix was chosen on 2014-2020 and tested on 2021-2026."}
+    for r in top:
+        t = T[r["tid"]]; r["line"] = f"{r['pts']:.1f} pts, {r['reb']:.1f} reb, {r['ast']:.1f} ast · team {t.get('w', 0)}-{t.get('l', 0)}"; r["dv"] = f"{r['idx']:+.2f}"
+    from .awards import acc
+    return {"k": "mvp", "n": "MVP ladder", "season": D.get("slabel"), "rows": top, "score": "BFS score", "final": False,
+            "acc": acc(R.get("test"), "MVP", True),
+            "note": ("Can no longer reach the NBA's 65-game minimum: " + ", ".join(f"{r['n']} ({r['missed']} games missed)" for r in out_) + ".") if out_ else None,
+            "how": f"Game Score (John Hollinger's one-number box score: points, shooting, rebounds, assists, steals, blocks, turnovers) per game as a z-score "
+                   f"against this season's regulars, plus {w} × z(team win %). Only players who can still reach the 65-game minimum are ranked. "
+                   f"The weight was chosen on 2014-2020."}
 
 
 def build():
@@ -112,6 +135,9 @@ def build():
                 if lg in old: res["sports"][lg] = old[lg]
     m = nba_mvp()
     if m: res["sports"].setdefault("nba", {"cats": []})["awards"] = [m]
+    elif "awards" in (old.get("nba") or {}): res["sports"].setdefault("nba", {"cats": []})["awards"] = old["nba"]["awards"]
+    from . import awards
+    awards.add(res)
     S.dump(res, os.path.join(OUT, "leaders.json"))
     print("leaders:", {k: (len(v.get("cats", [])), len(v.get("awards", []))) for k, v in res["sports"].items()}, "failures:", S.STATS["fail"][:6])
 

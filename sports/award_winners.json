@@ -1,0 +1,147 @@
+{
+ "_about": "Award winners BFS shows once a season's races are over. Each was checked against at least two reports when it was added.",
+ "nfl": {
+  "2025": [
+   {
+    "k": "mvp",
+    "n": "MVP",
+    "w": "Matthew Stafford",
+    "tm": "LAR",
+    "pos": "QB",
+    "src": [
+     "NFL.com",
+     "CBS Sports"
+    ]
+   },
+   {
+    "k": "opoy",
+    "n": "Offensive Player of the Year",
+    "w": "Jaxon Smith-Njigba",
+    "tm": "SEA",
+    "pos": "WR",
+    "src": [
+     "NFL.com",
+     "CBS Sports"
+    ]
+   },
+   {
+    "k": "dpoy",
+    "n": "Defensive Player of the Year",
+    "w": "Myles Garrett",
+    "tm": "CLE",
+    "pos": "DE",
+    "src": [
+     "NFL.com",
+     "CBS Sports"
+    ]
+   }
+  ]
+ },
+ "wnba": {
+  "2026": [
+   {
+    "k": "mvp",
+    "n": "MVP",
+    "w": "A'ja Wilson",
+    "tm": "LV",
+    "pos": "F",
+    "src": [
+     "WNBA.com",
+     "AP"
+    ],
+    "note": "Her fifth MVP, a WNBA record."
+   }
+  ]
+ },
+ "mlb": {
+  "2026": [
+   {
+    "k": "almvp",
+    "n": "AL MVP",
+    "w": "Yordan Alvarez",
+    "tm": "HOU",
+    "src": [
+     "MLB.com",
+     "SportsBrackets"
+    ],
+    "note": "Unanimous."
+   },
+   {
+    "k": "nlmvp",
+    "n": "NL MVP",
+    "w": "Pete Crow-Armstrong",
+    "tm": "CHC",
+    "src": [
+     "MLB.com",
+     "SportsBrackets"
+    ],
+    "note": "Unanimous."
+   },
+   {
+    "k": "alcy",
+    "n": "AL Cy Young",
+    "w": "Cam Schlittler",
+    "tm": "NYY",
+    "src": [
+     "MLB.com",
+     "TSN"
+    ],
+    "note": "Unanimous."
+   },
+   {
+    "k": "nlcy",
+    "n": "NL Cy Young",
+    "w": "Jacob Misiorowski",
+    "tm": "MIL",
+    "src": [
+     "MLB.com",
+     "TSN"
+    ],
+    "note": "Unanimous."
+   }
+  ]
+ },
+ "ncaaf": {
+  "2026": [
+   {
+    "k": "heisman",
+    "n": "Heisman Trophy",
+    "w": "Jeremiah Smith",
+    "tm": "Ohio State",
+    "pos": "WR",
+    "src": [
+     "AP",
+     "theScore"
+    ],
+    "also": [
+     "Devon Dampier (Utah, QB)",
+     "Gio Lopez (Wake Forest, QB)",
+     "Darian Mensah (Miami, QB)"
+    ],
+    "note": "Named on 96.35% of ballots, the highest share in the award's history (AP)."
+   },
+   {
+    "k": "maxwell",
+    "n": "Maxwell Award",
+    "w": "Jeremiah Smith",
+    "tm": "Ohio State",
+    "pos": "WR",
+    "src": [
+     "TSN",
+     "theScore"
+    ]
+   },
+   {
+    "k": "bilet",
+    "n": "Biletnikoff Award",
+    "w": "Jeremiah Smith",
+    "tm": "Ohio State",
+    "pos": "WR",
+    "src": [
+     "TSN",
+     "theScore"
+    ]
+   }
+  ]
+ }
+}

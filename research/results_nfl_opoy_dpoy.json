@@ -1,0 +1,204 @@
+{
+ "opoy": {
+  "wts": {
+   "scrim": 1.0,
+   "pass": 0.75,
+   "td": 0.25
+  },
+  "w": 0.8,
+  "train": {
+   "seasons": [
+    2012,
+    2018
+   ],
+   "no1": 6,
+   "ranks": [
+    1,
+    1,
+    1,
+    1,
+    3,
+    1,
+    1
+   ]
+  },
+  "test": {
+   "seasons": [
+    2019,
+    2025
+   ],
+   "no1": 0,
+   "top3": 4,
+   "n": 7,
+   "detail": {
+    "2019": {
+     "winner": "Michael Thomas",
+     "rank": 3,
+     "top3": [
+      "Lamar Jackson",
+      "Russell Wilson",
+      "Michael Thomas"
+     ]
+    },
+    "2020": {
+     "winner": "Derrick Henry",
+     "rank": 3,
+     "top3": [
+      "Josh Allen",
+      "Patrick Mahomes",
+      "Derrick Henry"
+     ]
+    },
+    "2021": {
+     "winner": "Cooper Kupp",
+     "rank": 4,
+     "top3": [
+      "Josh Allen",
+      "Tom Brady",
+      "Patrick Mahomes"
+     ]
+    },
+    "2022": {
+     "winner": "Justin Jefferson",
+     "rank": 7,
+     "top3": [
+      "Josh Allen",
+      "Patrick Mahomes",
+      "Jalen Hurts"
+     ]
+    },
+    "2023": {
+     "winner": "Christian McCaffrey",
+     "rank": 3,
+     "top3": [
+      "Lamar Jackson",
+      "Josh Allen",
+      "Christian McCaffrey"
+     ]
+    },
+    "2024": {
+     "winner": "Saquon Barkley",
+     "rank": 2,
+     "top3": [
+      "Lamar Jackson",
+      "Saquon Barkley",
+      "Jayden Daniels"
+     ]
+    },
+    "2025": {
+     "winner": "Jaxon Smith-Njigba",
+     "rank": 7,
+     "top3": [
+      "Drake Maye",
+      "Josh Allen",
+      "Christian McCaffrey"
+     ]
+    }
+   }
+  }
+ },
+ "dpoy": {
+  "wts": {
+   "sk": 1.0,
+   "qbh": 0.5,
+   "int": 0.0,
+   "pd": 0.0,
+   "tfl": 0.25
+  },
+  "w": 0.0,
+  "train": {
+   "seasons": [
+    2012,
+    2018
+   ],
+   "no1": 4,
+   "ranks": [
+    1,
+    156,
+    1,
+    1,
+    99,
+    6,
+    1
+   ]
+  },
+  "test": {
+   "seasons": [
+    2019,
+    2025
+   ],
+   "no1": 3,
+   "top3": 4,
+   "n": 7,
+   "detail": {
+    "2019": {
+     "winner": "Stephon Gilmore",
+     "rank": 474,
+     "top3": [
+      "Shaquil Barrett",
+      "Chandler Jones",
+      "Za'Darius Smith"
+     ]
+    },
+    "2020": {
+     "winner": "Aaron Donald",
+     "rank": 2,
+     "top3": [
+      "T.J. Watt",
+      "Aaron Donald",
+      "Trey Hendrickson"
+     ]
+    },
+    "2021": {
+     "winner": "T.J. Watt",
+     "rank": 1,
+     "top3": [
+      "T.J. Watt",
+      "Myles Garrett",
+      "Nick Bosa"
+     ]
+    },
+    "2022": {
+     "winner": "Nick Bosa",
+     "rank": 1,
+     "top3": [
+      "Nick Bosa",
+      "Chris Jones",
+      "Myles Garrett"
+     ]
+    },
+    "2023": {
+     "winner": "Myles Garrett",
+     "rank": 8,
+     "top3": [
+      "T.J. Watt",
+      "Josh Hines-Allen",
+      "Trey Hendrickson"
+     ]
+    },
+    "2024": {
+     "winner": "Patrick Surtain II",
+     "rank": 99,
+     "top3": [
+      "Trey Hendrickson",
+      "Myles Garrett",
+      "Nik Bonitto"
+     ]
+    },
+    "2025": {
+     "winner": "Myles Garrett",
+     "rank": 1,
+     "top3": [
+      "Myles Garrett",
+      "Brian Burns",
+      "Aidan Hutchinson"
+     ]
+    }
+   }
+  }
+ },
+ "method": {
+  "opoy": "z(yards from scrimmage) + a z(passing yards) + b z(touchdowns) + w z(team win %), players with 10+ games",
+  "dpoy": "z(sacks) + a z(QB hits) + b z(interceptions) + c z(passes defended) + d z(tackles for loss) + w z(team win %), defenders with 10+ games"
+ }
+}
