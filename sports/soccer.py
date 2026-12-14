@@ -339,7 +339,8 @@ def build(lg, ES, today):
     # de-duplicate by ESPN id (a game can sit on two dates when it moved)
     seen = {}
     for r in E: seen[r[0]] = r
-    E = sorted((r for r in seen.values() if "all-star" not in (r[9] or "").lower()), key=lambda r: r[1] or "")
+    star = {i for i, m in teams.items() if "all-star" in str(m[0] or "").lower() or "all star" in str(m[0] or "").lower()}
+    E = sorted((r for r in seen.values() if "all-star" not in (r[9] or "").lower() and r[2] not in star and r[3] not in star), key=lambda r: r[1] or "")
     # MLS: leave out other competitions' rows if any slipped in; post-season = not the regular season
     def is_post(r):
         if L["eu"]: return False
@@ -404,6 +405,8 @@ def build(lg, ES, today):
     lgames = g[(g.season == season) & (~g.post)]
     ranked = sorted(set(lgames.home) | set(lgames.away))
     ranked = [t for t in ranked if not str(t).startswith("of:")]
+    stn = standings(lg)
+    if len(stn) >= 10: ranked = [t for t in ranked if t in stn]        # the league's own table decides who is in it
     # ---- ratings
     bp = PRM["bfs"]; ep = PRM["elo"]; a_, b_, c_ = PRM["coef"]; sc = bp["scale"]
     p = {k: bp[k] for k in ("cap", "win_w", "half", "carry", "lam")}
@@ -438,7 +441,6 @@ def build(lg, ES, today):
     acc = {"all": scores3(PW, OW), "d7": scores3(PW[tg > tnow - 7], OW[tg > tnow - 7]) if len(tg) else {"n": 0},
            "d30": scores3(PW[tg > tnow - 30], OW[tg > tnow - 30]) if len(tg) else {"n": 0}}
     # ---- table: results this season (league games), ESPN's official points where it has them
-    stn = standings(lg)
     rec = {t: {"w": 0, "d": 0, "l": 0, "gf": 0, "ga": 0, "res": []} for t in ranked}
     for r in cs[~cs.post].itertuples():
         for tm, gf, ga in ((r.home, r.hs, r.as_), (r.away, r.as_, r.hs)):
