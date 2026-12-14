@@ -960,3 +960,22 @@ details.blearn{padding:8px 14px}details.blearn>summary{cursor:pointer;font:800 .
 .cmbtn[data-like].on{animation:cmpop .35s ease}
 @media (prefers-reduced-motion:reduce){.vin>*,.vin .sglist>*,.vin .nlist>*,.vin .flist>*,.vin .bgrid2>*,.pane:not([hidden]){animation:none}.sg,.bstory,.sitem{transition:none}}
 .pgcv{background:radial-gradient(ellipse at 50% 45%,#16244a 0%,#0a1024 45%,#03060f 100%)}
+/* the NFL fantasy section in the same look as the other sports' fantasy pages (the NFL tools and depth stay) */
+body[data-tab=players] #ticker,body[data-tab=help] #ticker,body[data-tab=draft] #ticker,body[data-tab=league] #ticker,body[data-tab=learn] #ticker{display:none!important}
+#players .welcome,#players #cv_players,#help .cover,#draft .cover,#league .cover,#learn .cover{display:none!important}
+#players .hvh{display:block;margin:16px 0 8px}
+#players .hvh .h2kick{display:flex;margin:0 0 2px}#players .hvh .h2kick .wkpill{font-size:.7rem}
+#players .hvh .h2title,#players .hvh .h2title::after{font:500 1.55rem/1.25 Inter,system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important;color:var(--ink)!important;transform:none!important;margin:2px 0 4px!important;padding:0!important;text-shadow:none!important;background:none!important}
+#players .hvh .h2title::after,#help .vh h1::after,#draft .vh h1::after,#league .vh h1::after,#learn .vh h1::after{content:none!important;display:none!important}
+#players .hvh .hsub{font-size:.82rem;color:var(--mute);margin:0 0 10px}
+#help .vh h1,#draft .vh h1,#league .vh h1,#learn .vh h1{font:500 1.55rem/1.25 Inter,system-ui,sans-serif!important;color:var(--ink)!important;text-transform:none!important;letter-spacing:0!important;transform:none!important;padding:0!important}
+#players #pview,#help .subtabs,#draft .subtabs,#league .subtabs,#learn .subtabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:max-content;max-width:100%}
+#plist{display:flex;flex-direction:column}#plist>.hvh{order:0}#plist>#pvals,#plist>#pfavs,#plist>#pcheat,#plist>#prank{order:1}#plist>#homeextra{order:2;margin-top:18px}
+#prank .row,#pfavs .row{background:transparent;border:0;border-bottom:1px solid var(--line);border-left:0;border-radius:0;box-shadow:none;padding:9px 6px;margin:0}
+#prank .row:hover,#pfavs .row:hover{background:var(--bg2);box-shadow:none}
+#players .row:not(.islive) .lvwrap{display:none}
+.fvbar{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;width:max-content;max-width:100%}.fvbar::-webkit-scrollbar{display:none}.fvbar button{flex:none}
+#help .vh h1,#draft .vh h1,#league .vh h1,#learn .vh h1{text-shadow:none!important;filter:none!important}
+#help .subtabs,#draft .subtabs,#league .subtabs,#learn .subtabs{gap:2px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+#help .subtabs button,#draft .subtabs button,#league .subtabs button,#learn .subtabs button{flex:none;background:transparent!important;color:var(--mute)!important;border:0!important;border-radius:999px!important;box-shadow:none!important;transform:none!important;font:500 .92rem Inter,system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important;padding:6px 14px!important}
+#help .subtabs button.on,#draft .subtabs button.on,#league .subtabs button.on,#learn .subtabs button.on{background:var(--ink)!important;color:var(--bg)!important}
