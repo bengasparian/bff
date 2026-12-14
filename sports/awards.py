@@ -113,6 +113,14 @@ def nfl_espn_ids():
         return {}
 
 
+def nfl_rookie_seasons():
+    f = os.path.join(S.CACHE, "nflv_players.csv")
+    try:
+        P = pd.read_csv(f, usecols=["gsis_id", "rookie_season"], dtype={"gsis_id": str}).dropna(); return dict(zip(P.gsis_id, P.rookie_season.astype(int)))
+    except Exception:
+        return {}
+
+
 def nfl():
     y = nfl_season(); d = nfl_week_file(y); G = S.nfl_games()
     if d is None or G is None: return []
@@ -124,7 +132,7 @@ def nfl():
     agg = {"n": ("player_display_name", "last"), "team": ("team", "last"), "pos": ("position", "last"), "gp": ("week", "nunique"), "img": ("headshot_url", "last"),
            **{c: (c, "sum") for c in ["epa", "passing_yards", "passing_tds", "passing_interceptions", "rushing_yards", "rushing_tds", "receptions",
                                       "receiving_yards", "receiving_tds", "def_sacks", "def_qb_hits", "def_tackles_for_loss", "def_interceptions",
-                                      "def_pass_defended", "def_fumbles_forced"]}}
+                                      "def_pass_defended", "def_fumbles_forced", "def_tackles_solo", "def_tackle_assists"]}}
     p = d.groupby("player_id").agg(**agg).reset_index()
     g = G[(G.season == y) & (G.game_type == "REG") & G.home_score.notna()]
     W = {}
@@ -174,6 +182,29 @@ def nfl():
                     "acc": acc(R2.get("test"), "AP award", False),
                     "how": f"Built on pass rush: score = z(sacks) + {wt['qbh']} × z(QB hits) + {wt['tfl']} × z(tackles for loss), the mix that best matched the winners of 2012-2018. "
                            "It cannot see coverage, so a cornerback who wins on shutdown play (Stephon Gilmore in 2019, Patrick Surtain II in 2024) will not show up here."})
+    # Offensive and Defensive Rookie of the Year (research/nfl_rookies_bt.py); rookies from nflverse's player table
+    try:
+        RS = nfl_rookie_seasons(); RR = res("results_nfl_rookies.json"); rk_ = p[p.player_id.map(RS) == y].copy()
+        rk_["yds"] = rk_.passing_yards + rk_.rushing_yards + rk_.receiving_yards; rk_["td"] = rk_.passing_tds + rk_.rushing_tds + rk_.receiving_tds
+        rk_["tk"] = rk_.def_tackles_solo + rk_.def_tackle_assists; need6 = max(1, round(6 / 17 * tg))
+        O_ = rk_[rk_.pos.isin(["QB", "RB", "WR", "TE", "FB"]) & (rk_.gp >= need6)].copy(); a_, b_ = RR["oroy"]["p"]
+        if len(O_) >= 8:
+            O_["idx"] = z(O_.epa).values + a_ * z(O_.yds).values + b_ * z(O_.td).values
+            rows = [row(r, f"{int(r.yds):,} yards, {int(r.td)} TD · EPA {r.epa:+.0f}", r.idx) for r in O_.sort_values("idx", ascending=False).head(10).itertuples()]
+            out.append({"k": "oroy", "n": "Offensive Rookie of the Year ladder", "season": str(y), "rows": rows, "score": "BFS score", "final": final, "won": wins.get("oroy"),
+                        "acc": acc(RR["oroy"].get("test"), "AP award", False),
+                        "how": f"Rookies only: z(expected points added) + {a_} × z(total yards) + {b_} × z(touchdowns). The weights were chosen on 2012-2018."})
+        D2 = rk_[~rk_.pos.isin(["QB", "RB", "WR", "TE", "FB", "K", "P", "LS"]) & (rk_.gp >= need6)].copy(); w5 = RR["droy"]["p"]
+        if len(D2) >= 8:
+            D2["idx"] = (w5[0] * z(D2.tk).values + w5[1] * z(D2.def_sacks).values + w5[2] * z(D2.def_interceptions).values + w5[3] * z(D2.def_pass_defended).values
+                         + w5[4] * z(D2.def_tackles_for_loss).values)
+            rows = [row(r, f"{int(r.tk)} tackles, {r1(r.def_sacks)} sacks, {int(r.def_tackles_for_loss)} TFL, {int(r.def_interceptions)} INT", r.idx)
+                    for r in D2.sort_values("idx", ascending=False).head(10).itertuples()]
+            out.append({"k": "droy", "n": "Defensive Rookie of the Year ladder", "season": str(y), "rows": rows, "score": "BFS score", "final": final, "won": wins.get("droy"),
+                        "acc": acc(RR["droy"].get("test"), "AP award", False),
+                        "how": f"Rookies only: {w5[0]} × z(tackles) + {w5[1]} × z(sacks) + {w5[2]} × z(interceptions) + {w5[4]} × z(tackles for loss). The weights were chosen on 2012-2018."})
+    except Exception as e:
+        S.STATS["fail"].append(f"awards nfl rookies: {e}")
     return out
 
 

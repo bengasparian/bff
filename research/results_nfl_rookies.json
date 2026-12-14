@@ -1,0 +1,197 @@
+{
+ "oroy": {
+  "p": [
+   0.5,
+   0.5
+  ],
+  "train": {
+   "seasons": [
+    2012,
+    2018
+   ],
+   "no1": 4,
+   "ranks": [
+    1,
+    8,
+    1,
+    13,
+    1,
+    1,
+    4
+   ]
+  },
+  "test": {
+   "seasons": [
+    2019,
+    2025
+   ],
+   "no1": 4,
+   "top3": 5,
+   "n": 7,
+   "detail": {
+    "2019": {
+     "winner": "Kyler Murray",
+     "rank": 1,
+     "top3": [
+      "Kyler Murray",
+      "A.J. Brown",
+      "Terry McLaurin"
+     ]
+    },
+    "2020": {
+     "winner": "Justin Herbert",
+     "rank": 1,
+     "top3": [
+      "Justin Herbert",
+      "Joe Burrow",
+      "Justin Jefferson"
+     ]
+    },
+    "2021": {
+     "winner": "Ja'Marr Chase",
+     "rank": 2,
+     "top3": [
+      "Mac Jones",
+      "Ja'Marr Chase",
+      "Amon-Ra St. Brown"
+     ]
+    },
+    "2022": {
+     "winner": "Garrett Wilson",
+     "rank": 5,
+     "top3": [
+      "Brock Purdy",
+      "Christian Watson",
+      "George Pickens"
+     ]
+    },
+    "2023": {
+     "winner": "C.J. Stroud",
+     "rank": 1,
+     "top3": [
+      "C.J. Stroud",
+      "Puka Nacua",
+      "Jayden Reed"
+     ]
+    },
+    "2024": {
+     "winner": "Jayden Daniels",
+     "rank": 1,
+     "top3": [
+      "Jayden Daniels",
+      "Bo Nix",
+      "Brian Thomas Jr."
+     ]
+    },
+    "2025": {
+     "winner": "Tetairoa McMillan",
+     "rank": 4,
+     "top3": [
+      "Jaxson Dart",
+      "Tyler Shough",
+      "Colston Loveland"
+     ]
+    }
+   }
+  }
+ },
+ "droy": {
+  "p": [
+   0.5,
+   0.5,
+   1.0,
+   0.0,
+   1.0
+  ],
+  "train": {
+   "seasons": [
+    2012,
+    2018
+   ],
+   "no1": 4,
+   "ranks": [
+    3,
+    2,
+    1,
+    1,
+    1,
+    3,
+    1
+   ]
+  },
+  "test": {
+   "seasons": [
+    2019,
+    2025
+   ],
+   "no1": 4,
+   "top3": 5,
+   "n": 7,
+   "detail": {
+    "2019": {
+     "winner": "Nick Bosa",
+     "rank": 1,
+     "top3": [
+      "Nick Bosa",
+      "Maxx Crosby",
+      "Devin Bush"
+     ]
+    },
+    "2020": {
+     "winner": "Chase Young",
+     "rank": 1,
+     "top3": [
+      "Chase Young",
+      "Patrick Queen",
+      "Kam Curl"
+     ]
+    },
+    "2021": {
+     "winner": "Micah Parsons",
+     "rank": 1,
+     "top3": [
+      "Micah Parsons",
+      "Pat Surtain II",
+      "Paulson Adebo"
+     ]
+    },
+    "2022": {
+     "winner": "Sauce Gardner",
+     "rank": 99,
+     "top3": [
+      "Aidan Hutchinson",
+      "Jalen Pitre",
+      "Riq Woolen"
+     ]
+    },
+    "2023": {
+     "winner": "Will Anderson Jr.",
+     "rank": 6,
+     "top3": [
+      "Brian Branch",
+      "Tyrique Stevenson",
+      "Devon Witherspoon"
+     ]
+    },
+    "2024": {
+     "winner": "Jared Verse",
+     "rank": 3,
+     "top3": [
+      "Edgerrin Cooper",
+      "Braden Fiske",
+      "Jared Verse"
+     ]
+    },
+    "2025": {
+     "winner": "Carson Schwesinger",
+     "rank": 1,
+     "top3": [
+      "Carson Schwesinger",
+      "Xavier Watts",
+      "James Pearce Jr."
+     ]
+    }
+   }
+  }
+ }
+}
