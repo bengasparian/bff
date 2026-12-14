@@ -991,11 +991,30 @@ function artHtml(a){const ps=(a.players||[]).map(id=>PI[id]).filter(Boolean),nam
  <h1 id="artt">${esc(a.title)}</h1>${a.dek?`<p class="artdek">${esc(a.dek)}</p>`:''}
  <p class="artby"><b>${esc(a.by||'BFS Data Desk')}</b> · ${artTime(a.pub)}${a.upd&&a.upd!==a.pub?` · updated ${ago(a.upd)}`:''}</p>
  ${(a.notes||[]).slice(0,3).map(n=>`<p class="artnote"><b>${artTime(n[0])}</b> ${esc(n[1])}</p>`).join('')}
- <div class="artbody">${(a.body||[]).map(blk).join('')}</div>
+ <div class="artbody">${(a.body||[]).map(blk).join('')}</div>${artTerms(a)}
  ${ps.length?`<div class="artchips">${ps.slice(0,10).map(p=>`<span class="nchip"><a href="#" data-pl="${p.id}" class="chipp">${avatar(p,22)}${esc(p.n)}</a>${favBtn(p,'sm')}</span>`).join('')}</div>`:''}
  <div class="artfoot"><p class="m">Written automatically by BFS from its projections, Vegas lines, official injury reports and box scores${a.ai?", then polished by Claude (Anthropic's AI) from the same facts":''}. ${a.kind==='recap'||a.kind==='breaking'?'':'It keeps updating until kickoff. '}Estimates, not guarantees; not betting advice.</p>
  ${(a.src||[]).length?`<p class="m">Sources: ${(a.src||[]).map(x=>x.u?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.s)}</a>`:esc(x.s)).join(' · ')}</p>`:''}
  <div class="accrow"><button class="ghost" type="button" data-artshare="${esc(a.id)}">Copy link</button><button class="ghost" type="button" data-artx>Close</button></div></div></div>`}
+// the terms an NFL article uses, explained for someone who has never played fantasy or read a betting line
+const ARTGL=[[/target share|of the (?:targets|looks)|drawing \d+%/i,'Target share','the share of a team\'s passes thrown to this player. 25% or more makes a receiver his team\'s main option.'],
+ [/of the carries|carry share|backfield/i,'Carry share','the share of a team\'s running plays this player gets. A back with 60% or more is the clear starter.'],
+ [/snap/i,'Snap share','the share of the team\'s offensive plays this player was on the field for. Playing time comes before production.'],
+ [/projects? for|projected/i,'Projection','BFS\'s estimate of the fantasy points a player will score, from his role, the matchup and the Vegas game script, tested on past seasons.'],
+ [/\b(?:QB|RB|WR|TE)\d+\b/,'QB15, RB8, WR30…','a player\'s rank among his position for the week: WR12 is the 12th-best projected wide receiver.'],
+ [/\d(?:\.5)? total\b|the total\b|over\/under/i,'Total (over/under)','the combined points the betting market expects both teams to score. High totals mean more fantasy points to go around.'],
+ [/leans? the|favored by|favorites? by|point spread|the spread|underdogs? by/i,'Spread','how many points the betting market expects the favorite to win by. Favored by 6 means the line has them about 6 points better that day.'],
+ [/expect about \d+|implied|vegas expects/i,'Implied team total','the points a team is expected to score, worked out from the spread and the total: a 37.5 total with a 6-point favorite splits roughly 21.75 to 15.75.'],
+ [/fewest fantasy points|most fantasy points|allowed the/i,'Points allowed by position','how many fantasy points a defense gives up to each position. It is a quick read on a matchup: facing the defense that allows the most to RBs is good news for a running back.'],
+ [/must start|must sit|start\/sit|start or sit/i,'Must start / must sit','BFS\'s weekly calls, graded after the games: a must start is a player projected well above the usual lineup bar for his position.'],
+ [/waiver|pickup|free agent/i,'Waivers','players nobody in your league has rostered. Picking one up costs a waiver claim or FAAB dollars.'],
+ [/\bIR\b|injured reserve|out for the (?:rest of the )?season/i,'Injured reserve (IR)','a list for players out long term. In most fantasy leagues an IR slot holds the player without using a bench spot.'],
+ [/PPR/,'PPR','point per reception: each catch scores 1 fantasy point. Half PPR scores 0.5.'],
+ [/\bEPA\b/,'EPA','expected points added: how much a play raised or lowered a team\'s expected points, compared with an average play in the same down, distance and field spot.'],
+ [/red zone/i,'Red zone','inside the opponent\'s 20-yard line, where most touchdowns are scored.']];
+function artTerms(a){const t=(a.body||[]).filter(b=>b[0]==='p'||b[0]==='ul'||b[0]==='pull').map(b=>Array.isArray(b[1])?b[1].join(' '):String(b[1]||'')).join(' ')+' '+(a.dek||'');
+ const L=ARTGL.filter(([rx])=>rx.test(t)).slice(0,7);if(!L.length)return '';
+ return `<dl class="bterms artterms"><div class="btt">Key terms in this article</div>${L.map(([,k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`}
 let ARTPUSH=false;
 function openArticle(id,push){const a=ART.find(x=>x.id===id);if(!a){toast('That article is no longer available.','info');return}if(!ARTOPEN)ARTPUSH=!!push&&!ROUTING;ARTOPEN=id;const v=g('artv');v.hidden=false;document.body.classList.add('noscroll');
  g('artbox').innerHTML=artHtml(a);g('artbox').scrollTop=0;setTimeout(()=>{const x=g('artbox').querySelector('.artx');if(x)x.focus()},30);setHash('news/a/'+id,!!push)}
