@@ -1,16 +1,16 @@
 {
- "date": "2026-12-13",
- "failing_since": "2026-12-13",
- "last_good": "2026-12-08",
- "ok": false,
+ "date": "2026-12-14",
+ "failing_since": null,
+ "last_good": "2026-12-14",
+ "ok": true,
  "season": {
-  "asof": "2026-12-13",
+  "asof": "2026-12-14",
   "phase": "season",
   "schedule": true,
   "season": 2026
  },
  "steps": {
-  "articles": "failure",
+  "articles": "success",
   "calls": "success",
   "check": "success",
   "ext": "success",
