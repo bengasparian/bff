@@ -5,25 +5,44 @@ college football, men's college basketball, the UFC and boxing. It updates itsel
 one season to the next. No ads, nothing for sale, no tips (GitHub Pages does not host commercial sites).
 
 What it has, for every sport:
+- **A news home page**: a live scores strip across every sport, then BFS's own stories (and the NFL's BFS Originals) with
+  their charts, headlines from around the leagues, and each sport's No. 1. Every sport opens on its own News page, with
+  Scores, Power Rankings, Standings and Fantasy one tap away (the NFL adds its fantasy tools: My League, Draft, Help).
 - **Live scores** (ESPN's public scoreboard, read by each visitor's browser every 30 seconds while games are on), game
   pages with box scores and player photos, standings, and BFS's win chance for every game.
-- **BFS Power Rankings**: an original, tested rating (below) for every team sport; UFC fighter ratings; boxing's world
-  champions and who is undisputed.
+- **BFS Power Rankings**: an original, tested rating for every team sport, each with its own formula (below); UFC fighter
+  ratings; boxing's world champions and who is undisputed.
 - **Fantasy rankings** for the NBA, NHL and MLB (points and categories), next to the NFL fantasy tools BFS started with.
-- **BFS Stories**: articles written by the data job from the numbers, with their own charts: power rankings, "is this
-  streak real?" (margins, schedule, the box-score four factors in basketball, PDO in hockey), luck reports (margin vs
-  record, with the correlation), upsets, game previews, players heating up or cooling off, BFS vs the AP poll, UFC
-  previews and recaps, boxing's belt tracker. Every number in a story is computed from the data; nothing is made up.
-- **Community**, Twitter-style: a feed (everyone, or people you follow), likes, reposts and quotes, threaded replies,
-  hashtags and trending, game threads, profiles with follows, and direct messages.
-- **Ask BFS**: the site's AI, answering from BFS's own numbers for every sport.
+- **BFS Stories** (`sports/stories.py`, `sports/stories_more.py`): articles written by the data job from the numbers, with
+  their own charts. Event stories publish when something happens (power rankings, upsets, streaks and skids, game and
+  fight previews, recaps, players heating up or cooling off); analysis pieces come in turn when the season gives them
+  something to say: season projections (every remaining game simulated 10,000 times), audits of BFS's own odds
+  (reliability charts), offense vs defense, home and road splits with a significance test, turning points, the road ahead
+  (schedule strength in wins), where the NFL's lines disagree with BFS Power, conference strength, what wins this season
+  (box-score correlations), luck reports and BFS vs the AP poll. Each kind waits its turn (a cooldown) so the feed stays
+  varied, comes sooner in a quiet week, and adapts to the point of the season (small-sample warnings early, projections
+  and settled numbers late). Headlines and lines are worded several ways so stories do not read alike. Every number is
+  computed from the data; nothing is made up.
+- **Search** across everything: teams, players (NFL, NBA, NHL, MLB), UFC fighters, boxing champions, stories, community
+  posts, people, hashtags and pages; suggestions as you type, every result on Enter.
+- **Community**, social-media style: your profile card (posts, followers, following), a feed for everyone, the people you
+  follow, or each sport; likes, reposts and quotes, threaded replies, hashtags and trending, game threads, profiles with
+  follows, and direct messages.
+- **Ask BFS**: the site's AI, answering from BFS's own numbers for every sport, conversational and in the visitor's own
+  tone.
+- **Phones**: an app layout (theScore-style): sport icons along the top, the sections under them, an app bar at the
+  bottom (Home, Scores, Community, Search, Ask BFS), and every table cut down to what fits the screen.
 
 ## How the sports pages stay up to date
 | Workflow | File | When | What it does |
 |---|---|---|---|
-| **Sports data (BFS)** | `sports.yml` | every hour (GitHub runs scheduled jobs when it has room, so some hours run late) | `python -m sports.build` (ratings, results, schedules, picks for NBA, NHL, MLB, college football and basketball, NFL), `sports.fantasy`, `sports.mma`, `sports.boxing`, `sports.stories`, then `sports.check` checks every file (a file that fails goes back to its last good version) and saves `data/` |
-| **Update BFS** | `update.yml` | every 6 hours | the NFL fantasy engine (projections, news, prop lines, the page itself) |
-| **Scores, news and lines** | `scores.yml` | every 2 hours | NFL final scores and box scores, news, lines |
+| **Sports data (BFS)** | `sports.yml` | every hour (the timer below, with GitHub's own hourly schedule as a backup) | `python -m sports.build` (ratings, results, schedules, picks for NBA, NHL, MLB, college football and basketball, NFL), `sports.fantasy`, `sports.mma`, `sports.boxing`, `sports.stories`, then `sports.check` checks every file (a file that fails goes back to its last good version) and saves `data/` |
+| **Update BFS** | `update.yml` | every 3 hours (timer; GitHub's schedule every 6 hours as a backup) | the NFL fantasy engine (projections, news, prop lines, the page itself) |
+| **Scores, news and lines** | `scores.yml` | every hour (timer; GitHub's schedule every 2 hours as a backup) | NFL final scores and box scores, news, lines |
+
+The timer is a free Cloudflare Worker (`timer/worker.js`, cron every 20 minutes): it starts `sports.yml` at :00,
+`scores.yml` at :20 and `update.yml` at :40 every third hour, staggered so the jobs never wait on each other. GitHub's own
+schedules stay as a backup.
 
 Sources (all free and public): ESPN's public site and fantasy APIs (scoreboards, standings, rankings, player stats and
 projections, photos, logos), the [sportsdataverse](https://github.com/sportsdataverse/sportsdataverse-data) open data
@@ -34,24 +53,38 @@ releases (every game and box score since 2012, rebuilt daily from ESPN, the NHL 
 1. **The BFS rating** (`sports/ratings.py`): a ridge regression of every game's margin on the two teams and a home edge,
    with blowouts capped (cap·tanh(margin/cap)), recent games weighted more (a half-life in days) and last season carried
    over at a fraction. **An Elo rating** (FiveThirtyEight's method: margin-of-victory multiplier, preseason reversion).
-2. A **logistic regression** (both weights kept positive) combines the two ratings with rest (back-to-backs, days off,
-   byes) into the win chance; **BFS Power** puts both ratings on one scale, in points (goals, runs) better than an
-   average team on a neutral field.
-3. Every setting was chosen on training seasons only (2013–2020; NFL 2010–2018) by `research/bt_power.py` and
+2. A **logistic regression** (weights kept positive) combines the ratings with rest (back-to-backs, days off, byes) into
+   the win chance; **BFS Power** puts the ratings on one scale, in points (goals, runs) better than an average team on a
+   neutral field.
+3. **Each sport has its own formula**, because testing said so:
+   - **NFL**: rating + Elo + a **market rating** (the same regression run on earlier games' closing point spreads,
+     `research/nfl_market.py`). Games with a betting line use the line plus BFS's ratings: on 2019–2025, log loss 0.610
+     against 0.636 for the ratings alone (the line alone: 0.608). Season so far: 68.5% picked right, up from 63.5%.
+   - **NHL**: rating + Elo + a **shot rating** (shots-on-goal margins, `research/nhl_shots.py`): log loss 0.6643 → 0.6607
+     on 2022–2026. Shootouts count as a quarter-goal margin.
+   - **MLB**: the margin regression added almost nothing once Elo was in, so MLB Power is essentially a slow Elo.
+   - **College basketball**: Elo added nothing, so it is the margin regression (no blowout cap) plus rest.
+   - **College football**: the margin regression does nearly all the work.
+   - **NBA**: rating, Elo and rest (back-to-backs matter most here).
+   The site's "How BFS Power works" box explains each sport's formula with its fitted weights and test table.
+4. Every setting was chosen on training seasons only (2013–2020; NFL 2010–2018) by `research/bt_power.py` and
    `research/combine.py`, and scored on later seasons that were never used to fit anything, each game predicted from
-   earlier games only. The site's "How BFS Power works" box shows the test table for each sport; `sports/params.json`
-   holds the settings and the results. Pythagorean exponents (expected win % from points for and against) were fit the
-   same way (`research/pyth.py`).
+   earlier games only. `sports/params.json` holds the settings and the results. Pythagorean exponents (expected win %
+   from points for and against) were fit the same way (`research/pyth.py`).
 
 Fantasy projections (`sports/fantasy.py`) blend the season so far, the last 15 days and ESPN's projection with weights
 fit on past seasons (`research/fantasy_bt.py`); MLB before its season uses a Marcel-style projection. UFC ratings
 (`sports/mma.py`) are Elo ratings tuned on 2014–2020 bouts and tested on 2021 onward.
 
 ## Setting up the community and the AI (one time)
-- **Community rules**: paste `firestore.rules` into Firebase console > Firestore Database > Rules and press Publish.
-  Until then the community keeps working the old way and the new buttons (likes, replies, follows, messages) stay hidden.
-- **Ask BFS's AI**: deploy `ai/worker.js` as a Cloudflare Worker with a Workers AI binding named `AI`, and put its
-  address in `accounts.json` (`"ai"`).
+- **Community rules**: `firestore.rules` is published in Firebase (Firestore Database > Rules). Publish it again after
+  changing it.
+- **Ask BFS's AI**: `ai/worker.js` runs as the Cloudflare Worker `bff-ai` with a Workers AI binding named `AI`; its address
+  is in `accounts.json` (`"ai"`). It uses gpt-oss-120b (the strongest model in Workers AI's free daily allocation), falls
+  back to smaller models if a model is retired, and stops for the day when the free allocation runs out (Ask BFS then
+  gives its quick answers).
+- **The timer**: `timer/worker.js` runs as the Cloudflare Worker `bff-timer` with a `GH_TOKEN` secret (a fine-grained
+  GitHub token with Actions read and write on this repository only).
 
 ## Checks
 Every run, `sports/check.py` checks each data file before it is saved: the ranked teams, ranks 1..n in order, BFS Power

@@ -27,7 +27,7 @@ async function myLikes(L){const u=me();if(!u||!SOC.v2)return;const ids=L.map(p=>
 async function myFollows(){const u=me();if(!u||!SOC.v2){SOC.following=new Set();return}if(SOC.following)return;
  try{SOC.following=new Set((await sq({from:[{collectionId:'follows'}],where:eq('uid',u),limit:500})).map(f=>f.target))}catch(e){SOC.following=new Set()}}
 // ---- the feed
-async function cmLoad(more){try{await socCheck();
+async function cmLoad(more){RECAT=0;try{await socCheck();
   const kind=CM.kind||'all';let L;
   if(kind==='following'&&SOC.v2&&me()){await myFollows();const ids=[...SOC.following].slice(0,30);L=ids.length?byNew(await sq({from:[{collectionId:'posts'}],where:{fieldFilter:{field:{fieldPath:'uid'},op:'IN',value:sv(ids)}},limit:150})):[]}
   else if(kind.startsWith('sport:')&&SOC.v2)L=byNew(await posts(eq('sport',kind.slice(6)),150));
@@ -50,34 +50,62 @@ function cmPost(x,opt={}){const u=me(),own=x.uid===u,hid=(x.rc||0)>=3&&!own&&!is
  <div class="cmact">${own||isAdmin()?`<button type="button" class="ghost" data-cmdel="${esc(x._id)}" aria-label="Delete post">Delete</button>`:u?`<button type="button" class="ghost" data-cmrep="${esc(x._id)}" aria-label="Report post">Report</button>`:''}${isAdmin()&&x.pic&&!x.picOk?`<button type="button" class="btn" data-cmok="${esc(x._id)}">Approve picture</button>`:''}</div></header>
  <p class="cmtext">${rich(x.text)}</p>${x.quote?qcard(QC.get(x.quote)):''}${cmRef(x)}${pic}${acts}</article>`}
 function cmComposer(o={}){if(!MEMBERS())return `<p class="m">Community posts work on BFS's own site.</p>`;
- if(!ACC.user)return `<div class="cmjoin"><b>Join the conversation</b><p class="m">Anyone can read. Create a free account to post, reply, like, follow people and send messages.</p><button class="btn" type="button" data-openacc="main">Create account</button> <button class="ghost" type="button" data-openacc="signin">Sign in</button></div>`;
+ if(!ACC.user)return o.reply||o.game?`<p class="m"><a href="#" data-openacc="main">Create an account</a> or <a href="#" data-openacc="signin">sign in</a> to reply.</p>`:`<div class="cmjoin"><b>Join the conversation</b><p class="m">Anyone can read. Create a free account to post, reply, like, follow people and send messages.</p><button class="btn" type="button" data-openacc="main">Create account</button> <button class="ghost" type="button" data-openacc="signin">Sign in</button></div>`;
  if(!PROF.me)return `<div class="cmjoin"><b>Pick a username to post</b><button class="btn" type="button" data-openacc="username">Pick a username</button></div>`;
  if(ACC.user.ev===false)return `<div class="cmjoin"><b>Verify your email to post</b><p class="m">We sent a link to ${esc(ACC.user.email||'your email')}. Open it, then press Check again.</p><button class="btn" type="button" data-cmev="check">Check again</button> <button class="ghost" type="button" data-cmev="send">Send the link again</button></div>`;
- const d=CM.draft,hasT=typeof MTA!=='undefined'&&MTA.a.length&&MTA.b.length,hasP=typeof SLIP!=='undefined'&&SLIP.length>0,sub=o.reply||o.game;
- const sp=o.sport!=null?o.sport:(d.sport||((CM.kind||'').startsWith('sport:')?CM.kind.slice(6):''));
- return `<form class="cmform" id="${o.id||'cm_form'}"><div class="cmhd">${uAv(Object.assign({uid:ACC.user.uid},PROF.me),34,true)}${SOC.v2?`<select name="sport" aria-label="Sport">${Object.entries(SPN).map(([k,v])=>`<option value="${k}"${sp===k?' selected':''}>${k?v:'Any sport'}</option>`).join('')}</select>`:''}${sub?'':`<select name="kind" aria-label="Kind of post">${Object.entries(CMK).filter(([k])=>k!=='repost'&&(SOC.v2||k!=='post')).map(([k,v])=>`<option value="${k}"${(d.kind||'post')===k?' selected':''}>${v}</option>`).join('')}</select>`}</div>
- ${o.reply?`<input type="hidden" name="reply" value="${esc(o.reply)}"><input type="hidden" name="root" value="${esc(o.root||o.reply)}">`:''}${o.game?`<input type="hidden" name="game" value="${esc(o.game)}">`:''}${SOC.quote&&!sub?`<input type="hidden" name="quote" value="${esc(SOC.quote)}">${qcard(QC.get(SOC.quote))}<button type="button" class="linkbtn" data-unq>Remove quote</button>`:''}
- <textarea name="text" maxlength="1000" rows="${sub?2:3}" placeholder="${esc(o.ph||(d.kind==='trade'?'Is this fair? Add the trade in the Trade Analyzer, then attach it.':d.kind==='parlay'?'Your pick or parlay and why.':d.kind==='help'?'What do you need help with?':'What is happening in sports? Use #hashtags and @usernames.'))}">${sub?'':esc(d.text)}</textarea>
- <div class="cmtools">${sub?'':'<label class="ghost cmfile">Add a picture<input type="file" name="pic" accept="image/*" hidden></label>'}${!sub&&d.kind==='trade'&&hasT?'<label class="cmchk"><input type="checkbox" name="att" checked> Attach my Trade Analyzer trade</label>':''}${!sub&&d.kind==='parlay'&&hasP?`<label class="cmchk"><input type="checkbox" name="att" checked> Attach my slip (${SLIP.length} leg${SLIP.length>1?'s':''})</label>`:''}<span class="sub cmcount">${1000-(sub?0:d.text.length)}</span><button class="btn" type="submit"${CM.busy?' disabled':''}>${CM.busy?'Posting&hellip;':o.reply?'Reply':'Post'}</button></div>
- ${CM.pic&&!sub?`<div class="cmprev"><img src="${esc(CM.pic)}" alt="Your picture"><button type="button" class="ghost" data-cmpicx>Remove</button><span class="sub">Shows to others once the site owner approves it.</span></div>`:''}${CM.err&&!sub?`<p class="accerr" role="alert">${CM.err}</p>`:''}</form>`}
-function feedTabs(){const k=CM.kind||'all';const T=[['all','For you'],...(SOC.v2&&me()?[['following','Following']]:[]),...(SOC.v2?Object.entries(SPN).filter(([s])=>s).map(([s,n])=>['sport:'+s,n]):[]),['take','Takes'],['trade','Mock trades'],['parlay','Picks & parlays'],['help','Help me']];
- return T.map(([v,n])=>`<button type="button" data-p="${v}" class="${k===v?'on':''}">${esc(n)}</button>`).join('')+(SOC.v2&&me()?'<a class="cmdmb" href="#dm">✉ Messages</a>':'')}
+ const d=CM.draft,sub=o.reply||o.game;
+ const sp=o.sport!=null?o.sport:(d.sport!=null&&d.sport!==''?d.sport:((CM.kind||'').startsWith('sport:')?CM.kind.slice(6):''));
+ return `<form class="cmform${sub?' cmsub':''}" id="${o.id||'cm_form'}"><div class="cmrow">${uAv(Object.assign({uid:ACC.user.uid},PROF.me),sub?30:40,true)}<div class="cmin">
+ ${o.reply?`<input type="hidden" name="reply" value="${esc(o.reply)}"><input type="hidden" name="root" value="${esc(o.root||o.reply)}">`:''}${o.game?`<input type="hidden" name="game" value="${esc(o.game)}">`:''}${SOC.quote&&!sub?`<input type="hidden" name="quote" value="${esc(SOC.quote)}">`:''}
+ <textarea name="text" maxlength="1000" rows="${sub?2:3}" placeholder="${esc(o.ph||"What's happening in sports?")}">${sub?'':esc(d.text)}</textarea>
+ ${SOC.quote&&!sub?`${qcard(QC.get(SOC.quote))}<button type="button" class="linkbtn" data-unq>Remove quote</button>`:''}
+ ${CM.pic&&!sub?`<div class="cmprev"><img src="${esc(CM.pic)}" alt="Your picture"><button type="button" class="ghost" data-cmpicx>Remove</button><span class="sub">Shows to others once the site owner approves it.</span></div>`:''}
+ <div class="cmtools">${sub?'':'<label class="cmico" title="Add a picture"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8 8"/></svg><span class="srx">Add a picture</span><input type="file" name="pic" accept="image/*" hidden></label>'}${SOC.v2?`<select name="sport" class="cmsps" aria-label="Sport">${Object.entries(SPN).map(([k,v])=>`<option value="${k}"${sp===k?' selected':''}>${k?v:'Any sport'}</option>`).join('')}</select>`:''}<span class="sub cmcount">${1000-(sub?0:d.text.length)}</span><button class="btn" type="submit"${CM.busy?' disabled':''}>${CM.busy?'Posting&hellip;':o.reply?'Reply':'Post'}</button></div>
+ ${CM.err&&!sub?`<p class="accerr" role="alert">${CM.err}</p>`:''}</div></div></form>`}
+function feedTabs(){const k=CM.kind||'all';const T=[['all','For you'],...(SOC.v2&&me()?[['following','Following']]:[]),...Object.entries(SPN).filter(([s])=>s).map(([s,n])=>['sport:'+s,SPS2[s]||n])];
+ return T.map(([v,n])=>`<button type="button" role="tab" data-p="${v}" class="${k===v?'on':''}" aria-selected="${k===v}">${esc(n)}</button>`).join('')}
+const SPS2={ncaaf:'CFB',ncaam:'CBB'};
+// recent posts (one read shared by the side panels, the home page's trending list and search)
+let REC=null,RECAT=0;
+async function socRecent(){if(REC&&Date.now()-RECAT<60000)return REC;try{REC=await sq({from:[{collectionId:'posts'}],orderBy:[{field:{fieldPath:'created'},direction:'DESCENDING'}],limit:300});RECAT=Date.now()}catch(e){REC=REC||[]}return REC}
+async function trending(sport){const rec=await socRecent();const cut=Date.now()-72*36e5,cnt={};rec.forEach(p=>{if(new Date(p.created)>cut&&(!sport||p.sport===sport))(p.tags||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1)});return Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,8)}
 async function sideHtml(){if(!SOC.v2)return '';
- let rec=[];try{rec=await sq({from:[{collectionId:'posts'}],orderBy:[{field:{fieldPath:'created'},direction:'DESCENDING'}],limit:250})}catch(e){}
- const cut=Date.now()-48*36e5,cnt={},who={};rec.forEach(p=>{if(new Date(p.created)>cut)(p.tags||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1);if(p.uid!==me())who[p.uid]=who[p.uid]||p});
- const tr=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,10);const fol=Object.values(who).filter(p=>!(SOC.following||new Set()).has(p.uid)).slice(0,5);
- return `<div class="panel"><h2>Trending</h2>${tr.length?`<ol class="cmtr">${tr.map(([t,n])=>`<li><a href="#tag/${esc(t)}">#${esc(t)}</a><span class="sub">${n} post${n>1?'s':''} in 48 h</span></li>`).join('')}</ol>`:'<p class="m">Use #hashtags in a post and the most used ones show here.</p>'}</div>
- ${fol.length?`<div class="panel"><h2>Who to follow</h2>${fol.map(p=>`<div class="cmwho"><a href="#u/${esc(p.username)}">${uAv(p,30)} <b>${esc(p.username)}</b></a>${me()?`<button type="button" class="ghost" data-follow="${esc(p.uid)}">Follow</button>`:''}</div>`).join('')}</div>`:''}
- <div class="panel"><h2>Game threads</h2><p class="m">Open any game from the scores (any sport) and talk about it live in its game thread.</p><a class="ghost" href="#s/all/today">Today's games</a></div>`}
+ const rec=await socRecent();const tr=await trending(CM.kind&&CM.kind.startsWith('sport:')?CM.kind.slice(6):'');const who={};rec.forEach(p=>{if(p.uid!==me()&&p.username)who[p.uid]=who[p.uid]||p});
+ const fol=Object.values(who).filter(p=>!(SOC.following||new Set()).has(p.uid)).slice(0,5);
+ return `<div class="panel"><h2>Trending</h2>${tr.length?`<ol class="cmtr">${tr.map(([t,n])=>`<li><a href="#tag/${esc(t)}">#${esc(t)}</a><span class="sub">${n} post${n>1?'s':''}</span></li>`).join('')}</ol>`:'<p class="m">Add #hashtags to your posts and the most used ones show up here.</p>'}</div>
+ ${fol.length?`<div class="panel"><h2>Who to follow</h2>${fol.map(p=>`<div class="cmwho"><a href="#u/${esc(p.username)}">${uAv(p,34)}<span><b>${esc(p.username)}</b><small class="sub">@${esc(String(p.username).toLowerCase())}</small></span></a>${me()?`<button type="button" class="ghost" data-follow="${esc(p.uid)}">Follow</button>`:''}</div>`).join('')}</div>`:''}
+ <div class="panel"><h2>Game threads</h2><p class="m">Open any game from the scores and talk about it live in its thread.</p><a class="ghost" href="#s/all/scores">Today's games</a></div>`}
+// your account, social-media style: picture, name, handle, counts and the main places
+let MEC=null,MECAT=0;
+async function meCard(){const u=me();
+ if(!u||!PROF.me)return `<div class="panel cmme out"><div class="cmmeh"><b>BFS Community</b><p class="m">Talk sports with fans of every team: posts, replies, likes, follows, hashtags, game threads and messages.</p>${ACC.user?'<button class="btn" type="button" data-openacc="username">Pick a username</button>':'<button class="btn" type="button" data-openacc="main">Create account</button> <button class="ghost" type="button" data-openacc="signin">Sign in</button>'}</div></div>`;
+ if(!MEC||Date.now()-MECAT>60000){try{const [n,fl,fg]=await Promise.all([posts(eq('uid',u),300),SOC.v2?sq({from:[{collectionId:'follows'}],where:eq('target',u),limit:1000}):[],SOC.v2?sq({from:[{collectionId:'follows'}],where:eq('uid',u),limit:1000}):[]]);MEC={posts:n.filter(x=>x.kind!=='repost').length,fl:fl.length,fg:fg.length};MECAT=Date.now()}catch(e){MEC=MEC||{posts:'–',fl:'–',fg:'–'}}}
+ const p=PROF.me,k=CM.kind||'all';
+ return `<div class="panel cmme"><a class="cmmeh" href="#u/${esc(p.username)}">${uAv(Object.assign({uid:u},p),56,true)}<span><b>${esc(p.username)}</b><small class="sub">@${esc(String(p.username).toLowerCase())}</small></span></a>
+ <div class="cmcnt"><a href="#u/${esc(p.username)}"><b>${MEC.posts}</b><small>Posts</small></a><a href="#u/${esc(p.username)}"><b>${MEC.fl}</b><small>Followers</small></a><a href="#u/${esc(p.username)}"><b>${MEC.fg}</b><small>Following</small></a></div>
+ <nav class="cmnav"><button type="button" data-p="all" class="${k==='all'?'on':''}">🏠 Home feed</button>${SOC.v2?`<button type="button" data-p="following" class="${k==='following'?'on':''}">👥 Following</button><a href="#dm">✉️ Messages</a>`:''}<a href="#u/${esc(p.username)}">👤 Profile</a><button type="button" data-openacc="main">⚙️ Account</button></nav></div>`}
 function renderCommunity(){const el=g('cm_feed');if(!el)return;const nw=g('cm_new');if(nw)nw.innerHTML=cmComposer();
  const kb=g('cm_kind');if(kb)kb.innerHTML=feedTabs();
  if(!MEMBERS()){el.innerHTML='<p class="m">The Community tab works on BFS\'s own site.</p>';return}
- if(CM.posts==null){el.innerHTML='<p class="m">Loading posts&hellip;</p>';cmLoad();return}
- const k=CM.kind||'all';let L=CM.posts.filter(x=>!x.reply||k==='following');if(['take','trade','parlay','help'].includes(k))L=L.filter(x=>x.kind===k);
+ const k=CM.kind||'all';
+ if(CM.posts==null||CM.loaded!==k){if(CM.posts==null)el.innerHTML='<p class="m">Loading posts&hellip;</p>';if(!CM.loading){CM.loading=true;CM.loaded=k;cmLoad().finally(()=>{CM.loading=false})}if(CM.posts==null)return}
+ let L=CM.posts.filter(x=>!x.reply||k==='following');if(k.startsWith('sport:'))L=L.filter(x=>x.sport===k.slice(6));
  if(SOC.v2===false&&!g('cm_v1note'))el.insertAdjacentHTML('beforebegin','<p class="m" id="cm_v1note">Replies, likes, follows and messages turn on as soon as the site owner publishes the new community rules.</p>');
- el.innerHTML=L.length?L.map(x=>cmPost(x)).join(''):`<p class="m">${CM.err||(k==='following'?'Posts from people you follow show here. Follow people from their profile or the "Who to follow" list.':'No posts here yet. Be the first.')}</p>`;
- const mb=g('cm_more');if(mb)mb.hidden=!CM.more;try{lbRender()}catch(e){}
- const sd=g('cm_trend');if(sd&&SOC.v2&&Date.now()-(SOC.sideAt||0)>60000){SOC.sideAt=Date.now();sideHtml().then(h=>{sd.innerHTML=h})}}
+ el.innerHTML=L.length?L.map(x=>cmPost(x)).join(''):`<div class="cmempty">${CM.err||(k==='following'?'<b>Your following feed is empty.</b><p class="m">Follow people from their profile or from "Who to follow", and their posts show up here.</p>':k.startsWith('sport:')?`<b>No ${esc(SPN[k.slice(6)]||'')} posts yet.</b><p class="m">Start the conversation: pick ${esc(SPN[k.slice(6)]||'the sport')} under your post.</p>`:'<b>No posts yet.</b><p class="m">Be the first.</p>')}</div>`;
+ const mb=g('cm_more');if(mb)mb.hidden=!CM.more;
+ const sd=g('cm_trend');if(sd&&SOC.v2&&(Date.now()-(SOC.sideAt||0)>60000||SOC.sideK!==k)){SOC.sideAt=Date.now();SOC.sideK=k;sideHtml().then(h=>{sd.innerHTML=h})}
+ const mc=g('cm_me');if(mc)meCard().then(h=>{mc.innerHTML=h})}
+// search: posts, people and hashtags (bfs_news.js asks)
+async function search(q){const Q=String(q||'').trim().toLowerCase().replace(/^[#@]/,'');if(Q.length<2||!MEMBERS())return [];const out=[];
+ const rec=await socRecent();const toks=Q.split(/\s+/).filter(Boolean);
+ rec.filter(p=>p.kind!=='repost'&&toks.every(t=>(String(p.text||'')+' '+(p.username||'')+' '+(p.tags||[]).join(' ')).toLowerCase().includes(t))).slice(0,30)
+  .forEach(p=>out.push({k:'post',n:String(p.text||'').slice(0,120)+((p.text||'').length>120?'…':''),sub:`@${p.username||'member'} · ${p.created?agoTxt(p.created):''}${p.sport?' · '+(SPN[p.sport]||''):''}`,h:`#post/${p.root||p._id}`}));
+ const users={};rec.forEach(p=>{if(p.username&&p.username.toLowerCase().includes(Q))users[p.username]=p});
+ try{if(/^[a-z0-9_]{3,20}$/.test(Q)&&!Object.keys(users).some(u=>u.toLowerCase()===Q)){const un=await sget('usernames/'+Q);if(un){const pr=await sget('profiles/'+un.uid);if(pr)users[pr.username]=Object.assign({uid:un.uid},pr)}}}catch(e){}
+ Object.values(users).slice(0,10).forEach(p=>out.push({k:'person',n:p.username,sub:`@${String(p.username).toLowerCase()} · BFS member`,h:`#u/${p.username}`}));
+ const tags={};rec.forEach(p=>(p.tags||[]).forEach(t=>{if(t.includes(Q.replace(/\s+/g,'')))tags[t]=(tags[t]||0)+1}));
+ Object.entries(tags).sort((a,b)=>b[1]-a[1]).slice(0,8).forEach(([t,n])=>out.push({k:'tag',n:'#'+t,sub:`${n} recent post${n>1?'s':''}`,h:`#tag/${t}`}));
+ return out}
 async function cmSubmit(f){if(CM.busy)return;const fd=new FormData(f),text=String(fd.get('text')||'').trim(),kind=fd.get('kind')||(fd.get('reply')?'post':'post');CM.err='';
  const reply=String(fd.get('reply')||''),root=String(fd.get('root')||''),game=String(fd.get('game')||''),quote=String(fd.get('quote')||''),sport=String(fd.get('sport')||'');
  const inline=f.id!=='cm_form',fail=m=>{if(inline)toast(m,'warn');else{CM.err=m;renderCommunity()}};
@@ -167,4 +195,6 @@ document.addEventListener('submit',e=>{const f=e.target;if(f.id==='dm_form'){e.p
 document.addEventListener('change',e=>{const f=e.target.closest('#cm_form');if(f&&e.target.name==='sport')CM.draft.sport=e.target.value});
 // the game page asks for its thread
 (()=>{const s0=BFS.showGame;BFS.showGame=async(sport,id)=>{await s0(sport,id);const box=document.querySelector('#bfsovc');if(box&&MEMBERS()){box.insertAdjacentHTML('beforeend','<div id="bfs_gt"></div>');gameThread(`${sport}:${id}`)}}})();
-window.BFSSOC={openThread,openProfile,openTag,openDMs,gameThread,SOC};
+window.BFSSOC={openThread,openProfile,openTag,openDMs,gameThread,SOC,search,trending};
+// the profile card's feed buttons
+document.addEventListener('click',e=>{const b=e.target.closest('#cm_me [data-p]');if(b){CM.kind=b.dataset.p;renderCommunity()}});

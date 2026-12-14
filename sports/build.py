@@ -103,6 +103,30 @@ def record(gs, team, sport):
             "pf": float(np.mean(pf)) if pf else None, "pa": float(np.mean(pa)) if pa else None, "res": res}
 
 
+def aux_games(sport, g_done, season):
+    """the games behind the third rating (model.py): NFL = earlier games' closing point spreads (nflverse); NHL = each
+    game's shots-on-goal margin (the open NHL team box scores, this season and last). None for the other sports."""
+    if sport == "nfl" and "spread" in g_done:
+        ga = g_done[g_done.spread.notna()].copy(); ga["margin"] = ga.spread.astype(float)
+        return ga.reset_index(drop=True)
+    if sport == "nhl":
+        parts = []
+        for y in (season - 1, season):
+            d = S.sdv("nhl_team_boxscores", f"team_box_{y}", refresh=(y == season))
+            if d is None or not len(d) or "home_away" not in d: continue
+            d = d[d.game_id.astype(str).str[4:6].isin(["02", "03"])]
+            hb = d[d.home_away == "home"][["game_id", "shots_on_goal"]]; ab = d[d.home_away == "away"][["game_id", "shots_on_goal"]]
+            m = hb.merge(ab, on="game_id", suffixes=("_h", "_a"))
+            parts.append(pd.DataFrame({"id": "nhl" + m.game_id.astype("int64").astype(str),
+                                       "sd": pd.to_numeric(m.shots_on_goal_h, errors="coerce") - pd.to_numeric(m.shots_on_goal_a, errors="coerce")}))
+        if not parts: return None
+        sd = pd.concat(parts).dropna().drop_duplicates("id").set_index("id").sd
+        ga = g_done[g_done.id.isin(sd.index)].copy(); ga["margin"] = ga.id.map(sd).astype(float)
+        print(f"nhl: shots on goal for {len(ga)} games", flush=True)
+        return ga.reset_index(drop=True)
+    return None
+
+
 def build(sport):
     t0 = time.time()
     cur = current_season(sport)
@@ -143,11 +167,13 @@ def build(sport):
     asof = tnow if in_season else float(cs.t.max()) + 1
     teams_all = sorted(set(g_done.home) | set(g_done.away))
     R, hfa = M.ratings(g_done, teams_all, asof, season)
-    P_all = M.power(R, E, teams_all)
+    GA = aux_games(sport, g_done, season) if M.aux else None
+    RA, hfaA = M.aux_ratings(GA, teams_all, asof, season)
+    P_all = M.power(R, E, teams_all, RA)
     mu = float(np.mean([P_all[t] for t in ranked])) if ranked else 0.0
     P_all = {t: v - mu for t, v in P_all.items()}
     P = {t: P_all[t] for t in ranked}
-    hfaP = M.home_edge(hfa)
+    hfaP = M.home_edge(hfa, hfaA)
     off, de = off_def(g_done, teams_all, asof, season, M.p["half"], M.p["carry"])
     # ---- the season week by week (ranks 7 days ago, the ratings history for charts)
     start = float(cs.t.min()) if len(cs) else asof
@@ -156,7 +182,8 @@ def build(sport):
     for d in cps:
         Rd, _ = M.ratings(g_done, teams_all, d, season)
         Ed = elo_at(EH, d, start, PARAMS[sport]["elo"]["revert"])
-        Pd = M.power(Rd, Ed, ranked); snap[d] = Pd
+        Ad, _ = M.aux_ratings(GA, teams_all, d, season)
+        Pd = M.power(Rd, Ed, ranked, Ad); snap[d] = Pd
         day = (T0 + pd.Timedelta(days=float(d))).tz_convert(ET).strftime("%Y-%m-%d")
         for t in ranked: hist[t].append([day, r1(Pd[t], 2)])
     def ranks(Pd): return {t: i + 1 for i, t in enumerate(sorted(ranked, key=lambda x: -Pd[x]))}
@@ -171,9 +198,13 @@ def build(sport):
     pre = {}
     for d in np.unique(days):
         Rd, hd = M.ratings(g_done, teams_all, float(d), season)
+        Ad, ha = M.aux_ratings(GA, teams_all, float(d), season)
         for i in idx[days == d]:
             x = Rd.get(gw.home[i], 0.0) - Rd.get(gw.away[i], 0.0) + (0 if gw.neutral[i] else hd)
-            pre[i] = M.prob_raw(x, gw.Xe[i], gw.rest_h[i], gw.rest_a[i])
+            xa = Ad.get(gw.home[i], 0.0) - Ad.get(gw.away[i], 0.0) + (0 if gw.neutral[i] else ha)
+            sp = gw.spread[i] if M.line and "spread" in gw else float("nan")
+            # an NFL game with a betting line: the line plus BFS's ratings (what BFS showed before that game)
+            pre[i] = M.prob_line(x, gw.Xe[i], gw.rest_h[i], gw.rest_a[i], sp) if sp == sp else M.prob_raw(x, gw.Xe[i], gw.rest_h[i], gw.rest_a[i], xa)
     games = []; acc = {"all": [0, 0, 0.0, 0.0], "d7": [0, 0, 0.0, 0.0], "d30": [0, 0, 0.0, 0.0]}
     rset = set(ranked)
     for i in idx:
@@ -204,7 +235,14 @@ def build(sport):
             if h not in P_all or a not in P_all: p = None
             else:
                 rh, ra = rest[ups.index(u)]
-                p = M.prob(P_all[h], P_all[a], hfaP, u.get("neutral", False), rh, ra)
+                sp = u.get("spread")
+                if M.line and sp is not None and sp == sp:
+                    neu = u.get("neutral", False)
+                    X = R.get(h, 0.0) - R.get(a, 0.0) + (0 if neu else hfa)
+                    XE = E.get(h, 1500.0) - E.get(a, 1500.0) + (0 if neu else PARAMS[sport]["elo"]["home"])
+                    p = M.prob_line(X, XE, rh, ra, float(sp))
+                else:
+                    p = M.prob(P_all[h], P_all[a], hfaP, u.get("neutral", False), rh, ra)
             row = {"id": str(u["id"]), "t": r1(u["t"], 5), "h": h, "a": a, "p": pr(p), "neu": int(bool(u.get("neutral")))}
             if u.get("date"): row["date"] = u["date"]
             for k in ("note", "tv", "state", "detail", "week", "spread"):
@@ -214,6 +252,17 @@ def build(sport):
                 for side, kk in (("home", "rh"), ("away", "ra")):
                     if u[side].get("rank"): row[kk] = u[side]["rank"]
             nxt.append(row)
+    # ---- the rest of the regular season (for season projections in the stories): pro leagues only
+    rest = []
+    if in_season and sport in ("nba", "nhl", "mlb", "nfl"):
+        rr = up_rows if sport == "nfl" else g[(g.season == season) & ~g.done]
+        rr = rr[(~rr.post.astype(bool)) & (rr.t > tnow - 0.2) & rr.home.isin(ranked) & rr.away.isin(ranked)]
+        done_keys = [(h, a, t) for h, a, t in zip(cs.home, cs.away, cs.t)]
+        dk = {}
+        for h, a, t in done_keys: dk.setdefault((h, a), []).append(t)
+        for r in rr.sort_values("t").itertuples():
+            if any(abs(t - r.t) < 0.6 for t in dk.get((r.home, r.away), [])): continue      # finished already (ESPN had it first)
+            rest.append([r1(r.t, 2), r.home, r.away, int(bool(r.neutral))])
     # ---- team table
     pyx = PARAMS[sport].get("pyth", 2.0)
     TT = {}
@@ -237,9 +286,13 @@ def build(sport):
     res = PARAMS[sport].get("test", {})
     out = {"sport": sport, "label": LABEL[sport], "unit": UNIT[sport], "season": season, "slabel": season_label(sport, season), "state": "in" if in_season else "off",
            "at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="minutes"), "asof": r1(asof, 3),
-           "model": {"s": M.s, "c": PARAMS[sport]["coef"][2:-1], "d": PARAMS[sport]["coef"][-1], "hfa": r1(hfaP, 3),
-                     "situ": "nfl" if sport in ("nfl", "ncaaf") else "b2b", "test": res},
-           "teams": TT, "order": order, "games": games, "next": nxt, "acc": acc,
+           "model": {"s": M.s, "c": list(M.c), "d": M.d, "hfa": r1(hfaP, 3),
+                     "situ": "nfl" if sport in ("nfl", "ncaaf") else "b2b", "test": res, "w": {"a": M.a, "b": M.b, "k": M.k}, "aux": M.aux_kind,
+                     "rp": {k: M.p[k] for k in ("cap", "win_w", "half", "carry", "lam")}, "elo": {k: PARAMS[sport]["elo"][k] for k in ("K", "home", "revert")},
+                     **({"auxp": {k: M.aux[k] for k in ("half", "carry", "lam")}} if M.aux else {}),
+                     **({"aux_games": int(len(GA))} if GA is not None else {}), **({"extra": PARAMS[sport]["market"]["test"]} if sport == "nfl" and PARAMS[sport].get("market") else
+                                                                                   {"extra": PARAMS[sport]["shots"]["test"]} if sport == "nhl" and PARAMS[sport].get("shots") else {})},
+           "teams": TT, "order": order, "games": games, "next": nxt, "acc": acc, **({"rest": rest} if rest else {}),
            "src": {"open_data": "sportsdataverse" if sport != "nfl" else "nflverse", "espn_days": len(ev), "fail": S.STATS["fail"][-5:]}}
     if sport in ("ncaam", "ncaaf"):
         polls = S.rankings(sport)
