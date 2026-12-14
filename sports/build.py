@@ -138,6 +138,35 @@ def aux_games(sport, g_done, season):
     return None
 
 
+# ---- NBA: who is out. research/nba_avail_bt.py found that each point of missing Game Score (a regular who sits) moves the
+# win chance by a fixed amount on the logit scale; with it, 2021-2025 log loss fell from 0.6275 to 0.6176 against Elo alone.
+def nba_missing(cur):
+    """team id -> (missing Game Score, names) for regulars ESPN lists as out (out, injured reserve or suspended)"""
+    try:
+        K = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "research", "results_nba_avail.json")))["elo_avail"]["p"][2]
+        F = json.load(open(os.path.join(os.environ.get("BFS_OUT", "data"), "nba_fantasy.json")))
+    except Exception:
+        return None, {}
+    out = {str(p["id"]): p for p in F.get("players", []) if str(p.get("inj") or "").upper() in ("OUT", "INJURY_RESERVE", "SUSPENSION")}
+    if not out: return K, {}
+    d = S.sdv("espn_nba_player_boxscores", f"player_box_{cur}")
+    if d is None: return K, {}
+    d = d[d.season_type == 2].copy()
+    n = lambda c: pd.to_numeric(d[c], errors="coerce").fillna(0)
+    d["mp"] = n("minutes"); d = d[(~d.did_not_play.fillna(False).astype(bool)) & (d.mp > 0)]
+    d["gmsc"] = (n("points") + .4 * n("field_goals_made") - .7 * n("field_goals_attempted") - .4 * (n("free_throws_attempted") - n("free_throws_made"))
+                 + .7 * n("offensive_rebounds") + .3 * n("defensive_rebounds") + n("steals") + .7 * n("assists") + .7 * n("blocks") - .4 * n("fouls") - n("turnovers"))
+    tg = d.groupby("team_id").game_id.nunique()
+    d = d.sort_values("game_date")
+    P = d.groupby("athlete_id").agg(gp=("game_id", "nunique"), g=("gmsc", "mean"), mpg=("mp", "mean"), team=("team_id", "last"), n=("athlete_display_name", "last"))
+    res = {}
+    for pid, r in P.iterrows():
+        key = str(int(float(pid)))
+        if key not in out or r.gp < .6 * tg.get(r.team, 99) or r.mpg < 15: continue
+        t = str(int(float(r.team))); v = res.setdefault(t, [0.0, []]); v[0] += float(r.g); v[1].append(r.n)
+    return K, res
+
+
 def build(sport):
     t0 = time.time()
     cur = current_season(sport)
@@ -241,6 +270,7 @@ def build(sport):
         allg = pd.concat([g_done[["t", "home", "away"]].assign(k=-1), U], ignore_index=True)
         allg = add_rest(allg)
         rest = {int(k): (rh, ra) for k, rh, ra in zip(allg.k, allg.rest_h, allg.rest_a) if k >= 0}
+        KM, MISS = nba_missing(cur) if sport == "nba" else (None, {})
         for j, u in enumerate(sorted(ups, key=lambda x: x["t"])):
             h, a = u["home"]["id"], u["away"]["id"]
             if h not in P_all or a not in P_all: p = None
@@ -254,7 +284,11 @@ def build(sport):
                     p = M.prob_line(X, XE, rh, ra, float(sp))
                 else:
                     p = M.prob(P_all[h], P_all[a], hfaP, u.get("neutral", False), rh, ra)
+            mh, ma = MISS.get(str(h), [0.0, []]), MISS.get(str(a), [0.0, []])
+            if KM and p is not None and (mh[0] or ma[0]):
+                z = math.log(p / (1 - p)) + KM * (ma[0] - mh[0]); p = 1 / (1 + math.exp(-z))
             row = {"id": str(u["id"]), "t": r1(u["t"], 5), "h": h, "a": a, "p": pr(p), "neu": int(bool(u.get("neutral")))}
+            if mh[1] or ma[1]: row["out"] = {"h": mh[1][:6], "a": ma[1][:6]}
             if u.get("date"): row["date"] = u["date"]
             for k in ("note", "tv", "state", "detail", "week", "spread"):
                 if u.get(k): row[k] = u[k]
