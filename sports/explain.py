@@ -31,16 +31,22 @@ def lg(sp, D):
     return (D or {}).get("label") or {"nba": "NBA", "wnba": "WNBA", "nhl": "NHL", "mlb": "MLB", "nfl": "NFL", "ncaaf": "college football", "ncaam": "college basketball"}.get(sp, "league")
 
 
+def rh(x, n=1):
+    """round half away from zero (0.15 -> 0.2), the way the stories round, so a note and its story never disagree by a tenth"""
+    m = 10 ** n; v = math.floor(abs(x) * m + 0.5 + 1e-9) / m
+    return -v if x < 0 else v
+
+
 def sg(x, n=1):
-    return f"{x:+.{n}f}".replace("-", "−")
+    v = rh(x, n); return f"{v:+.{n}f}".replace("-", "−") if v != 0 else f"{0:.{n}f}"
 
 
 def pc(x, n=0):
-    return f"{100 * x:.{n}f}%"
+    return f"{rh(100 * x, n):.{n}f}%"
 
 
 def plain(x, n=1):
-    return f"{x:.{n}f}".replace("-", "−")
+    return f"{rh(x, n):.{n}f}".replace("-", "−")
 
 
 def draws(D):
