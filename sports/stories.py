@@ -568,6 +568,13 @@ def build():
             kinds_now = [x["kind"] for x in new if x["id"] not in first_of]
             b = max(fresh, key=lambda s: s.get("score", 0.3) - 0.15 * kinds_now.count(s["kind"]))
             fresh.remove(b); new.append(b)
+    try:
+        from .stories_soccer import soccer_stories
+        def load_lg(lg):
+            try: return json.load(open(os.path.join(OUT, f"{lg}.json")))
+            except Exception: return None
+        new += soccer_stories(load_lg, story, NOW, ET, last, age_days)
+    except Exception as e: S.STATS["fail"].append(f"soccer stories: {e}")
     for f, fn in (("mma.json", mma_stories), ("boxing.json", boxing_stories)):
         try: new += fn(json.load(open(os.path.join(OUT, f))))
         except Exception as e: S.STATS["fail"].append(f"stories {f}: {e}")

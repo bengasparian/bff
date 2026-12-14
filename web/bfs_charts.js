@@ -76,8 +76,12 @@ function dumbbell(c){
   o+=`<text x="${W-R+8}" y="${y+4}" class="bl">${fmt(r.a)} → ${fmt(r.b)}${c.unit||''}</text>`});
  return wrap(c.title,o+'</svg>',c.note)}
 
-function odds(c){ // two sides of one game: a split bar
- const Rw=c.rows||[];if(Rw.length<2)return '';const H=74,a=Rw[0],b=Rw[1],wa=(W-20)*a.v;let o=svgOpen(H,c.title);
+function odds(c){ // two sides of one game: a split bar (soccer: home, draw, away)
+ const Rw=c.rows||[];if(Rw.length<2)return '';
+ if(Rw.length===3){const H=74,[a,d,b]=Rw,wa=(W-20)*a.v,wd=(W-20)*d.v;let o=svgOpen(H,c.title);
+  o+=`<rect x="10" y="26" width="${wa}" height="26" rx="6" fill="${vis(a.c)}"/><rect x="${10+wa}" y="26" width="${wd}" height="26" fill="#8d9cbc" opacity=".45"/><rect x="${10+wa+wd}" y="26" width="${W-20-wa-wd}" height="26" rx="6" fill="${vis(b.c)}" opacity=".85"/>`;
+  o+=`<text x="12" y="18" class="bv">${esc(a.k)} ${Math.round(a.v*100)}%</text><text x="${10+wa+wd/2}" y="18" class="bv" text-anchor="middle">${esc(d.k)} ${Math.round(d.v*100)}%</text><text x="${W-12}" y="18" class="bv" text-anchor="end">${esc(b.k)} ${Math.round(b.v*100)}%</text>`;
+  return wrap(c.title,o+'</svg>',c.note)}const H=74,a=Rw[0],b=Rw[1],wa=(W-20)*a.v;let o=svgOpen(H,c.title);
  o+=`<rect x="10" y="26" width="${wa}" height="26" rx="6" fill="${vis(a.c)}"/><rect x="${10+wa}" y="26" width="${W-20-wa}" height="26" rx="6" fill="${vis(b.c)}" opacity=".85"/>`;
  o+=`<text x="12" y="18" class="bv">${esc(a.k)} ${Math.round(a.v*100)}%</text><text x="${W-12}" y="18" class="bv" text-anchor="end">${esc(b.k)} ${Math.round(b.v*100)}%</text>`;
  return wrap(c.title,o+'</svg>',c.note)}
