@@ -20,6 +20,26 @@ LEAGUE = {"nba": "NBA", "nhl": "NHL", "mlb": "MLB", "ncaam": "college basketball
 SEASON_GAMES = {"nba": 82, "nhl": 84, "mlb": 162, "nfl": 17, "ncaaf": 12, "ncaam": 31}
 
 
+def LG(sport, D):
+    """the league's name inside a sentence: NBA, college basketball"""
+    return {"ncaam": "college basketball", "ncaaf": "college football"}.get(sport, D["label"])
+
+
+def THE(sport, D):
+    return LG(sport, D) if sport in ("ncaam", "ncaaf") else "the " + D["label"]
+
+
+def POSS(sport, D):
+    return LG(sport, D) + "'s" if sport in ("ncaam", "ncaaf") else "the " + D["label"] + "'s"
+
+
+def cap(x):
+    return x[:1].upper() + x[1:]
+
+
+EDGE = {"nba": "home-court", "ncaam": "home-court", "nhl": "home-ice", "nfl": "home-field", "ncaaf": "home-field", "mlb": "home-field"}
+
+
 def pick(key, *opts):
     """the same choice every time for the same story and slot (so an updated story keeps its wording), different
     choices across stories (so they do not all read alike)"""
@@ -117,7 +137,7 @@ def sim_story(sport, D, story, now):
     if up == fav: ch[up] = 0
     if dn == fav: ch[dn] = 0
     sid = f"{sport}-sim-{D['season']}-w{now.isocalendar()[1]}"
-    u = "wins"; lab = D["label"]
+    u = "wins"; lab = LG(sport, D)
     lead_opts = (f"With {int(round(np.mean(left)))} games left for the average team, BFS played out the rest of the {lab} season 10,000 times.",
                  f"How does this end? BFS ran every remaining {lab} game 10,000 times to find out.",
                  f"There are {len(G)} {lab} games left. BFS simulated all of them, 10,000 times over.")
@@ -141,7 +161,7 @@ def sim_story(sport, D, story, now):
     blocks.append({"table": {"cols": ["#", "Team", "Now", "Proj. wins", "80% range", "Best record"], "rows": tbl, "teams": [order[j] for j in top], "tcol": 1, "hm": [4]}})
     blocks.append({"p": "Fine print: the simulation assumes every team stays as good as BFS rates it today, so it will not see injuries, trades or tanking coming; "
                         "the ranges are wider in real life. It is rerun every week."})
-    title = pick(sid + "t", f"{lab} projection: {nm(D, order[fav])} are the team to catch", f"10,000 seasons later: who finishes on top in the {lab}",
+    title = pick(sid + "t", f"{cap(lab)} projection: {nm(D, order[fav])} are the team to catch", f"10,000 seasons later: who finishes on top in {THE(sport, D)}",
                  f"BFS simulates the rest of the {lab} season: {nm(D, order[fav])} lead the way")
     s = story(sid, sport, "sim", title, f"Every remaining game played out 10,000 times: projected wins and the best-record race.", blocks, teams=[order[j] for j in top[:6]], team=order[fav])
     s["score"] = 0.55 + 0.4 * ph
@@ -167,7 +187,7 @@ def calib_story(sport, D, story, now):
     exp_w = float(pf.sum()); got = int(y.sum()); zt = (got - exp_w) / math.sqrt(float((pf * (1 - pf)).sum()))
     sid = f"{sport}-calib-{D['season']}-w{now.isocalendar()[1]}"
     honest = all(abs(r["z"]) < 2 for r in rows)
-    lab = D["label"]
+    lab = LG(sport, D)
     blocks = [{"p": pick(sid + "l", f"A forecast is only useful if its numbers mean what they say: when BFS gives a team 70%, that team should win about 70% of the time. So we checked every {lab} game this season.",
                          f"Every BFS pick comes with a number. Here is the audit: {len(G)} {lab} games this season, each one called before it started.",
                          f"It is easy to look smart picking favorites. The harder test is whether the percentages are right. {len(G)} {lab} games in, here is how BFS's are holding up.")},
@@ -200,8 +220,8 @@ def quad_story(sport, D, story, now):
     pts = [{"x": round(T[t]["off"], 2), "y": round(T[t]["def"], 2), "label": T[t].get("ab") or nm(D, t), "hi": t in hl, "id": t} for t in order]
     r = float(np.corrcoef([T[t]["off"] for t in order], [T[t]["def"] for t in order])[0, 1])
     t1 = order[0]; share = T[t1]["off"] / (abs(T[t1]["off"]) + abs(T[t1]["def"])) if (abs(T[t1]["off"]) + abs(T[t1]["def"])) else .5
-    blocks = [{"p": pick(sid + "l", f"There is more than one way to be good. BFS splits every {D['label']} team's scoring margin into offense ({u} scored vs an average team) and defense ({u} allowed, where + means fewer), adjusted for opponents and home games.",
-                         f"Good teams are not all built alike. Here is every {D['label']} team by its offense and its defense, both measured against an average team and adjusted for who they played and where.",
+    blocks = [{"p": pick(sid + "l", f"There is more than one way to be good. BFS splits every {LG(sport, D)} team's scoring margin into offense ({u} scored vs an average team) and defense ({u} allowed, where + means fewer), adjusted for opponents and home games.",
+                         f"Good teams are not all built alike. Here is every {LG(sport, D)} team by its offense and its defense, both measured against an average team and adjusted for who they played and where.",
                          f"Which teams win with offense, which with defense, and which do both? BFS rates each side of the ball separately, schedule and home games taken out.")},
               {"chart": {"type": "scatter", "title": f"Offense vs defense, {D['slabel']}", "x": f"offense ({u} per game vs average)", "y": f"defense ({u} kept off the board vs average)",
                          "pts": pts, "quad": ["Good at both", "Defense first", "Struggling", "Offense first"], "note": "Up and right is better on both sides. Highlighted: the teams named below."}}]
@@ -210,7 +230,7 @@ def quad_story(sport, D, story, now):
     if defonly: blocks.append({"p": pick(sid + "d", "Winning ugly: ", "Defense first: ", "Grinders: ") + "; ".join(f"**{nm(D, t, False)}** ({f1(T[t]['def'])} on defense, {f1(T[t]['off'])} on offense)" for t in defonly) + "."})
     blocks.append({"p": f"The No. 1 team in BFS Power, {the(sport)}{nm(D, t1, False)}, gets about **{pct(share)}** of its edge from offense. Across the league, offense and defense ratings have a correlation of {r:.2f}: "
                         + ("good teams tend to be good at both." if r > .3 else "being good at one says little about the other." if r > -.2 else "teams that score a lot tend to give up a lot.")})
-    s = story(sid, sport, "quad", pick(sid + "t", f"Offense or defense? How every {D['label']} contender is built", f"The shape of the {D['label']}: offense vs defense for every team", f"Two ways to win: the {D['label']}'s offenses and defenses, mapped"),
+    s = story(sid, sport, "quad", pick(sid + "t", f"Offense or defense? How every {LG(sport, D)} contender is built", f"The shape of {THE(sport, D)}: offense vs defense for every team", f"Two ways to win: {POSS(sport, D)} offenses and defenses, mapped"),
               "Every team's offense and defense, adjusted for schedule and home games.", blocks, teams=list(hl)[:6], team=t1)
     s["score"] = 0.42
     return s
@@ -231,17 +251,17 @@ def home_story(sport, D, story, now):
     rows.sort(key=lambda r: -r[3]); big = rows[:4]; rev = [r for r in rows[::-1][:2] if r[3] < 0]
     u = UNIT[sport]; sid = f"{sport}-home-{D['season']}-m{now.month}"
     real = [r for r in big if r[4] >= 2]
-    blocks = [{"p": pick(sid + "l", f"Home teams have won **{pct(hw, 1)}** of {D['label']} games this season, by **{f1(hm.mean())} {u}** a game on average. BFS's model builds in a home edge of {f1(D['model']['hfa'], 2)} {u} on its Power scale.",
-                         f"Is there really no place like home? This season home teams are winning {pct(hw, 1)} of {D['label']} games and outscoring visitors by {f1(hm.mean())} {u} a game; BFS's ratings assume a home edge of {f1(D['model']['hfa'], 2)} {u}.")},
+    blocks = [{"p": pick(sid + "l", f"Home teams have won **{pct(hw, 1)}** of {LG(sport, D)} games this season, by **{f1(hm.mean())} {u}** a game on average. BFS's model builds in a home edge of {f1(D['model']['hfa'], 2)} {u} on its Power scale.",
+                         f"Is there really no place like home? This season home teams are winning {pct(hw, 1)} of {LG(sport, D)} games and outscoring visitors by {f1(hm.mean())} {u} a game; BFS's ratings assume a home edge of {f1(D['model']['hfa'], 2)} {u}.")},
               {"chart": {"type": "dumbbell", "title": "Scoring margin on the road vs at home", "unit": "", "legend": ["Road", "Home", ""],
                          "rows": [{"k": nm(D, r[0]), "a": round(r[2], 1), "b": round(r[1], 1), "good": "high"} for r in big + rev], "note": f"Average margin per game, {u}. Teams with the biggest home-road gaps."}},
               {"p": "Biggest home-road gaps: " + "; ".join(f"**{nm(D, r[0], False)}** ({f1(r[1])} at home in {r[5]} games, {f1(r[2])} on the road in {r[6]})" for r in big) + "."},
               {"p": (f"Is it real? A gap this size could also be schedule luck: who they happened to play where. We tested each gap against its own game-to-game noise: "
                      + ("; ".join(f"{nm(D, r[0])}: {r[4]:.1f} standard errors" for r in big) + ". ")
                      + (f"Only {', '.join(nm(D, r[0]) for r in real)} {'clears' if len(real) == 1 else 'clear'} the usual bar of two, so treat the rest as noise for now." if real and len(real) < len(big)
-                        else "All of them clear the usual bar of two." if real else "None clears the usual bar of two, so these splits are as likely to be noise as a true home-court effect."))}]
+                        else "All of them clear the usual bar of two." if real else "None clears the usual bar of two, so these splits are as likely to be noise as a true {EDGE[sport]} effect."))}]
     if rev: blocks.append({"p": "Better on the road: " + "; ".join(f"**{nm(D, r[0], False)}** ({f1(r[2])} away vs {f1(r[1])} at home)" for r in rev) + ". Splits like this rarely last a whole season."})
-    s = story(sid, sport, "home", pick(sid + "t", f"Home sweet home: the {D['label']} teams with real home-court edges", f"{D['label']} home and road splits: which ones are real?", f"Who plays best at home? A {D['label']} home-edge check"),
+    s = story(sid, sport, "home", pick(sid + "t", f"Home sweet home: the {LG(sport, D)} teams with real {EDGE[sport]} edges", f"{cap(LG(sport, D))} home and road splits: which ones are real?", f"Who plays best at home? A {LG(sport, D)} home-edge check"),
               f"Home teams win {pct(hw)} of the time. Which splits are real and which are noise.", blocks, teams=[r[0] for r in big])
     s["score"] = 0.38
     return s
@@ -325,15 +345,15 @@ def sched_story(sport, D, story, now):
     if len(L) < 10: return None
     L.sort(key=lambda r: r[3]); hard = L[:4]; easy = L[::-1][:4]
     u = UNIT[sport]; sid = f"{sport}-sched-{D['season']}-w{now.isocalendar()[1]}"
-    blocks = [{"p": pick(sid + "l", f"Not all remaining schedules are equal. For every {D['label']} team, BFS averaged the Power of the opponents still to come and turned the difference into wins: how many more (or fewer) the team should expect than against a league-average slate with the same home games.",
-                         f"The standings say where teams are. The schedule says where they are going. Here is the road ahead for every {D['label']} team, measured in wins.")},
+    blocks = [{"p": pick(sid + "l", f"Not all remaining schedules are equal. For every {LG(sport, D)} team, BFS averaged the Power of the opponents still to come and turned the difference into wins: how many more (or fewer) the team should expect than against a league-average slate with the same home games.",
+                         f"The standings say where teams are. The schedule says where they are going. Here is the road ahead for every {LG(sport, D)} team, measured in wins.")},
               {"chart": {"type": "cbar", "title": "Wins gained or lost to the remaining schedule", "d": 1,
                          "rows": [{"k": nm(D, r[0]), "v": round(r[3], 2)} for r in sorted(easy + hard, key=lambda r: -r[3])],
                          "note": "Expected wins against the real opponents minus expected wins against average ones. Right of the line: an easier road."}},
               {"p": "Toughest roads: " + "; ".join(f"**{nm(D, r[0], False)}** ({r[4]} games left, opponents average {f1(r[1])}, {pct(r[2])} at home: {f1(r[3])} wins)" for r in hard) + "."},
               {"p": "Easiest roads: " + "; ".join(f"**{nm(D, r[0], False)}** ({r[4]} left, opponents {f1(r[1])}: {f1(r[3])} wins)" for r in easy) + ". "
                     + pick(sid + "c", "In a tight race, that can be the difference.", "Bank it now: schedules are one thing nobody can change.", "It will not decide everything, but it decides some of it.")}]
-    s = story(sid, sport, "sched", pick(sid + "t", f"The road ahead: the {D['label']}'s toughest and easiest remaining schedules", f"{D['label']} schedule check: who has it easy from here?", f"Strength of schedule, the rest of the way: {D['label']} edition"),
+    s = story(sid, sport, "sched", pick(sid + "t", f"The road ahead: {POSS(sport, D)} toughest and easiest remaining schedules", f"{cap(LG(sport, D))} schedule check: who has it easy from here?", f"Strength of schedule, the rest of the way: {LG(sport, D)} edition"),
               "Remaining opponents' strength for every team, in wins.", blocks, teams=[r[0] for r in hard[:2] + easy[:2]])
     s["score"] = 0.42
     return s
