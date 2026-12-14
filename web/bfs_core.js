@@ -205,7 +205,7 @@ function ov(html,cls=''){let o=$('bfsov');if(!o){o=document.createElement('div')
   o.addEventListener('click',e=>{if(e.target===o||e.target.closest('.bfsx'))closeOv()});addEventListener('keydown',e=>{if(e.key==='Escape'&&!o.hidden)closeOv()})}
  o.className='bfsov '+cls;$('bfsovc').innerHTML=html;o.hidden=false;document.body.classList.add('noscroll');o.querySelector('.bfsovbox').scrollTop=0;o.scrollTop=0}
 function hideOv(){const o=$('bfsov');if(!o||o.hidden)return false;o.hidden=true;document.body.classList.remove('noscroll');return true}
-const OVR=/^(story|team|g|fighter|post|u|tag|dm|search|pl)(\/|$)/;
+const OVR=/^(story|team|g|fighter|post|u|tag|dm|search|pl|p)(\/|$)/;
 function closeOv(){if(hideOv()&&OVR.test(location.hash.slice(1))){if(document.body.dataset.tab==='hub')setHash(`s/${st.sport}/${st.view}`,false);else if(document.body.dataset.tab==='community')setHash('community',false);else setHash(document.body.dataset.tab||'',false)}}
 
 // ------------------------------------------------------------------ router (called first by the page's own router)

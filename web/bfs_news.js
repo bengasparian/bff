@@ -139,7 +139,7 @@ function init(){const f=$('gsform');if(f)wire(f,$('gsq'),$('gsac'));
  addEventListener('keydown',e=>{if(e.key==='/'&&!/input|textarea|select/i.test((document.activeElement||{}).tagName||'')){e.preventDefault();B.search.open()}})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else setTimeout(init,0);
 // fantasy player pages: #pl/<sport>/<id>
-(()=>{const r0=B.route;B.route=h=>{const [k,a,b]=String(h||'').split('/');if(k==='pl'&&SP[a]&&b){if(!['hub','community'].includes(document.body.dataset.tab))B.openHub(a,'fantasy');B.showPlayer(a,b);return true}return r0(h)}})();
+(()=>{const r0=B.route;B.route=h=>{const [k,a,b]=String(h||'').split('/');if(k==='pl'&&SP[a]&&b){if(!['hub','community'].includes(document.body.dataset.tab))B.openHub(a,'fantasy');try{history.replaceState(null,'','#'+h)}catch(e){}B.showPlayer(a,b);return true}return r0(h)}})();
 
 // ---------------------------------------------------------------- favorites: star a team or a player; they lead the home page
 // stored as {t:["nba:24",…],p:["nhl:3895074",…]} under bfs_fav, which follows a signed-in account to every device
