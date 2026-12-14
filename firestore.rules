@@ -18,7 +18,7 @@ rules_version = '2';
 // - scores/{uid} and daily/{day_format}/scores/{uid}: the Spin Draft leaderboard (one daily score per member: the first try).
 // - wallets/{uid}: BFS Play points and shop items (public, for leaderboards and how names look). A play pays at most its
 //   game's cap, no sooner after the last paid play of that game than a real play takes; points are spent only on shop
-//   items, at the price written in the item's id, and only owned items can be worn.
+//   items, at the price written in the item's id, and only owned items can be worn (the site owner's account, admin(), can wear any item).
 // - weeks/{week}/pts/{uid} and best/{game}/s/{uid}: the weekly and per-game leaderboards, written with a paid play.
 // - picks/{uid}/p/{game}: Pick'em picks (private; the scoring job reads them with its own key).
 // - push/{token}: which alerts a device wants (written by the device; read only by the alerts job).
@@ -70,7 +70,7 @@ service cloud.firestore {
       allow update: if signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['av', 'pic', 'picOk'])
         && request.resource.data.av is string && request.resource.data.av.size() <= 24
-        && (!request.resource.data.av.matches('av_.*') || request.resource.data.av in wallet(uid).items)
+        && (!request.resource.data.av.matches('av_.*') || request.resource.data.av in wallet(uid).items || admin())
         && picOkay(request.resource.data.pic)
         && ((request.resource.data.pic == resource.data.pic && request.resource.data.picOk == resource.data.picOk) || request.resource.data.picOk == false);
       // the owner, posting: the time of the last post (at most one post every 20 seconds)
@@ -246,7 +246,7 @@ service cloud.firestore {
            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pts', 'earned', 'wk', 'wkPts', 'last', 'game', 'uname', 'updated']) && earnOk(resource.data, request.resource.data))
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pts', 'items', 'buy', 'updated']) && buyOk(resource.data, request.resource.data))
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['eq', 'updated']) && request.resource.data.eq is map
-            && request.resource.data.eq.keys().hasOnly(['fr', 'ne', 'tt', 'bd', 'th', 'fl', 'bn', 'ce']) && ownsAll(request.resource.data.items, request.resource.data.eq)
+            && request.resource.data.eq.keys().hasOnly(['fr', 'ne', 'tt', 'bd', 'th', 'fl', 'bn', 'ce']) && (admin() || ownsAll(request.resource.data.items, request.resource.data.eq))
             && request.resource.data.updated == request.time));
       allow delete: if signedIn() && (request.auth.uid == uid || admin());
     }

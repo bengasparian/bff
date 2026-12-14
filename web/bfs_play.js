@@ -67,7 +67,7 @@ async function wallet(force){
  if(W.doc&&!force&&W.doc._uid===uid())return W.doc;
  let d=await getDoc('wallets/'+uid());
  if(!d){try{await fsCommit([Object.assign(upd('wallets/'+uid(),{pts:0,earned:0,wk:weekNow(),wkPts:0,last:{},items:[],eq:{},uname:PROF.me.username,game:'',buy:''},null,['updated']),{currentDocument:{exists:false}})]);d=await getDoc('wallets/'+uid())}catch(e){console.warn('wallet',e);return null}}
- d._uid=uid();d.last=d.last||{};d.items=d.items||[];d.eq=d.eq||{};W.doc=d;W.cache.set(uid(),d);applyMine();paintPts();return d}
+ d._uid=uid();d.last=d.last||{};d.items=d.items||[];d.eq=d.eq||{};if(ADMW(uid()))d.__adm=true;W.doc=d;W.cache.set(uid(),d);applyMine();paintPts();return d}
 // one play's points: written with the time the server stamps (the rules check it against the game's minimum gap)
 async function award(g,score,onWait){
  const def=G[g],pts=Math.max(0,Math.min(def.max,Math.round(score||0)));
@@ -97,7 +97,9 @@ async function equip(slot,id){const w=await wallet(true);if(!w)return;const eq=O
  return wallet(true)}
 async function wearAvatar(id){await fsCommit([wUp('profiles/'+uid(),{av:id},{mask:['av']})]);PROF.me=Object.assign({},PROF.me,{av:id});PROF.cache.set(uid(),PROF.me)}
 // someone else's wallet (public), for their frame, name effect, title and flair
-async function walletOf(u){if(!u||!W.live)return null;if(W.cache.has(u))return W.cache.get(u);const p=getDoc('wallets/'+u).catch(()=>null);W.cache.set(u,p);const d=await p;W.cache.set(u,d);return d}
+async function walletOf(u){if(!u||!W.live)return null;if(W.cache.has(u))return W.cache.get(u);const p=getDoc('wallets/'+u).catch(()=>null);W.cache.set(u,p);const d=await p;if(d&&ADMW(u))d.__adm=true;W.cache.set(u,d);return d}
+// the site owner's account (accounts.json "admins") owns every item: the database rules let it equip anything without buying
+const ADMW=u=>typeof ADMINS!=='undefined'&&ADMINS.has(String(u||''));
 
 // ------------------------------------------------------------------ avatars, frames and the rest, drawn (no images)
 const AVS={spraycan:['#ff4fd8','#22d3ee','<rect x="24" y="22" width="16" height="28" rx="4" fill="#fff"/><rect x="27" y="15" width="10" height="8" rx="2" fill="#fff" opacity=".85"/><circle class="pz1" cx="44" cy="16" r="2.5" fill="#fff"/><circle class="pz2" cx="49" cy="12" r="1.8" fill="#fff"/><circle class="pz3" cx="47" cy="20" r="1.5" fill="#fff"/><path d="M24 33h16" stroke="#ff4fd8" stroke-width="3"/>'],
@@ -127,7 +129,7 @@ const FLAIR={bolt:'⚡',ice:'🧊',fire:'🔥',hundred:'💯',target:'🎯',rock
 const BADGE={hooper:['🏀','Hooper'],gridiron:['🏈','Gridiron'],puck:['🏒','Puckhead'],slugger:['⚾','Slugger'],futbol:['⚽','Fútbol'],octagon:['🥊','Fight night'],campus:['🎓','Campus'],brain:['🧠','Big brain'],clutch:['⏱️','Clutch'],ice:['🧊','Ice veins'],sharp:['🎯','Sharp'],champ:['🏆','Champ'],goat:['🐐','GOAT']};
 const kOf=id=>String(id||'').split('_')[1]||'';
 // how someone's name, avatar and extras look with what they have equipped (only items they own)
-function cos(w){const eq=(w&&w.eq)||{},own=new Set((w&&w.items)||[]);const ok=id=>id&&own.has(id);
+function cos(w){const eq=(w&&w.eq)||{},own=new Set((w&&w.items)||[]);const ok=id=>id&&ITEM[id]&&(own.has(id)||!!(w&&w.__adm));
  return {fr:ok(eq.fr)?kOf(eq.fr):'',ne:ok(eq.ne)?kOf(eq.ne):'',tt:ok(eq.tt)?ITEM[eq.tt].n:'',fl:ok(eq.fl)?FLAIR[kOf(eq.fl)]||'':'',bn:ok(eq.bn)?kOf(eq.bn):'',ce:ok(eq.ce)?kOf(eq.ce):'',
   th:ok(eq.th)?kOf(eq.th):'',bd:(eq.bd||'').split(',').filter(ok).map(kOf)}}
 function nameHtml(name,c){return `<span class="nmx${c.ne?' ne-'+c.ne:''}" data-t="${E(name)}">${E(name)}</span>${c.tt?` <span class="ttx">${E(c.tt)}</span>`:''}`}
@@ -151,7 +153,7 @@ function gate(){if(!MEMBERS())return '<div class="pnote">Points need BFS account
  if(W.live===false)return '<div class="pnote"><b>Practice mode for now.</b> The points system is being switched on; until then your scores show but no points are saved.</div>';return ''}
 B.render.games=async()=>{await wallet().catch(()=>null);await myBests().catch(()=>{});const best=Object.assign({},LS('bfs_best')||{},W.best||{});
  return `${gate()}${ptsLine(W.doc)}${KINDS.map(([k,n,sub])=>`<section class="psec"><div class="bsech"><h3>${E(n)}</h3><span class="bmut">${E(sub)}</span></div><div class="plgrid">${Object.entries(G).filter(([,g])=>g.k===k).map(([id,g])=>`<button class="plcard pc-${id}" type="button" data-play="${id}"><span class="pci">${SPI(g.sp==='soccer'?'soccer':g.sp)}</span><b>${E(g.n)}</b><small>${E(g.d)}</small><span class="pcf">${g.srv?'<i>Scored after the games</i>':g.max?`<i>${g.max} pts max</i>`:''}${best[id]?`<i>Best ${best[id]}</i>`:''}</span></button>`).join('')}</div></section>`).join('')}`};
-B.render.shop=async()=>{const w=await wallet().catch(()=>null);const own=new Set((w&&w.items)||[]),eq=(w&&w.eq)||{},me=PROF.me||{};
+B.render.shop=async()=>{const w=await wallet().catch(()=>null);const own=new Set(w&&w.__adm?Object.keys(ITEM):(w&&w.items)||[]),eq=(w&&w.eq)||{},me=PROF.me||{};
  const prev=(id)=>{const it=ITEM[id],k=it.k;switch(it.c){
   case 'av':return avShop(id,64);
   case 'fr':return framed(uAv(Object.assign({},me,{uid:uid()}),56,true),{fr:k});
@@ -164,7 +166,7 @@ B.render.shop=async()=>{const w=await wallet().catch(()=>null);const own=new Set
   case 'ce':return `<button class="ghost ceprev" type="button" data-ce="${k}">Preview</button>`}};
  const isOn=id=>{const it=ITEM[id];return it.c==='av'?me.av===id:it.c==='bd'?(eq.bd||'').split(',').includes(id):eq[it.c]===id};
  const pts=(w&&w.pts)||0,nOwn=own.size,nAll=Object.keys(ITEM).length;
- return `${gate()}${ptsLine(w)}<p class="bmut">Everything here costs points you earn by playing; nothing costs money. What you equip shows on your profile, your posts and around the site.${w?` You own ${nOwn} of ${nAll} items.`:''}</p>
+ return `${gate()}${ptsLine(w)}<p class="bmut">Everything here costs points you earn by playing; nothing costs money. What you equip shows on your profile, your posts and around the site.${w?(w.__adm?' <b>Owner account: every item is unlocked.</b>':` You own ${nOwn} of ${nAll} items.`):''}</p>
  <div class="stiers">${TIERS.slice().reverse().map(t=>`<span class="stier t-${t[1]}">${E(t[2])}<small>${t[0]?t[0].toLocaleString()+'+':'under 1,000'}</small></span>`).join('')}</div>
  <nav class="sjump" aria-label="Shop sections">${SHOP.map(([c,cn])=>`<button type="button" class="ghost" data-jump="${c}">${E(cn)}</button>`).join('')}</nav>
  ${SHOP.map(([c,cn,sub,L])=>`<section class="psec" id="shop-${c}"><div class="bsech"><h3>${E(cn)}</h3><span class="bmut">${E(sub)}</span></div><div class="sgrid">${L.map(([k,p,n])=>{const id=`${c}_${k}_${p}`,has=own.has(id),on=has&&isOn(id),t=tierOf(p);
