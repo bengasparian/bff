@@ -478,3 +478,31 @@ main .pane{scroll-margin-top:100vh}
 .tsr{display:grid;grid-template-columns:4em 1fr 4em;align-items:center;gap:2px 8px}.tsr>span:last-of-type{text-align:right}.tsr small{text-align:center;color:var(--mute)}
 .tsb{grid-column:1/-1;display:flex;gap:3px;height:6px}.tsb i{display:block;height:100%;border-radius:3px}
 .lu{list-style:none;margin:0;padding:0}.lu li{padding:4px 0;border-bottom:1px solid var(--line)}.jn{display:inline-block;min-width:1.9em;font:700 .8rem var(--cond);font-style:normal;color:var(--mute)}
+/* ---------- the BFS logo: stencil letters with pink and cyan outlines that slide out like a misprinted street poster */
+:root{--mk-a:#ff4fd8;--mk-b:#22d3ee}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--mk-a:#e0249a;--mk-b:#0891b2}}
+:root[data-theme="light"]{--mk-a:#e0249a;--mk-b:#0891b2}
+.bmark{position:relative;display:inline-grid;font:italic 800 2.05rem/1 var(--cond);letter-spacing:.01em;padding:0 5px 0 3px}
+.bmark>*{grid-area:1/1;font:inherit;font-style:italic;letter-spacing:inherit}
+.bmark>b{position:relative;color:var(--ink);background:linear-gradient(180deg,var(--ink) 0 47%,transparent 47% 54%,var(--ink) 54%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.bmark>i{color:transparent;-webkit-text-fill-color:transparent;-webkit-text-stroke:1.6px var(--mk-a);animation:mkA .7s .15s cubic-bezier(.2,.9,.3,1.35) both}
+.bmark>i+i{-webkit-text-stroke-color:var(--mk-b);animation-name:mkB}
+.logo:hover .bmark>i{animation-name:mkA2}.logo:hover .bmark>i+i{animation-name:mkB2}
+@keyframes mkA{from{transform:translate(0,0)}to{transform:translate(3px,2.5px)}}@keyframes mkB{from{transform:translate(0,0)}to{transform:translate(-2.5px,-2px)}}
+@keyframes mkA2{0%{transform:translate(3px,2.5px)}40%{transform:translate(0,0)}to{transform:translate(3px,2.5px)}}@keyframes mkB2{0%{transform:translate(-2.5px,-2px)}40%{transform:translate(0,0)}to{transform:translate(-2.5px,-2px)}}
+.logo .wm{justify-content:center}.logo .wm small{margin-top:0}
+.scrolled .bmark{font-size:1.7rem}
+@media(max-width:760px){.bmark{font-size:1.6rem}.bmark>i{-webkit-text-stroke-width:1.3px}}
+@media (prefers-reduced-motion:reduce){.bmark>i{animation:none!important;transform:translate(2.5px,2px)}.bmark>i+i{transform:translate(-2px,-1.5px)}}
+.botav{background:none!important;display:grid;place-items:center;filter:none!important}
+.botav::before{content:"BFS";font:italic 800 .98rem/1 var(--cond);color:var(--ink);text-shadow:1.5px 1.5px 0 var(--mk-a),-1.5px -1.5px 0 var(--mk-b)}
+/* ---------- colours from the logo: white letters with pink and cyan outlines, on night navy (green and red stay for
+   win/loss and good/bad, so the numbers keep their meaning) */
+:root{--acc:#d61d8f;--acc-ink:#ffffff;--acc2:#0891b2;--acc3:#d61d8f;--pink:#d61d8f;--spray:#d61d8f;--glow:0 6px 16px -8px rgba(214,29,143,.5);
+ --lightA:rgba(214,29,143,.08);--lightB:rgba(8,145,178,.09);--spotC:rgba(214,29,143,.05);--auroraA:rgba(214,29,143,.08)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--acc:#ff4fd8;--acc-ink:#1a0418;--acc2:#22d3ee;--acc3:#ff4fd8;--pink:#ff4fd8;--spray:#ff4fd8;
+ --glow:0 6px 18px -8px rgba(255,79,216,.55);--lightA:rgba(255,79,216,.10);--lightB:rgba(34,211,238,.12);--spotC:rgba(255,79,216,.07);--auroraA:rgba(255,79,216,.10);
+ --bgfx:radial-gradient(1400px 640px at 50% -320px,rgba(34,211,238,.10),transparent 70%),radial-gradient(900px 600px at 105% 10%,rgba(255,79,216,.06),transparent 70%)}}
+:root[data-theme="dark"]{--acc:#ff4fd8;--acc-ink:#1a0418;--acc2:#22d3ee;--acc3:#ff4fd8;--pink:#ff4fd8;--spray:#ff4fd8;
+ --glow:0 6px 18px -8px rgba(255,79,216,.55);--lightA:rgba(255,79,216,.10);--lightB:rgba(34,211,238,.12);--spotC:rgba(255,79,216,.07);--auroraA:rgba(255,79,216,.10);
+ --bgfx:radial-gradient(1400px 640px at 50% -320px,rgba(34,211,238,.10),transparent 70%),radial-gradient(900px 600px at 105% 10%,rgba(255,79,216,.06),transparent 70%)}
