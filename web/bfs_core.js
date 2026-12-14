@@ -253,3 +253,14 @@ return {SP,ORDER,TEAMS,SOC,isSoc,lastSoc,bfsOdds3,odds3Bar,SEC,st,data,scoreboar
 })();
 
 window.BFS=BFS;
+// the installable app: a service worker (offline copy of the last page and data) and an "Install BFS" button where the
+// browser offers one; iPhones and iPads install from Safari's Share menu, so they get the steps instead
+(()=>{if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(e=>console.warn('BFS app',e)));
+ let ask=null;const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ function place(){if(standalone()||document.getElementById('instapp'))return;const f=document.querySelector('.foot .fin');if(!f||(!ask&&!ios))return;
+  const d=document.createElement('div');d.id='instapp';d.className='instapp';d.innerHTML='<b>Get the BFS app</b><p>Install BFS on your home screen: it opens full screen, and still shows the last scores you saw when you are offline.</p><button type="button" class="btn">Install BFS</button>';
+  f.prepend(d);d.querySelector('button').onclick=async()=>{if(ask){ask.prompt();try{await ask.userChoice}catch(e){}ask=null;d.remove()}
+   else BFS.ov('<h2>Install BFS on your iPhone or iPad</h2><ol class="insto"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (the square with an arrow).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol><p class="bmut">BFS then opens from its own icon, full screen.</p>')}}
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;place()});addEventListener('appinstalled',()=>{const d=document.getElementById('instapp');if(d)d.remove()});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(place,500));else setTimeout(place,500)})();

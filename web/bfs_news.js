@@ -62,7 +62,8 @@ B.render.news=async(sport,req)=>{
  const n0=st.nmore||30,shown=feed.slice(0,n0);
  const filt=sport==='all'?`<nav class="nwfilt" aria-label="Sports">${NAVS().map(([s,n])=>`<a href="#s/${s}/news">${E(n)}</a>`).join('')}</nav>`:'';
  const side=`<aside class="nwside"><div class="panel nhl" id="nheads"><h3>Around the ${sport==='all'?'leagues':E(SPS(sport))}</h3><div class="bload">Loading headlines…</div></div><div id="nside2"></div></aside>`;
- const html=`${strp}${filt}<div class="nwrap2"><div class="nmain">${ld?lead(ld,DM[ld.sport]):''}${sec.length?`<div class="nsecs">${sec.map(s=>second(s,DM[s.sport])).join('')}</div>`:''}
+ const fav=await B.favStrip(sports).catch(()=>'');
+ const html=`${fav}${strp}${filt}<div class="nwrap2"><div class="nmain">${ld?lead(ld,DM[ld.sport]):''}${sec.length?`<div class="nsecs">${sec.map(s=>second(s,DM[s.sport])).join('')}</div>`:''}
   <h3 class="nfh">Latest from BFS</h3><div class="nlist">${shown.map(x=>x.h).join('')||'<div class="panel">No stories yet. BFS writes them as games are played.</div>'}</div>${feed.length>n0?'<button class="ghost nwmore" type="button" onclick="BFS.st.nmore=(BFS.st.nmore||30)+30;BFS.refresh()">More stories</button>':''}</div>${side}</div>`;
  // after the page is in: headlines and the side panels (they load from ESPN and the data files)
  setTimeout(async()=>{if(req!==st.req)return;
@@ -173,4 +174,32 @@ function init(){const f=$('gsform');if(f)wire(f,$('gsq'),$('gsac'));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else setTimeout(init,0);
 // fantasy player pages: #pl/<sport>/<id>
 (()=>{const r0=B.route;B.route=h=>{const [k,a,b]=String(h||'').split('/');if(k==='pl'&&SP[a]&&b){if(!['hub','community'].includes(document.body.dataset.tab))B.openHub(a,'fantasy');B.showPlayer(a,b);return true}return r0(h)}})();
+
+// ---------------------------------------------------------------- favorites: star a team or a player; they lead the home page
+// stored as {t:["nba:24",…],p:["nhl:3895074",…]} under bfs_fav, which follows a signed-in account to every device
+const FV=()=>{try{const o=JSON.parse(localStorage.getItem('bfs_fav')||'{}');return {t:Array.isArray(o.t)?o.t:[],p:Array.isArray(o.p)?o.p:[]}}catch(e){return {t:[],p:[]}}};
+const favHas=(k,key)=>FV()[k].includes(key);
+function favSet(k,key,on){const o=FV();o[k]=o[k].filter(x=>x!==key);if(on)o[k].unshift(key);o[k]=o[k].slice(0,40);
+ try{localStorage.setItem('bfs_fav',JSON.stringify(o))}catch(e){}if(window.__accDirty)window.__accDirty('bfs_fav')}
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>';
+function starBtn(k,key,what){const on=favHas(k,key);return `<button type="button" class="favbtn${on?' on':''}" data-bfav="${E(k+'|'+key)}" aria-pressed="${on}" title="${on?'Unfollow':'Follow'} ${E(what)}">${STAR}<span>${on?'Following':'Follow'}</span></button>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bfav]');if(!b)return;const [k,key]=b.dataset.bfav.split('|'),on=!favHas(k,key);favSet(k,key,on);
+ document.querySelectorAll(`[data-bfav="${CSS.escape(b.dataset.bfav)}"]`).forEach(x=>{x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);const sp=x.querySelector('span');if(sp)sp.textContent=on?'Following':'Follow'});
+ if(document.body.dataset.tab==='hub'&&B.st.view==='news')B.refresh()});   // the Following strip behind the page updates
+const addStar=(k,key,what)=>{const h=document.querySelector('#bfsovc .tmh');if(h&&!h.querySelector('.favbtn'))h.insertAdjacentHTML('beforeend',starBtn(k,key,what))};
+const T1=B.showTeam;B.showTeam=async(s,id)=>{await T1(s,id);const D=B.st.D[s],m=D&&D.teams&&D.teams[id];if(m)addStar('t',`${s}:${id}`,m.n||m.ab||'this team')};
+const P1=B.showPlayer;B.showPlayer=async(s,id)=>{await P1(s,id);const F=B.st.D[s+'_fantasy'],p=F&&F.players.find(x=>String(x.id)===String(id));if(p)addStar('p',`${s}:${id}`,p.n)};
+B.fav={get:FV,has:favHas,set:favSet};
+// the home page's "Following" strip: each team's last result and next game, each player's BFS points
+B.favStrip=async sports=>{const o=FV();const T=o.t.filter(x=>sports.includes(x.split(':')[0])),P=o.p.filter(x=>sports.includes(x.split(':')[0]));if(!T.length&&!P.length)return '';
+ const Ds={};await Promise.all([...new Set(T.map(x=>x.split(':')[0]))].map(async s=>Ds[s]=await B.data(s)));
+ const Fs={};await Promise.all([...new Set(P.map(x=>x.split(':')[0]))].map(async s=>Fs[s]=await B.data(s+'_fantasy')));
+ const day=t=>new Date((t-0)*864e5+Date.UTC(2000,0,1)).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+ const cards=T.map(x=>{const [s,id]=x.split(':'),D=Ds[s],m=D&&D.teams&&D.teams[id];if(!m)return '';
+  const G=(D.games||[]).filter(g=>(g[2]===id||g[3]===id)&&g[4]!=null&&g[5]!=null).sort((a,b)=>b[1]-a[1])[0];
+  let last='';if(G){const home=G[2]===id,ms=home?G[4]:G[5],ts=home?G[5]:G[4],o=D.teams[home?G[3]:G[2]]||{};last=`<a href="#g/${s}/${E(G[0])}" class="${ms>ts?'bxw':ms<ts?'bxl':''}">${ms>ts?'W':ms<ts?'L':'D'} ${ms}-${ts} ${home?'vs':'@'} ${E(o.ab||'')}</a>`}
+  const N=(D.next||[]).find(g=>g.h===id||g.a===id);let nx='';if(N){const home=N.h===id,o=D.teams[home?N.a:N.h]||{},pw=N.p!=null?(home?N.p:1-N.p):N.pH!=null?(home?N.pH:N.pA):null;nx=`<a href="#g/${s}/${E(N.id)}">${E(new Date(N.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}))} ${home?'vs':'@'} ${E(o.ab||'')}${pw!=null?` · ${Math.round(pw*100)}%`:''}</a>`}
+  return `<div class="fvc"><a class="fvh" href="#team/${s}/${E(id)}">${B.logo(m.logo,m.ab)}<span><b>${E(m.s||m.n)}</b><small>${E(SP[s].s||SP[s].n)} · ${E(m.rec||'')}</small></span></a><div class="fvg">${last?`<small>Last</small>${last}`:''}${nx?`<small>Next</small>${nx}`:''}</div></div>`}).join('');
+ const pl=P.map(x=>{const [s,id]=x.split(':'),F=Fs[s],p=F&&F.players.find(y=>String(y.id)===id);return p?`<a class="fvp" href="#pl/${s}/${E(id)}"><b>${E(p.n)}</b><small>${E(p.tm||'')} · ${BFSC.fmt(p.fp,1)} BFS pts</small></a>`:''}).join('');
+ return cards||pl?`<section class="fvs"><div class="bsech"><h3>Following</h3><span class="bmut">Star any team or player to add them here</span></div><div class="fvrow">${cards}${pl}</div></section>`:''};
 })();
