@@ -76,7 +76,7 @@
 <p class="m">Kickers and team defenses come along with your league: BFS projects them, sets them in your league's spots for them and counts them in the power rankings. They stay out of trade values, trade ideas and waiver targets. <button type="button" class="ghost" id="lg_clear" style="margin-left:6px">Remove league from this browser</button></p></details></section>
 
 <section id="draft" class="pane" hidden><div class="vh"><div><h1>Draft</h1><p>Mock drafts against smart AI teams, the pick-by-pick draft guide and draft tips, built for your league settings, plus the Spin Draft game.</p></div></div>
-<div class="subtabs" data-pane="draft" role="tablist"><button type="button" role="tab" data-sub="mock">Mock draft</button><button type="button" role="tab" data-sub="guide">Draft guide</button><button type="button" role="tab" data-sub="spin">Spin Draft game</button></div>
+<div class="subtabs" data-pane="draft" role="tablist"><button type="button" role="tab" data-sub="mock">Mock draft</button><button type="button" role="tab" data-sub="guide">Draft guide</button><a class="subtab-link" href="#s/play/games">Spin Draft is in BFS Play →</a></div>
 <div id="md_wrap"><div class="panel" id="mdsetup"><h2>Draft settings</h2><div class="mdset">
 <label class="lb">League size<select id="md_teams"><option>8</option><option>10</option><option selected>12</option><option>14</option></select></label>
 <label class="lb">Your pick<select id="md_slot"></select></label>
@@ -2265,7 +2265,7 @@ function railHtml(tab,c){const others=COVER_TABS.filter(x=>x!==tab).map(stgLead)
 // ---------- NEW ON BFS: the features that set the site apart, on the home page's left side (a strip under the cover on
 // narrower screens). Numbers come from the data (prop-line accuracy, this week's top defense), never typed in by hand.
 function featList(){const R_=(D.lines||{}).real,A=R_&&R_.gap,dst=KDL.filter(x=>x.p==='DST'&&x.opp).sort((a,b)=>b.proj-a.proj)[0],pb=+(ls('ff_sdbest_ppr')||0);
- return [{k:'spin',tag:'New',ic:'🎰',t:'Spin Draft',x:`Spin for a team and season since 1999 and draft its real fantasy stars. ${pb?`Your best: ${f1(pb)}.`:'Daily challenge included.'}`},
+ return [{k:'spin',tag:'New',ic:'🎰',t:'Spin Draft',x:`Now in BFS Play for the NFL, NBA, NHL and MLB: spin real teams, draft a lineup and play out a whole season for points.`},
   {k:'kd',tag:'New',ic:'🛡️',t:'Kickers & D/ST',x:`Weekly ranks, points after each game and league lineups${dst?`. Top D/ST this week: ${esc(dst.n.replace(' D/ST',''))} (${f1(dst.proj)})`:''}.`},
   {k:'lines',tag:'Updated',ic:'🎯',t:'Prop lines from BFS\'s own numbers',x:A?`About ${A.ty[1]} receiving yards from the sportsbooks' real lines on average; every line with its chance and fair odds.`:'BFS\'s predicted lines, each with its chance and fair odds.'},
   {k:'bot',tag:'Only here',ic:'💬',t:'Ask BFS',x:"Ask anything football in your own words: BFS's own AI (an open model on BFS's server) answers from BFS's numbers and checks every number."},
@@ -2279,7 +2279,7 @@ function renderNewFeat(){const L=featList(),r=g('rl_new'),h=g('home_new');
  if(h)h.innerHTML=`<div class="tshead"><h2 class="tagh">New on BFS</h2><span class="m">What you won't find on other fantasy sites</span></div><div class="featrow">${L.map(featCard).join('')}</div>`}
 let FEATI=0;setInterval(()=>{if(document.hidden||RM())return;const B=[...document.querySelectorAll('#rl_new .feat2, #home_new .feat2')];if(!B.length)return;FEATI=(FEATI+1)%5;B.forEach(b=>b.classList.toggle('spot',+b.style.getPropertyValue('--i')===FEATI))},3800);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-feat]');if(!b)return;const k=b.dataset.feat;
- if(k==='spin')goTo('draft:spin');else if(k==='kd'){goTo('players');setTimeout(()=>{const x=document.querySelector('#wpos [data-p="DST"]');if(x){x.click();const w=g('wpos');if(w)w.scrollIntoView({behavior:RM()?'auto':'smooth',block:'center'})}},120)}
+ if(k==='spin')location.hash='s/play/games';else if(k==='kd'){goTo('players');setTimeout(()=>{const x=document.querySelector('#wpos [data-p="DST"]');if(x){x.click();const w=g('wpos');if(w)w.scrollIntoView({behavior:RM()?'auto':'smooth',block:'center'})}},120)}
  else if(k==='lines')goTo('help:bet');else if(k==='bot')botOpen(true);else if(k==='link')goTo('league:set');else if(k==='calls')goTo('help:calls');else if(k==='sim')goTo(LG?'league:mu':'league:set');else if(k==='mock')goTo('draft:mock');else if(k==='more')goTo('learn')});
 function renderCover(tab){if(!COVER_TABS.includes(tab))return;const cv=g('cv_'+tab),rl=g('rl_'+tab);if(!cv)return;const c=coverOf(tab);if(!c){cv.innerHTML='';if(rl)rl.innerHTML='';return}
  cv.innerHTML=coverHtml(tab,c);cv.classList.toggle('solo',!c.side.length);if(rl)rl.innerHTML=tab==='live'?'':railHtml(tab,c);if(tab==='players')try{renderNewFeat()}catch(e){console.warn('new on BFS',e)}}

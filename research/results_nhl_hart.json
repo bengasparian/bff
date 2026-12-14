@@ -1,0 +1,105 @@
+{
+ "w": 0.0,
+ "k": 1.1,
+ "train": {
+  "seasons": [
+   2011,
+   2018
+  ],
+  "no1": 5,
+  "ranks": [
+   4,
+   1,
+   3,
+   1,
+   1,
+   1,
+   1,
+   6
+  ]
+ },
+ "test": {
+  "seasons": [
+   2019,
+   2026
+  ],
+  "no1": 4,
+  "top3": 7,
+  "n": 8,
+  "detail": {
+   "2019": {
+    "hart": "Nikita Kucherov",
+    "rank": 1,
+    "top3": [
+     "N. Kucherov",
+     "C. McDavid",
+     "P. Kane"
+    ]
+   },
+   "2020": {
+    "hart": "Leon Draisaitl",
+    "rank": 1,
+    "top3": [
+     "L. Draisaitl",
+     "C. McDavid",
+     "A. Panarin"
+    ]
+   },
+   "2021": {
+    "hart": "Connor McDavid",
+    "rank": 1,
+    "top3": [
+     "C. McDavid",
+     "L. Draisaitl",
+     "B. Marchand"
+    ]
+   },
+   "2022": {
+    "hart": "Auston Matthews",
+    "rank": 8,
+    "top3": [
+     "C. McDavid",
+     "I. Shesterkin",
+     "J. Huberdeau"
+    ]
+   },
+   "2023": {
+    "hart": "Connor McDavid",
+    "rank": 1,
+    "top3": [
+     "C. McDavid",
+     "L. Draisaitl",
+     "L. Ullmark"
+    ]
+   },
+   "2024": {
+    "hart": "Nathan MacKinnon",
+    "rank": 2,
+    "top3": [
+     "N. Kucherov",
+     "N. MacKinnon",
+     "C. McDavid"
+    ]
+   },
+   "2025": {
+    "hart": "Connor Hellebuyck",
+    "rank": 3,
+    "top3": [
+     "N. Kucherov",
+     "N. MacKinnon",
+     "C. Hellebuyck"
+    ]
+   },
+   "2026": {
+    "hart": "Nikita Kucherov",
+    "rank": 2,
+    "top3": [
+     "C. McDavid",
+     "N. Kucherov",
+     "N. MacKinnon"
+    ]
+   }
+  }
+ },
+ "method": "skaters: z(points) + w * z(team points %); goalies: k * z(goals saved above average) + w * z(team points %)"
+}

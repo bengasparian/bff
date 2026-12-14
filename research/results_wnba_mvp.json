@@ -1,0 +1,85 @@
+{
+ "w": 0.05,
+ "train": {
+  "seasons": [
+   2014,
+   2020
+  ],
+  "no1": 7,
+  "ranks": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ "test": {
+  "seasons": [
+   2021,
+   2026
+  ],
+  "no1": 3,
+  "top3": 6,
+  "n": 6,
+  "detail": {
+   "2021": {
+    "mvp": "Jonquel Jones",
+    "rank": 3,
+    "top3": [
+     "Brittney Griner",
+     "Breanna Stewart",
+     "Jonquel Jones"
+    ]
+   },
+   "2022": {
+    "mvp": "A'ja Wilson",
+    "rank": 2,
+    "top3": [
+     "Breanna Stewart",
+     "A'ja Wilson",
+     "Kelsey Plum"
+    ]
+   },
+   "2023": {
+    "mvp": "Breanna Stewart",
+    "rank": 2,
+    "top3": [
+     "A'ja Wilson",
+     "Breanna Stewart",
+     "Napheesa Collier"
+    ]
+   },
+   "2024": {
+    "mvp": "A'ja Wilson",
+    "rank": 1,
+    "top3": [
+     "A'ja Wilson",
+     "Breanna Stewart",
+     "Napheesa Collier"
+    ]
+   },
+   "2025": {
+    "mvp": "A'ja Wilson",
+    "rank": 1,
+    "top3": [
+     "A'ja Wilson",
+     "Napheesa Collier",
+     "Alyssa Thomas"
+    ]
+   },
+   "2026": {
+    "mvp": "A'ja Wilson",
+    "rank": 1,
+    "top3": [
+     "A'ja Wilson",
+     "Breanna Stewart",
+     "Kelsey Mitchell"
+    ]
+   }
+  }
+ },
+ "method": "z(Game Score per game) + w * z(team win %), players with 60%+ of their team's games"
+}

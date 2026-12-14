@@ -1,0 +1,94 @@
+{
+ "w": 1.4,
+ "train": {
+  "seasons": [
+   2012,
+   2018
+  ],
+  "no1": 5,
+  "ranks": [
+   53,
+   1,
+   1,
+   2,
+   1,
+   1,
+   1
+  ]
+ },
+ "test": {
+  "seasons": [
+   2019,
+   2025
+  ],
+  "no1": 3,
+  "top3": 6,
+  "n": 7,
+  "detail": {
+   "2019": {
+    "mvp": "Lamar Jackson",
+    "rank": 1,
+    "top3": [
+     "Lamar Jackson",
+     "Patrick Mahomes",
+     "Drew Brees"
+    ]
+   },
+   "2020": {
+    "mvp": "Aaron Rodgers",
+    "rank": 2,
+    "top3": [
+     "Patrick Mahomes",
+     "Aaron Rodgers",
+     "Josh Allen"
+    ]
+   },
+   "2021": {
+    "mvp": "Aaron Rodgers",
+    "rank": 3,
+    "top3": [
+     "Tom Brady",
+     "Patrick Mahomes",
+     "Aaron Rodgers"
+    ]
+   },
+   "2022": {
+    "mvp": "Patrick Mahomes",
+    "rank": 1,
+    "top3": [
+     "Patrick Mahomes",
+     "Josh Allen",
+     "Jalen Hurts"
+    ]
+   },
+   "2023": {
+    "mvp": "Lamar Jackson",
+    "rank": 5,
+    "top3": [
+     "Brock Purdy",
+     "Josh Allen",
+     "Dak Prescott"
+    ]
+   },
+   "2024": {
+    "mvp": "Josh Allen",
+    "rank": 1,
+    "top3": [
+     "Josh Allen",
+     "Jared Goff",
+     "Lamar Jackson"
+    ]
+   },
+   "2025": {
+    "mvp": "Matthew Stafford",
+    "rank": 2,
+    "top3": [
+     "Drake Maye",
+     "Matthew Stafford",
+     "Puka Nacua"
+    ]
+   }
+  }
+ },
+ "method": "z(total EPA, regular season) + w * z(team win %), players with 10+ games"
+}
