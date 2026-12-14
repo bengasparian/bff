@@ -10,14 +10,16 @@ const SP={
  nba:{n:'NBA',e:'basketball/nba',hs:'nba',team:1,fant:1},
  nhl:{n:'NHL',e:'hockey/nhl',hs:'nhl',team:1,fant:1},
  mlb:{n:'MLB',e:'baseball/mlb',hs:'mlb',team:1,fant:1},
+ wnba:{n:'WNBA',e:'basketball/wnba',hs:'wnba',team:1},
  ncaaf:{n:'College Football',s:'CFB',e:'football/college-football',hs:'college-football',team:1,coll:1,q:'&groups=80&limit=300'},
  ncaam:{n:"Men's College Basketball",s:'CBB',e:'basketball/mens-college-basketball',hs:'mens-college-basketball',team:1,coll:1,q:'&groups=50&limit=400'},
  mma:{n:'UFC',e:'mma/ufc',hs:'mma'},
  boxing:{n:'Boxing',e:'boxing'}};
-const ORDER=['all','nfl','nba','nhl','mlb','ncaaf','ncaam','mma','boxing'];
+const ORDER=['all','nfl','nba','nhl','mlb','wnba','ncaaf','ncaam','mma','boxing'];
+const TEAMS=['nfl','nba','nhl','mlb','wnba','ncaaf','ncaam'];     // the team sports BFS rates (data/<sport>.json)
 const ICON={all:'<path d="M4 5h7v6H4zM13 5h7v3h-7zM13 10h7v9h-7zM4 13h7v6H4z"/>',nfl:'<ellipse cx="12" cy="12" rx="9" ry="5.6" transform="rotate(-35 12 12)"/><path d="M9.5 14.5l5-5M10.6 11.3l2.1 2.1M12.3 9.6l2.1 2.1"/>',
  nba:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5v17M6 6c3 3 3 9 0 12M18 6c-3 3-3 9 0 12"/>',nhl:'<path d="M6 4l6 12h7"/><ellipse cx="9" cy="18.5" rx="3.5" ry="1.5"/>',
- mlb:'<circle cx="12" cy="12" r="8.5"/><path d="M7 5.5c2 3.5 2 9.5 0 13M17 5.5c-2 3.5-2 9.5 0 13"/>',ncaaf:'<path d="M6 4v16M18 4v16M6 9h12"/><path d="M12 9v11"/>',
+ mlb:'<circle cx="12" cy="12" r="8.5"/><path d="M7 5.5c2 3.5 2 9.5 0 13M17 5.5c-2 3.5-2 9.5 0 13"/>',wnba:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M5 7.5c4 2 4 7 0 9M19 7.5c-4 2-4 7 0 9"/>',ncaaf:'<path d="M6 4v16M18 4v16M6 9h12"/><path d="M12 9v11"/>',
  ncaam:'<circle cx="12" cy="9" r="5.5"/><path d="M6.5 9h11M8 14l1 6h6l1-6"/>',mma:'<path d="M7 10V7a2 2 0 0 1 4 0v2M11 9V6a2 2 0 0 1 4 0v4M15 9a2 2 0 0 1 4 0v4a7 7 0 0 1-7 7h-1a6 6 0 0 1-6-6v-2a2 2 0 0 1 4 0"/>',
  boxing:'<path d="M7 8a5 5 0 0 1 10 0v4a5 5 0 0 1-5 5H9l-2 3V8z"/><path d="M11 9h4"/>',comm:'<path d="M4 5.5h16v10H9l-5 4z"/>',
  home:'<path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',scores:'<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M12 5v14M3.5 12h17"/>',
@@ -173,10 +175,10 @@ function route(h){
  if(k!=='community'){st.sport='nfl';document.body.dataset.sport='nfl';bar()}
  return false}
 // ---- facts for Ask BFS (its AI may only use numbers that are in these lines)
-const SPW={nba:/\bnba\b|basketball/i,nhl:/\bnhl\b|hockey/i,mlb:/\bmlb\b|baseball/i,ncaaf:/college football|\bcfb\b|\bncaaf\b|bowl game|playoff/i,ncaam:/college (basketball|hoops)|\bcbb\b|\bncaam\b|march madness/i,nfl:/\bnfl\b/i,mma:/\bufc\b|\bmma\b/i};
-function prefetch(){['nba','nhl','mlb','ncaaf','ncaam','nfl','mma','boxing','stories'].forEach(k=>data(k).catch(()=>{}))}
+const SPW={wnba:/\bwnba\b|women'?s (pro )?basketball/i,nba:/\bnba\b|(?<!women'?s )basketball/i,nhl:/\bnhl\b|hockey/i,mlb:/\bmlb\b|baseball/i,ncaaf:/college football|\bcfb\b|\bncaaf\b|bowl game|playoff/i,ncaam:/college (basketball|hoops)|\bcbb\b|\bncaam\b|march madness/i,nfl:/\bnfl\b/i,mma:/\bufc\b|\bmma\b/i};
+function prefetch(){TEAMS.concat(['mma','boxing','stories']).forEach(k=>data(k).catch(()=>{}))}
 function aiFacts(q){const lo=' '+String(q||'').toLowerCase()+' ',out=[];const f=v=>v==null?'n/a':(v>0?'+':'')+(+v).toFixed(1);
- ['nba','nhl','mlb','ncaaf','ncaam','nfl'].forEach(k=>{const D=st.D[k];if(!D)return;const T=D.teams,u=k==='nhl'?'goals':k==='mlb'?'runs':'points';
+ TEAMS.forEach(k=>{const D=st.D[k];if(!D)return;const T=D.teams,u=k==='nhl'?'goals':k==='mlb'?'runs':'points';
   const hit=D.order.filter(t=>{const m=T[t],names=[m.n,m.s].filter(Boolean).map(x=>x.toLowerCase());return names.some(n=>n.length>3&&lo.includes(' '+n+' ')||lo.includes(' '+n+"'")||lo.includes(' '+n+'?')||lo.includes(' '+n+'.')||lo.includes(' '+n+','))}).slice(0,4);
   const line=t=>{const m=T[t];const nx=(D.next||[]).find(g=>g.h===t||g.a===t);let g='';if(nx&&nx.p!=null){const home=nx.h===t,o=home?nx.a:nx.h,p=home?nx.p:1-nx.p;g=` Next game: ${home?'vs':'at'} ${(T[o]||{}).n||o}, BFS win chance ${Math.round(p*100)}%.`}
    return `${SP[k].n} (${D.slabel}${D.state==='off'?', season over':''}): ${m.n}, BFS Power rank ${m.rk} of ${D.order.length}, Power ${f(m.P)} ${u} vs an average team (offense ${f(m.off)}, defense ${f(m.def)}), record ${m.rec}, last 10 ${m.l10||'n/a'}, streak ${m.strk||'n/a'}, margin per game ${f(m.mov)}, schedule faced ${f(m.sos)}.${g}`};
@@ -188,7 +190,7 @@ function aiFacts(q){const lo=' '+String(q||'').toLowerCase()+' ',out=[];const f=
  const S=st.D.stories;if(S&&S.stories){const words=lo.split(/[^a-z0-9']+/).filter(w=>w.length>3);const hits=S.stories.filter(s=>words.filter(w=>(s.title+' '+(s.dek||'')).toLowerCase().includes(w)).length>=2).slice(0,2);
   hits.forEach(s=>out.push(`BFS story (${(SP[s.sport]||{}).n||s.sport}, ${new Date(s.first||s.at).toDateString()}): "${s.title}". ${s.dek||''} ${(s.blocks||[]).filter(b=>b.p).slice(0,2).map(b=>b.p.replace(/\*\*/g,'')).join(' ')}`.slice(0,900)))}
  return out.join('\n')}
-return {SP,ORDER,SEC,st,data,scoreboard,headlines,bfsOdds,gameCard,chip,logo,etDay,addDays,niceDay,bar,paint,go,openHub,refresh,ov,closeOv,route,render:{},pctS,tid,views,prefetch,aiFacts,ICON,
+return {SP,ORDER,TEAMS,SEC,st,data,scoreboard,headlines,bfsOdds,gameCard,chip,logo,etDay,addDays,niceDay,bar,paint,go,openHub,refresh,ov,closeOv,route,render:{},pctS,tid,views,prefetch,aiFacts,ICON,
  showStory(){},showTeam(){},showGame(){},showFighter(){},search:{open(){},results(){}}};   // the show* functions are filled in by bfs_views.js, search by bfs_news.js
 })();
 

@@ -5,7 +5,9 @@
    the community keeps working the old way and the new buttons stay hidden. Loaded after the main script: the
    functions below replace the older renderCommunity, cmLoad, cmPost, cmComposer and cmSubmit. */
 const SOC={v2:null,likes:new Set(),following:null,prof:new Map(),busy:false,dm:null,dmTimer:null,quote:null,reply:null};
-const SPN={'':'All sports',nfl:'NFL',nba:'NBA',nhl:'NHL',mlb:'MLB',ncaaf:'College football',ncaam:'College hoops',mma:'UFC',boxing:'Boxing'};
+// the sports a post can be tagged with: the database rules accept these (newer sports post untagged until the rules list them)
+const SPOK=['','nfl','nba','nhl','mlb','ncaaf','ncaam','mma','boxing'];
+const SPN={'':'All sports',nfl:'NFL',nba:'NBA',nhl:'NHL',mlb:'MLB',wnba:'WNBA',ncaaf:'College football',ncaam:'College hoops',mma:'UFC',boxing:'Boxing'};
 Object.assign(CMK,{post:'Post'});if(CM.draft&&CM.draft.kind==='take'&&!CM.draft.text)CM.draft.kind='post';
 // ---- Firestore values with lists (tags, members) and counters
 const sv=v=>Array.isArray(v)?{arrayValue:{values:v.map(sv)}}:fsV(v);
@@ -54,13 +56,13 @@ function cmComposer(o={}){if(!MEMBERS())return `<p class="m">Community posts wor
  if(!PROF.me)return `<div class="cmjoin"><b>Pick a username to post</b><button class="btn" type="button" data-openacc="username">Pick a username</button></div>`;
  if(ACC.user.ev===false)return `<div class="cmjoin"><b>Verify your email to post</b><p class="m">We sent a link to ${esc(ACC.user.email||'your email')}. Open it, then press Check again.</p><button class="btn" type="button" data-cmev="check">Check again</button> <button class="ghost" type="button" data-cmev="send">Send the link again</button></div>`;
  const d=CM.draft,sub=o.reply||o.game;
- const sp=o.sport!=null?o.sport:(d.sport!=null&&d.sport!==''?d.sport:((CM.kind||'').startsWith('sport:')?CM.kind.slice(6):''));
+ let sp=o.sport!=null?o.sport:(d.sport!=null&&d.sport!==''?d.sport:((CM.kind||'').startsWith('sport:')?CM.kind.slice(6):''));if(!SPOK.includes(sp))sp='';
  return `<form class="cmform${sub?' cmsub':''}" id="${o.id||'cm_form'}"><div class="cmrow">${uAv(Object.assign({uid:ACC.user.uid},PROF.me),sub?30:40,true)}<div class="cmin">
  ${o.reply?`<input type="hidden" name="reply" value="${esc(o.reply)}"><input type="hidden" name="root" value="${esc(o.root||o.reply)}">`:''}${o.game?`<input type="hidden" name="game" value="${esc(o.game)}">`:''}${SOC.quote&&!sub?`<input type="hidden" name="quote" value="${esc(SOC.quote)}">`:''}
  <textarea name="text" maxlength="1000" rows="${sub?2:3}" placeholder="${esc(o.ph||"What's happening in sports?")}">${sub?'':esc(d.text)}</textarea>
  ${SOC.quote&&!sub?`${qcard(QC.get(SOC.quote))}<button type="button" class="linkbtn" data-unq>Remove quote</button>`:''}
  ${CM.pic&&!sub?`<div class="cmprev"><img src="${esc(CM.pic)}" alt="Your picture"><button type="button" class="ghost" data-cmpicx>Remove</button><span class="sub">Shows to others once the site owner approves it.</span></div>`:''}
- <div class="cmtools">${sub?'':'<label class="cmico" title="Add a picture"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8 8"/></svg><span class="srx">Add a picture</span><input type="file" name="pic" accept="image/*" hidden></label>'}${SOC.v2?`<select name="sport" class="cmsps" aria-label="Sport">${Object.entries(SPN).map(([k,v])=>`<option value="${k}"${sp===k?' selected':''}>${k?v:'Any sport'}</option>`).join('')}</select>`:''}<span class="sub cmcount">${1000-(sub?0:d.text.length)}</span><button class="btn" type="submit"${CM.busy?' disabled':''}>${CM.busy?'Posting&hellip;':o.reply?'Reply':'Post'}</button></div>
+ <div class="cmtools">${sub?'':'<label class="cmico" title="Add a picture"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8 8"/></svg><span class="srx">Add a picture</span><input type="file" name="pic" accept="image/*" hidden></label>'}${SOC.v2?`<select name="sport" class="cmsps" aria-label="Sport">${Object.entries(SPN).filter(([k])=>SPOK.includes(k)).map(([k,v])=>`<option value="${k}"${sp===k?' selected':''}>${k?v:'Any sport'}</option>`).join('')}</select>`:''}<span class="sub cmcount">${1000-(sub?0:d.text.length)}</span><button class="btn" type="submit"${CM.busy?' disabled':''}>${CM.busy?'Posting&hellip;':o.reply?'Reply':'Post'}</button></div>
  ${CM.err&&!sub?`<p class="accerr" role="alert">${CM.err}</p>`:''}</div></div></form>`}
 function feedTabs(){const k=CM.kind||'all';const T=[['all','For you'],...(SOC.v2&&me()?[['following','Following']]:[]),...Object.entries(SPN).filter(([s])=>s).map(([s,n])=>['sport:'+s,SPS2[s]||n])];
  return T.map(([v,n])=>`<button type="button" role="tab" data-p="${v}" class="${k===v?'on':''}" aria-selected="${k===v}">${esc(n)}</button>`).join('')}
@@ -107,7 +109,7 @@ async function search(q){const Q=String(q||'').trim().toLowerCase().replace(/^[#
  Object.entries(tags).sort((a,b)=>b[1]-a[1]).slice(0,8).forEach(([t,n])=>out.push({k:'tag',n:'#'+t,sub:`${n} recent post${n>1?'s':''}`,h:`#tag/${t}`}));
  return out}
 async function cmSubmit(f){if(CM.busy)return;const fd=new FormData(f),text=String(fd.get('text')||'').trim(),kind=fd.get('kind')||(fd.get('reply')?'post':'post');CM.err='';
- const reply=String(fd.get('reply')||''),root=String(fd.get('root')||''),game=String(fd.get('game')||''),quote=String(fd.get('quote')||''),sport=String(fd.get('sport')||'');
+ const reply=String(fd.get('reply')||''),root=String(fd.get('root')||''),game=String(fd.get('game')||''),quote=String(fd.get('quote')||''),sport=SPOK.includes(String(fd.get('sport')||''))?String(fd.get('sport')||''):'';
  const inline=f.id!=='cm_form',fail=m=>{if(inline)toast(m,'warn');else{CM.err=m;renderCommunity()}};
  if(!text)return fail('Write something first.');const c=modCheck(text);if(!c.ok)return fail(c.why);
  let ref='';const att=f.att&&f.att.checked;if(att&&kind==='trade'&&MTA.a.length&&MTA.b.length)ref=JSON.stringify({t:'trade',a:MTA.a.slice(0,5),b:MTA.b.slice(0,5)});

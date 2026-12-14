@@ -13,9 +13,9 @@ from .model import Model, add_rest, elo, elo_now, elo_at, off_def, PARAMS
 from .teams import NBA, NHL, NHL_OLD, MLB, logo
 
 OUT = os.environ.get("BFS_OUT", "data")
-SPORTS = ["nba", "nhl", "mlb", "ncaam", "ncaaf", "nfl"]
-LABEL = {"nba": "NBA", "nhl": "NHL", "mlb": "MLB", "ncaam": "Men's college basketball", "ncaaf": "College football", "nfl": "NFL"}
-UNIT = {"nba": "points", "nhl": "goals", "mlb": "runs", "ncaam": "points", "ncaaf": "points", "nfl": "points"}
+SPORTS = ["nba", "nhl", "mlb", "ncaam", "ncaaf", "nfl", "wnba"]
+LABEL = {"nba": "NBA", "wnba": "WNBA", "nhl": "NHL", "mlb": "MLB", "ncaam": "Men's college basketball", "ncaaf": "College football", "nfl": "NFL"}
+UNIT = {"nba": "points", "wnba": "points", "nhl": "goals", "mlb": "runs", "ncaam": "points", "ncaaf": "points", "nfl": "points"}
 
 
 def pr(p):
@@ -47,6 +47,17 @@ def team_meta(sport, g, cur, ev):
                     ok = lambda v, dflt: v if isinstance(v, str) and v else dflt
                     m = meta.setdefault(str(r[0]), {"ab": ok(r[3], None), "n": ok(r[1], str(r[0])), "s": ok(r[2], ok(r[6], ok(r[1], str(r[0])))), "c": ok(r[4], "555555"), "c2": ok(r[5], "999999"), "logo": logo(sport, str(r[0]))})
                     if r[7] == r[7] and r[7] is not None: m["d1"] = True       # a Division I conference member
+    elif sport == "wnba":
+        for y in (cur, cur - 1):
+            d = S.sdv("espn_wnba_schedules", f"wnba_schedule_{y}", refresh=False)
+            if d is None or not len(d): continue
+            n = pd.concat([d.home_id, d.away_id]).value_counts(); real = set(n[n >= 10].index)
+            for side in ("home", "away"):
+                for r in d[[f"{side}_id", f"{side}_display_name", f"{side}_short_display_name", f"{side}_abbreviation", f"{side}_color", f"{side}_alternate_color", f"{side}_logo"]].itertuples(index=False):
+                    if r[0] not in real: continue
+                    ok = lambda v, dflt: v if isinstance(v, str) and v else dflt
+                    meta.setdefault(str(r[0]), {"ab": ok(r[3], None), "n": ok(r[1], str(r[0])), "s": ok(r[2], ok(r[1], str(r[0]))), "c": ok(r[4], "555555"), "c2": ok(r[5], "999999"),
+                                                "logo": ok(r[6], logo(sport, str(r[0]), r[3] if isinstance(r[3], str) else ""))})
     elif sport == "ncaaf":
         gc = g[g.season == cur]
         for side, sfx in (("home", "h"), ("away", "a")):
@@ -254,7 +265,7 @@ def build(sport):
             nxt.append(row)
     # ---- the rest of the regular season (for season projections in the stories): pro leagues only
     rest = []
-    if in_season and sport in ("nba", "nhl", "mlb", "nfl"):
+    if in_season and sport in ("nba", "nhl", "mlb", "nfl", "wnba"):
         rr = up_rows if sport == "nfl" else g[(g.season == season) & ~g.done]
         rr = rr[(~rr.post.astype(bool)) & (rr.t > tnow - 0.2) & rr.home.isin(ranked) & rr.away.isin(ranked)]
         done_keys = [(h, a, t) for h, a, t in zip(cs.home, cs.away, cs.t)]
@@ -266,8 +277,15 @@ def build(sport):
     # ---- team table
     pyx = PARAMS[sport].get("pyth", 2.0)
     TT = {}
+    # records: the pro leagues' standings count only regular-season games (not the playoffs or the in-season cup final);
+    # college records include the postseason (bowls, tournaments), as the schools' own records do
+    if sport in ("nba", "wnba", "nhl", "mlb", "nfl"):
+        keep = ~cs.post.astype(bool)
+        if "xs" in cs: keep &= ~cs["xs"].fillna(False).astype(bool)
+        cr = cs[keep]
+    else: cr = cs
     for t in ranked:
-        m = meta.get(t, {}); rc = record(cs, t, sport)
+        m = meta.get(t, {}); rc = record(cr, t, sport)
         opp = list(cs.loc[cs.home == t, "away"]) + list(cs.loc[cs.away == t, "home"])
         sos = float(np.mean([P_all.get(o, 0.0) for o in opp])) if opp else None
         pyth = None

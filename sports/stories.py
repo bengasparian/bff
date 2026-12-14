@@ -18,12 +18,12 @@ from .stories_more import pick
 OUT = os.environ.get("BFS_OUT", "data")
 NOW = datetime.datetime.now(datetime.timezone.utc)
 KEEP_DAYS = 45
-STREAK = {"nba": 5, "nhl": 5, "mlb": 6, "ncaam": 7, "ncaaf": 5, "nfl": 4}
-SLUMP = {"nba": 5, "nhl": 5, "mlb": 6, "ncaam": 5, "ncaaf": 4, "nfl": 4}
-CLOSE = {"nba": 5, "nhl": 1, "mlb": 1, "ncaam": 5, "ncaaf": 8, "nfl": 8}
-UNIT = {"nba": "points", "nhl": "goals", "mlb": "runs", "ncaam": "points", "ncaaf": "points", "nfl": "points"}
-LEAGUE = {"nba": "NBA", "nhl": "NHL", "mlb": "MLB", "ncaam": "college basketball", "ncaaf": "college football", "nfl": "NFL"}
-HEAD = {"nba": "nba", "nhl": "nhl", "mlb": "mlb", "ncaam": "mens-college-basketball", "ncaaf": "college-football", "nfl": "nfl"}
+STREAK = {"nba": 5, "wnba": 5, "nhl": 5, "mlb": 6, "ncaam": 7, "ncaaf": 5, "nfl": 4}
+SLUMP = {"nba": 5, "wnba": 5, "nhl": 5, "mlb": 6, "ncaam": 5, "ncaaf": 4, "nfl": 4}
+CLOSE = {"nba": 5, "wnba": 5, "nhl": 1, "mlb": 1, "ncaam": 5, "ncaaf": 8, "nfl": 8}
+UNIT = {"nba": "points", "wnba": "points", "nhl": "goals", "mlb": "runs", "ncaam": "points", "ncaaf": "points", "nfl": "points"}
+LEAGUE = {"nba": "NBA", "wnba": "WNBA", "nhl": "NHL", "mlb": "MLB", "ncaam": "college basketball", "ncaaf": "college football", "nfl": "NFL"}
+HEAD = {"nba": "nba", "wnba": "wnba", "nhl": "nhl", "mlb": "mlb", "ncaam": "mens-college-basketball", "ncaaf": "college-football", "nfl": "nfl"}
 
 
 def rnd(x, n=1):
@@ -68,7 +68,7 @@ def by(m, u):
     return f"{'winning' if m >= 0 else 'losing'} by {abs(m):.1f} {u} a game"
 
 
-START = {"nba": "tip-off", "ncaam": "tip-off", "nhl": "puck drop", "mlb": "first pitch", "nfl": "kickoff", "ncaaf": "kickoff"}
+START = {"nba": "tip-off", "wnba": "tip-off", "ncaam": "tip-off", "nhl": "puck drop", "mlb": "first pitch", "nfl": "kickoff", "ncaaf": "kickoff"}
 
 
 def story(sid, sport, kind, title, dek, blocks, **kw):
@@ -91,8 +91,8 @@ def team_games(D, t):
 def box(sport, season):
     """per team-game shooting/possession numbers from the open team box scores (NBA, college hoops, NHL)"""
     try:
-        if sport in ("nba", "ncaam"):
-            rel = "espn_nba_team_boxscores" if sport == "nba" else "espn_mens_college_basketball_team_boxscores"
+        if sport in ("nba", "ncaam", "wnba"):
+            rel = {"nba": "espn_nba_team_boxscores", "wnba": "espn_wnba_team_boxscores"}.get(sport, "espn_mens_college_basketball_team_boxscores")
             d = S.sdv(rel, f"team_box_{season}", refresh=True)
             if d is None: return None
             d = d[d.season_type.isin([2, 3])] if "season_type" in d else d
@@ -224,7 +224,7 @@ def streak_story(sport, D, BX, t, hot):
                              "bars": [{"x": day(g["t"]).strftime("%b %-d"), "v": g["m"], "hi": i >= len(G) - k, "tip": f"{'vs' if g['home'] else 'at'} {nm(D, g['opp'])} {int(g['ms'])}-{int(g['ts'])}"} for i, g in enumerate(G)],
                              "note": f"Highlighted: the {k}-game {'streak' if hot else 'skid'}."}})
     verdict = None
-    if BX is not None and sport in ("nba", "ncaam"):
+    if BX is not None and sport in ("nba", "ncaam", "wnba"):
         mine = BX[BX.team == str(t)]
         ids_run = {str(g["id"]) for g in run}; ids_bef = {str(g["id"]) for g in before}
         a, b_ = mine[mine.gid.isin(ids_run)], mine[mine.gid.isin(ids_bef)]
@@ -284,7 +284,7 @@ def streak_story(sport, D, BX, t, hot):
             blocks.append({"p": txt})
             verdict = "luck" if bounce and not process else "real" if process and not bounce else "mixed"
     if verdict is None and ps:
-        verdict = "real" if ((mg if hot else -mg) >= (8 if sport in ("nba", "ncaam") else 1.5 if sport == "nhl" else 2 if sport == "mlb" else 10)) and close <= k // 2 else "mixed"
+        verdict = "real" if ((mg if hot else -mg) >= (8 if sport in ("nba", "ncaam", "wnba") else 1.5 if sport == "nhl" else 2 if sport == "mlb" else 10)) and close <= k // 2 else "mixed"
     sched = ("against an above-average schedule" if opp > 0.5 else "against a below-average schedule, so the matchups helped" if opp < -0.5 else "against a roughly average schedule") if hot else \
             ("against an above-average schedule, which explains part of it" if opp > 0.5 else "against a below-average schedule, which makes it worse" if opp < -0.5 else "against a roughly average schedule")
     rk_txt = f"BFS Power has them {ordinal(m['rk'])} ({f1(m['P'])}), and their win chances from here use that number, not the {'streak' if hot else 'skid'}."
@@ -516,11 +516,11 @@ def build():
     vegas = None
     try: vegas = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "params.json")))["nfl"]["market"].get("vegas")
     except Exception: pass
-    for sport in ("nba", "nhl", "mlb", "ncaam", "ncaaf", "nfl"):
+    for sport in ("nba", "nhl", "mlb", "ncaam", "ncaaf", "nfl", "wnba"):
         try: D = json.load(open(os.path.join(OUT, f"{sport}.json")))
         except Exception: continue
         if D.get("state") != "in": continue
-        BX = box(sport, D["season"]) if sport in ("nba", "ncaam", "nhl") else None
+        BX = box(sport, D["season"]) if sport in ("nba", "ncaam", "nhl", "wnba") else None
         quiet = recent_count(sport) < 4                  # a quiet week: analysis comes around sooner
         # event stories: written whenever the event is there (an existing id is just updated)
         gens = [lambda: power_story(sport, D), lambda: upset_story(sport, D), lambda: preview_story(sport, D)]

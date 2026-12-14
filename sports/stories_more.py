@@ -15,9 +15,9 @@ betting lines); stories.py decides when each is worth publishing.
 import math, hashlib, datetime
 import numpy as np, pandas as pd
 
-UNIT = {"nba": "points", "nhl": "goals", "mlb": "runs", "ncaam": "points", "ncaaf": "points", "nfl": "points"}
-LEAGUE = {"nba": "NBA", "nhl": "NHL", "mlb": "MLB", "ncaam": "college basketball", "ncaaf": "college football", "nfl": "NFL"}
-SEASON_GAMES = {"nba": 82, "nhl": 84, "mlb": 162, "nfl": 17, "ncaaf": 12, "ncaam": 31}
+UNIT = {"nba": "points", "wnba": "points", "nhl": "goals", "mlb": "runs", "ncaam": "points", "ncaaf": "points", "nfl": "points"}
+LEAGUE = {"nba": "NBA", "wnba": "WNBA", "nhl": "NHL", "mlb": "MLB", "ncaam": "college basketball", "ncaaf": "college football", "nfl": "NFL"}
+SEASON_GAMES = {"nba": 82, "wnba": 44, "nhl": 84, "mlb": 162, "nfl": 17, "ncaaf": 12, "ncaam": 31}
 
 
 def LG(sport, D):
@@ -37,7 +37,7 @@ def cap(x):
     return x[:1].upper() + x[1:]
 
 
-EDGE = {"nba": "home-court", "ncaam": "home-court", "nhl": "home-ice", "nfl": "home-field", "ncaaf": "home-field", "mlb": "home-field"}
+EDGE = {"nba": "home-court", "wnba": "home-court", "ncaam": "home-court", "nhl": "home-ice", "nfl": "home-field", "ncaaf": "home-field", "mlb": "home-field"}
 
 
 def pick(key, *opts):
@@ -269,7 +269,7 @@ def home_story(sport, D, story, now):
 
 # ------------------------------------------------------------------------------------------------ turning point
 def turn_story(sport, D, story, now, BX=None, four=None, pdo=None, recent_teams=()):
-    T = D["teams"]; u = UNIT[sport]; thr = {"nba": 6, "ncaam": 7, "nhl": 1.0, "mlb": 1.2, "nfl": 7, "ncaaf": 10}[sport]
+    T = D["teams"]; u = UNIT[sport]; thr = {"nba": 6, "wnba": 6, "ncaam": 7, "nhl": 1.0, "mlb": 1.2, "nfl": 7, "ncaaf": 10}[sport]
     best = None
     for t in D["order"][: (60 if sport in ("ncaam", "ncaaf") else 32)]:
         if t in recent_teams: continue
@@ -305,7 +305,7 @@ def turn_story(sport, D, story, now, BX=None, four=None, pdo=None, recent_teams=
     txt += (f"The schedule helped: the opponents since then average {f1(opp_b)} in BFS Power, against {f1(opp_a)} before. " if (opp_b < opp_a - 0.5 and up) or (opp_b > opp_a + 0.5 and not up)
             else f"It is not the schedule: the opponents since then average {f1(opp_b)} in BFS Power, against {f1(opp_a)} before. ")
     blocks.append({"p": txt})
-    if BX is not None and four is not None and sport in ("nba", "ncaam"):
+    if BX is not None and four is not None and sport in ("nba", "ncaam", "wnba"):
         mine = BX[BX.team == str(t)]; ids_a = {str(x["id"]) for x in G[:k]}; ids_b = {str(x["id"]) for x in G[k:]}
         A_, B_ = mine[mine.gid.isin(ids_a)], mine[mine.gid.isin(ids_b)]
         if len(A_) >= 5 and len(B_) >= 4:
@@ -424,10 +424,10 @@ def corr_story(sport, D, story, now, BX=None, four=None, pdo=None):
     if BX is None or phase(sport, D) < 0.25: return None
     T = D["teams"]; u = UNIT[sport]; teams = [t for t in D["order"] if T[t].get("mov") is not None]
     rows = []
-    if sport in ("nba", "ncaam"):
+    if sport in ("nba", "ncaam", "wnba"):
         teams = teams[: (120 if sport == "ncaam" else 30)]
         F = {t: four(BX[BX.team == str(t)]) for t in teams if (BX.team == str(t)).sum() >= 8}
-        if len(F) < 20: return None
+        if len(F) < (12 if sport == "wnba" else 20): return None
         y = np.array([T[t]["mov"] for t in F])
         for k, lab, sign in (("eFG%", "Shooting (eFG%)", 1), ("Opp eFG%", "Opponents' shooting", 1), ("TOV%", "Turnovers per possession", 1), ("ORB%", "Offensive rebounding", 1),
                              ("FT/FGA", "Free throws per shot", 1), ("Opp 3P%", "Opponents' three-point %", 1)):
@@ -453,7 +453,7 @@ def corr_story(sport, D, story, now, BX=None, four=None, pdo=None):
                          "note": "Correlation across teams: +1 means the better a team is at it, the bigger its margin, perfectly; 0 means no link; negative means the opposite."}},
               {"p": f"The strongest link is **{top[0].lower()}** (r = {top[1]:.2f}): each percentage point is worth about **{abs(top[2]):.1f} {u}** of margin a game across the league"
                     + (f" (higher is {'better' if top[2] > 0 else 'worse'})." if top[3] != "PDO" else ".")}]
-    if sport in ("nba", "ncaam"):
+    if sport in ("nba", "ncaam", "wnba"):
         blocks.append({"p": "Shooting topping the list is the usual story: it is the first of Dean Oliver's four factors for a reason. The order after it shifts a little season to season." if top[3] in ("eFG%", "Opp eFG%") else
                             f"That is a twist: shooting (Dean Oliver's first of four factors) usually leads this list, and this season {top[0].lower()} edges it. Worth watching whether it holds as the sample grows."})
     else:

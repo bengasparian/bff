@@ -27,6 +27,7 @@ def current_season(sport, today=None):
     d = today or datetime.datetime.now(ET).date()
     if sport in ("nba", "nhl", "ncaam"): return d.year + 1 if d.month >= 8 else d.year
     if sport == "mlb": return d.year if d.month >= 3 else d.year - 1
+    if sport == "wnba": return d.year if d.month >= 4 else d.year - 1          # May to October
     return d.year if d.month >= 8 else d.year - 1     # nfl, ncaaf (bowls and playoffs run into January)
 
 
@@ -43,18 +44,26 @@ def from_sdv(sport, cur):
     for y in range(FIRST, cur + 1):
         refresh = y >= cur - (1 if sport in ("mlb",) else 0)
         if sport == "nba": d = S.sdv("espn_nba_schedules", f"nba_schedule_{y}", refresh)
+        elif sport == "wnba": d = S.sdv("espn_wnba_schedules", f"wnba_schedule_{y}", refresh)
         elif sport == "ncaam": d = S.sdv("espn_mens_college_basketball_schedules", f"mbb_schedule_{y}", refresh)
         elif sport == "nhl": d = S.sdv("nhl_schedules", f"nhl_schedule_{y}", refresh)
         elif sport == "mlb": d = S.sdv("mlb_schedules", f"mlb_schedule_{y}", refresh)
         elif sport == "ncaaf": d = S.sdv("cfb_schedules", f"cfb_schedules_{y}", refresh)
         else: d = None
         if d is None or not len(d): continue
-        if sport in ("nba", "ncaam"):
+        if sport in ("nba", "ncaam", "wnba"):
             d = d[d.season_type.isin([2, 3])]
+            if "type_abbreviation" in d:      # all-star exhibitions are not real games between real teams
+                d = d[d.type_abbreviation.astype(str) != "ALLSTAR"]
+            if sport == "wnba":       # the All-Star game's "teams" play once a year: not real teams
+                n = pd.concat([d.home_id, d.away_id]).value_counts(); real = set(n[n >= 10].index) if n.max() >= 10 else set(n.index)
+                d = d[d.home_id.isin(real) & d.away_id.isin(real)]
             ok = d.status_type_completed.astype(bool)
             parts.append(_frame(id=d.id.astype(str), t=tdays(d.date), season=d.season.astype(int), post=(d.season_type == 3),
                                 home=d.home_id.astype(str), away=d.away_id.astype(str), hs=pd.to_numeric(d.home_score, errors="coerce"),
-                                as_=pd.to_numeric(d.away_score, errors="coerce"), neutral=d.neutral_site.astype(bool), done=ok))
+                                as_=pd.to_numeric(d.away_score, errors="coerce"), neutral=d.neutral_site.astype(bool), done=ok,
+                                # the in-season cup finals (NBA Cup, WNBA Commissioner's Cup) count for the ratings but not the standings
+                                xs=(d.type_abbreviation.astype(str) == "CC") if "type_abbreviation" in d else False))
         elif sport == "nhl":
             d = d[d.game_type.isin(["R", "P"])]
             h = d.home_team_abbr.map(NHL_ABBR); a = d.away_team_abbr.map(NHL_ABBR)
@@ -83,6 +92,7 @@ def from_sdv(sport, cur):
             parts.append(f)
     if not parts: return pd.DataFrame(columns=["id", "t", "season", "post", "home", "away", "hs", "as_", "margin", "neutral", "done"])
     g = pd.concat(parts, ignore_index=True)
+    g["xs"] = g["xs"].fillna(False).astype(bool) if "xs" in g else False
     return g[g.t.notna() & (g.home != g.away)]
 
 

@@ -18,6 +18,8 @@ import numpy as np
 PARAMS = {
     "nfl":   dict(cap=21.0, win_w=1.5, half=60.0, carry=0.35, lam=3.0, scale=0.150),
     "nba":   dict(cap=20.0, win_w=1.0, half=150.0, carry=0.45, lam=4.0, scale=0.187),
+    "wnba":  dict(cap=50.0, win_w=0.0, half=150.0, carry=0.30, lam=1.0, scale=0.1273),
+    "soccer": dict(cap=50.0, win_w=0.0, half=600.0, carry=0.75, lam=4.0, scale=1.0309),   # research/soccer_bt.py
     "nhl":   dict(cap=3.0,  win_w=0.3, half=70.0, carry=0.50, lam=3.0, scale=0.700),
     "mlb":   dict(cap=5.0,  win_w=0.3, half=80.0, carry=0.45, lam=5.0, scale=0.450),
     "ncaaf": dict(cap=28.0, win_w=2.0, half=60.0, carry=0.30, lam=2.0, scale=0.120),

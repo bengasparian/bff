@@ -39,7 +39,7 @@ async function strip(sports){
  return `<div class="nstrip" id="nstrip" aria-label="Scores"><div class="nstrc">${all.map(x=>B.chip(x.s,x.g,x.D)).join('')}</div><a class="nstrm" href="${sports.length>1?'#s/all/scores':sports[0]==='nfl'?'#live':sports[0]==='mma'?'#s/mma/events':`#s/${sports[0]}/scores`}">All scores →</a></div>`}
 
 // ---------------------------------------------------------------- News (home = every sport)
-const ALLS=['nfl','nba','nhl','mlb','ncaaf','ncaam','mma','boxing'];
+const ALLS=B.TEAMS.concat(['mma','boxing']);
 B.render.news=async(sport,req)=>{
  const sports=sport==='all'?ALLS:[sport];
  const [S,Ds,strp]=await Promise.all([B.data('stories'),Promise.all(sports.map(s=>SP[s]&&SP[s].team?B.data(s):null)),strip(sports.filter(s=>s!=='boxing'))]);
@@ -67,7 +67,7 @@ B.render.news=async(sport,req)=>{
   const H=(await Promise.all(sports.filter(s=>s!=='ncaam'||sport==='ncaam').map(s=>B.headlines(s,sport==='all'?3:12).catch(()=>[])))).flat().sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,sport==='all'?14:12);
   const el=$('nheads');if(el&&req===st.req)el.innerHTML=`<h3>Around the ${sport==='all'?'leagues':E(SPS(sport))}</h3>${H.length?H.map(hlRow).join(''):'<p class="bmut">No headlines right now.</p>'}<small class="bmut nsrc">Headlines link to ESPN.</small>`},0);
  setTimeout(async()=>{const s2=$('nside2');if(!s2||req!==st.req)return;let h='';
-  if(sport==='all'){h=`<div class="panel"><h3>No. 1 in BFS Power</h3>${['nfl','nba','nhl','mlb','ncaaf','ncaam'].map(s=>{const D=DM[s];if(!D||!D.order||!D.order.length)return '';const t=D.teams[D.order[0]];return `<a class="ntop" href="#s/${s}/power"><small>${E(SPS(s))}</small>${B.logo(t.logo,t.ab)}<b>${E(t.s||t.n)}</b><span>${E(t.rec)}</span></a>`}).join('')}</div>`}
+  if(sport==='all'){h=`<div class="panel"><h3>No. 1 in BFS Power</h3>${B.TEAMS.map(s=>{const D=DM[s];if(!D||!D.order||!D.order.length)return '';const t=D.teams[D.order[0]];return `<a class="ntop" href="#s/${s}/power"><small>${E(SPS(s))}</small>${B.logo(t.logo,t.ab)}<b>${E(t.s||t.n)}</b><span>${E(t.rec)}</span></a>`}).join('')}</div>`}
   else if(DM[sport]&&DM[sport].order){const D=DM[sport];h=`<div class="panel"><h3>BFS Power top 10</h3><ol class="bmini">${D.order.slice(0,10).map(t=>{const m=D.teams[t];return `<li><a href="#team/${sport}/${E(t)}">${B.logo(m.logo,m.ab)}<span>${E(m.s||m.n)}</span><small>${E(m.rec)}</small><b>${BFSC.sgn(m.P)}</b></a></li>`}).join('')}</ol><a class="bmore" href="#s/${sport}/power">Full rankings →</a></div>`}
   else if(sport==='mma'){const M=await B.data('mma');const e=M&&(M.upcoming||[])[0];if(e)h=`<div class="panel"><h3>Next: ${E(e.name)}</h3>${e.bouts.slice(0,5).map(b=>`<div class="nfight"><span>${E((M.fighters[b.a]||{}).n||'?')}</span><b>${b.p!=null?Math.round(b.p*100)+'%':''}</b><span>${E((M.fighters[b.b]||{}).n||'?')}</span></div>`).join('')}<a class="bmore" href="#s/mma/events">BFS picks for every fight →</a></div>`}
   else if(sport==='boxing'){const X=await B.data('boxing');const U=((X&&X.men)||[]).filter(d=>d.status==='undisputed');if(U.length)h=`<div class="panel"><h3>Undisputed champions</h3>${U.map(d=>`<div class="nfight"><span>${E(d.div)}</span><b>${E(d.top||'')}</b></div>`).join('')}<a class="bmore" href="#s/boxing/champs">Every belt →</a></div>`}
@@ -92,7 +92,7 @@ const PAGES=[['Scores today','#s/all/scores','scores live games today results sc
  ['College football top 25','#s/ncaaf/power','college football cfb top 25 rankings poll'],["Men's college basketball top 25",'#s/ncaam/power','college basketball cbb march madness top 25 rankings']];
 let IDX=null,IDXAT=0;
 async function index(){if(IDX&&Date.now()-IDXAT<6e5)return IDX;const out=[];
- const T=['nfl','nba','nhl','mlb','ncaaf','ncaam'];const [Ds,Fs,M,X,S]=await Promise.all([Promise.all(T.map(s=>B.data(s))),Promise.all(['nba','nhl','mlb'].map(s=>B.data(s+'_fantasy'))),B.data('mma'),B.data('boxing'),B.data('stories')]);
+ const T=B.TEAMS;const [Ds,Fs,M,X,S]=await Promise.all([Promise.all(T.map(s=>B.data(s))),Promise.all(['nba','nhl','mlb'].map(s=>B.data(s+'_fantasy'))),B.data('mma'),B.data('boxing'),B.data('stories')]);
  T.forEach((s,i)=>{const D=Ds[i];if(!D)return;D.order.forEach(t=>{const m=D.teams[t];out.push({k:'team',s,id:t,n:m.n,x:[m.s,m.ab,m.conf].filter(Boolean).join(' '),sub:`${SPS(s)} · ${m.rec} · BFS No. ${m.rk}`,img:m.logo,h:`#team/${s}/${t}`,w:SP[s].coll?.9:1.2})})});
  ['nba','nhl','mlb'].forEach((s,i)=>{const F=Fs[i];if(!F)return;F.players.forEach(p=>out.push({k:'player',s,id:p.id,n:p.n,x:[p.tm,p.pos].filter(Boolean).join(' '),sub:`${SPS(s)} · ${p.tm||''} ${p.pos||''} · ${BFSC.fmt(p.fp,1)} ${F.mode==='in'?'FP/G':'proj'}`,img:`https://a.espncdn.com/i/headshots/${SP[s].hs}/players/full/${p.id}.png`,h:`#pl/${s}/${p.id}`,w:1+(p.own||0)/200}))});
  if(typeof P!=='undefined'&&Array.isArray(P))P.forEach(p=>out.push({k:'player',s:'nfl',id:p.id,n:p.n,x:[p.t,p.p,typeof TNAME!=='undefined'?TNAME[p.t]:''].filter(Boolean).join(' '),sub:`NFL · ${p.t} ${p.p}`,nfl:1,w:1.1}));

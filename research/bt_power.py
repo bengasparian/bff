@@ -28,6 +28,7 @@ SPLIT = {   # (train seasons, test seasons); season = the year the season ends (
     "nba": (range(2013, 2021), range(2022, 2027)), "ncaam": (range(2013, 2021), range(2022, 2027)),
     "nhl": (range(2013, 2021), range(2022, 2027)), "mlb": (range(2013, 2021), range(2022, 2027)),
     "ncaaf": (range(2013, 2021), range(2022, 2026)), "nfl": (range(2010, 2019), range(2019, 2026)),
+    "wnba": (range(2013, 2021), range(2021, 2027)),     # WNBA seasons are named for the year they are played
 }
 
 
@@ -35,11 +36,13 @@ def load(sport):
     """completed regular-season and postseason games: season, t (days), home, away, margin, neutral, post, rank_h, rank_a, spread"""
     rows = []
     def days(s): return (pd.to_datetime(s, utc=True, errors="coerce") - T0).dt.total_seconds() / 86400.0
-    if sport in ("nba", "ncaam"):
-        pat = "espn_nba_schedules_nba_schedule_*.parquet" if sport == "nba" else "espn_mens_college_basketball_schedules_mbb_schedule_*.parquet"
+    if sport in ("nba", "ncaam", "wnba"):
+        pat = {"nba": "espn_nba_schedules_nba_schedule_*.parquet", "wnba": "espn_wnba_schedules_wnba_schedule_*.parquet"}.get(sport, "espn_mens_college_basketball_schedules_mbb_schedule_*.parquet")
         for f in sorted(glob.glob(os.path.join(H, pat))):
             d = pd.read_parquet(f)
             d = d[d.status_type_completed.astype(bool) & d.season_type.isin([2, 3])]
+            if sport == "wnba":     # drop the All-Star game (its "teams" play once a year)
+                n = pd.concat([d.home_id, d.away_id]).value_counts(); real = set(n[n >= 10].index); d = d[d.home_id.isin(real) & d.away_id.isin(real)]
             rows.append(pd.DataFrame({"season": d.season.astype(int), "t": days(d.date), "home": d.home_id.astype(str), "away": d.away_id.astype(str),
                                       "margin": pd.to_numeric(d.home_score) - pd.to_numeric(d.away_score), "neutral": d.neutral_site.astype(bool),
                                       "post": d.season_type == 3}))
@@ -227,8 +230,8 @@ def evaluate(sport, tune=True, quick=False):
     res["methods"]["Record"] = {**scores(lr.predict_proba(np.c_[Xr[m3]])[:, 1], y[m3]), "rank_acc": rank_acc(g, [c for c in CKr if c[0] in te], fbs)}
     # ---- Elo, tuned on the training seasons
     bestE = None
-    Ks = {"nfl": [15, 20, 25, 30], "nba": [12, 16, 20, 25], "nhl": [4, 6, 8, 12], "mlb": [2, 3, 4, 6], "ncaaf": [20, 25, 30, 40], "ncaam": [16, 20, 25, 32]}[sport]
-    Hs = {"nfl": [40, 55, 65], "nba": [60, 80, 100], "nhl": [20, 35, 50], "mlb": [15, 25, 35], "ncaaf": [55, 70, 90], "ncaam": [60, 85, 110]}[sport]
+    Ks = {"nfl": [15, 20, 25, 30], "nba": [12, 16, 20, 25], "nhl": [4, 6, 8, 12], "mlb": [2, 3, 4, 6], "ncaaf": [20, 25, 30, 40], "ncaam": [16, 20, 25, 32], "wnba": [12, 16, 20, 25]}[sport]
+    Hs = {"nfl": [40, 55, 65], "nba": [60, 80, 100], "nhl": [20, 35, 50], "mlb": [15, 25, 35], "ncaaf": [55, 70, 90], "ncaam": [60, 85, 110], "wnba": [40, 60, 80]}[sport]
     for K in Ks:
         for hf in Hs:
             for rev in ([.25, .4, .55] if not quick else [.33]):

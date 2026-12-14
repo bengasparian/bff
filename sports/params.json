@@ -521,5 +521,69 @@
     -0.00799
    ]
   }
+ },
+ "wnba": {
+  "bfs": {
+   "cap": 50.0,
+   "win_w": 0.0,
+   "half": 150.0,
+   "carry": 0.3,
+   "lam": 1.0,
+   "scale": 0.1273
+  },
+  "elo": {
+   "K": 16,
+   "home": 60,
+   "revert": 0.55,
+   "mov": true
+  },
+  "coef": [
+   0.1067,
+   0.02376,
+   0.48047,
+   0.01011,
+   0.00467
+  ],
+  "pyth": 11.39,
+  "test": {
+   "seasons": [
+    2021,
+    2026
+   ],
+   "train": [
+    2013,
+    2020
+   ],
+   "methods": {
+    "SRS": {
+     "logloss": 0.6206,
+     "brier": 0.2155,
+     "picked": 0.6538,
+     "games": 1638,
+     "rank_acc": 0.7404
+    },
+    "Record": {
+     "logloss": 0.6269,
+     "brier": 0.2188,
+     "picked": 0.6508,
+     "games": 1638,
+     "rank_acc": 0.7034
+    },
+    "Elo": {
+     "logloss": 0.6084,
+     "brier": 0.2103,
+     "picked": 0.6667,
+     "games": 1638,
+     "rank_acc": 0.7412
+    },
+    "BFS Power (final)": {
+     "logloss": 0.6089,
+     "brier": 0.2107,
+     "picked": 0.6575,
+     "games": 1638,
+     "rank_acc": 0.7537
+    }
+   }
+  }
  }
 }

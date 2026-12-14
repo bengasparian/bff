@@ -17,7 +17,7 @@ CACHE = os.environ.get("BFS_CACHE", ".cache/sdv")
 OFFLINE = os.environ.get("BFS_OFFLINE") == "1"      # testing: read only what is already in the cache
 SDV = "https://github.com/sportsdataverse/sportsdataverse-data/releases/download/"
 SITE = "https://site.api.espn.com/apis/site/v2/sports/"
-PATH = {"nba": "basketball/nba", "nhl": "hockey/nhl", "mlb": "baseball/mlb", "ncaam": "basketball/mens-college-basketball",
+PATH = {"nba": "basketball/nba", "wnba": "basketball/wnba", "nhl": "hockey/nhl", "mlb": "baseball/mlb", "ncaam": "basketball/mens-college-basketball",
         "ncaaf": "football/college-football", "nfl": "football/nfl"}
 EXTRA = {"ncaam": "&groups=50&limit=500", "ncaaf": "&groups=80&limit=300"}   # all of Division I / all FBS games
 STATS = {"ok": [], "fail": []}

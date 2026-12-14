@@ -14,7 +14,7 @@ def finite(x):
 def team_sport(D, s):
     T, O = D["teams"], D["order"]
     assert D["sport"] == s and D["state"] in ("in", "off")
-    need = {"nba": 30, "nhl": 32, "mlb": 30, "nfl": 32, "ncaaf": 120, "ncaam": 340}[s]
+    need = {"nba": 30, "nhl": 32, "mlb": 30, "nfl": 32, "ncaaf": 120, "ncaam": 340, "wnba": 12}[s]
     assert len(O) >= need, f"only {len(O)} teams ranked"
     assert len(set(O)) == len(O) and set(O) <= set(T)
     assert [T[t]["rk"] for t in O] == list(range(1, len(O) + 1)), "ranks are not 1..n in order"
@@ -66,7 +66,7 @@ def stories(D):
             if "p" in b: assert "None" not in b["p"] and "nan%" not in b["p"], f"story {s['id']} has a missing number"
 
 
-CHECKS = {**{s: (lambda D, s=s: team_sport(D, s)) for s in ("nba", "nhl", "mlb", "ncaam", "ncaaf", "nfl")},
+CHECKS = {**{s: (lambda D, s=s: team_sport(D, s)) for s in ("nba", "nhl", "mlb", "ncaam", "ncaaf", "nfl", "wnba")},
           **{f"{s}_fantasy": (lambda D, s=s: fantasy(D, s)) for s in ("nba", "nhl", "mlb")},
           "mma": mma, "boxing": boxing, "stories": stories}
 

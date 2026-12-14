@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 R = json.load(open(os.path.join(HERE, "results_power.json")))
 PF = os.path.join(HERE, "..", "sports", "params.json")
 P = json.load(open(PF))
-PYTH = {"nba": 14.23, "nhl": 2.19, "mlb": 1.78, "ncaaf": 2.22, "ncaam": 8.11, "nfl": 2.82}   # research/pyth.py
+PYTH = {"nba": 14.23, "nhl": 2.19, "mlb": 1.78, "ncaaf": 2.22, "ncaam": 8.11, "nfl": 2.82, "wnba": 11.39}   # research/pyth.py
 
 def fit_nn(F, y, w=None):
     k = F.shape[1]

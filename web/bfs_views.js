@@ -21,7 +21,7 @@ function dayNav(day){return `<div class="bdaynav"><button class="ghost" data-d="
 function wireDays(){setTimeout(()=>document.querySelectorAll('#hubbody .bdaynav [data-d]').forEach(b=>b.onclick=()=>{const k=b.dataset.d;st.day=k==='0t'?B.etDay():B.addDays(st.day,+k);B.refresh()}),0)}
 B.render.scores=async sport=>{
  if(sport==='all'){
-  const day=B.etDay(),list=['nfl','nba','nhl','ncaaf','ncaam','mlb','mma'];
+  const day=B.etDay(),list=['nfl','nba','nhl','ncaaf','ncaam','mlb','wnba','mma'];
   const [boards,datas]=await Promise.all([Promise.all(list.map(s=>B.scoreboard(s,day).catch(()=>[]))),Promise.all(list.map(s=>s==='mma'?null:B.data(s)))]);
   let html=head(`Today · ${E(B.niceDay(day))}`,'Live scores from ESPN · BFS win chances from BFS Power'),anyLive=false,n=0;
   list.forEach((s,i)=>{let G=boards[i]||[];if(!G.length)return;const D=datas[i];
@@ -47,7 +47,7 @@ B.render.scores=async sport=>{
 window.BFSV={top25(v){st.top25=v;B.refresh()}};
 
 // ---------------------------------------------------------------- Power Rankings: each sport's own formula, explained
-const LEAGUE={nfl:'NFL',nba:'NBA',nhl:'NHL',mlb:'MLB',ncaaf:'FBS college football',ncaam:'Division I college basketball'};
+const LEAGUE={nfl:'NFL',nba:'NBA',nhl:'NHL',mlb:'MLB',wnba:'WNBA',ncaaf:'FBS college football',ncaam:'Division I college basketball'};
 function formula(sport,D){
  const M=D.model||{},w=M.w||{},rp=M.rp||{},el=M.elo||{},u=unit(sport),s=M.s||1;
  const cap=rp.cap>=40?'every point of margin counts the same (tests found no gain from shrinking blowouts in this sport)':`margins are squeezed past about ${f1(rp.cap,1)} ${u}, so running up the score counts little more than a comfortable win`;
@@ -64,6 +64,8 @@ function formula(sport,D){
  else if(sport==='mlb'){comps=elo+ridge;note=`<p><b>Baseball is different:</b> in testing on 2022–2026, the run-margin regression added almost nothing once Elo was in (weight ${f1(w.a,3)}), so BFS MLB Power is essentially a slow-moving Elo: one baseball game says little about a team, which is also why even the best teams lose 60 times a season.</p>`}
  else if(sport==='ncaam'){comps=ridge;note=`<p><b>College hoops:</b> Elo added nothing in testing (weight ${f1(w.b,3)}), so BFS CBB Power is the margin regression alone, plus rest. With 360-plus teams who mostly play their own conference, a margin-based rating is the best way to compare teams who never meet.</p>`}
  else if(sport==='ncaaf'){comps=ridge+elo;note=`<p><b>College football:</b> the margin regression does nearly all the work (Elo's weight is ${f1(w.b,4)}); with only 12 games, every result matters and blowouts of weak teams are told apart from wins over good ones through the schedule.</p>`}
+ else if(sport==='wnba'){comps=ridge+elo;const TM=(M.test&&M.test.methods)||{},el2=TM.Elo,fn=TM['BFS Power (final)'];
+  note=el2&&fn?`<p><b>The WNBA:</b> with only ${(D.order||[]).length} teams and a short season, the test was close. On ${fn.games.toLocaleString()} games from ${M.test.seasons[0]}–${M.test.seasons[1]}, Elo alone picked ${(el2.picked*100).toFixed(1)}% right (log loss ${el2.logloss.toFixed(4)}) and BFS Power ${(fn.picked*100).toFixed(1)}% (${fn.logloss.toFixed(4)}), a near tie, but BFS Power ranked teams better against how the rest of each season went (${fn.rank_acc.toFixed(3)} against ${el2.rank_acc.toFixed(3)}), so the site uses it.</p>`:''}
  else comps=ridge+elo;
  const rest=sport==='nfl'||sport==='ncaaf'?`Rest: the difference in days off between the teams (a week off helps).`:`Rest: back-to-backs${c[0]!=null?` (worth ${toP(Math.abs(c[0]))} ${u} against a rested team)`:''} and extra days off${c[1]!=null?` (${toP(Math.abs(c[1]))} ${u} a day, up to 4)`:''}.`;
  const parts=[`${f1(w.a,4)} × BFS rating`,`${f1(w.b,4)} × Elo gap ÷ 25`].concat(w.k?[`${f1(w.k,4)} × ${M.aux==='shots'?'shot rating':'market rating'}`]:[]);
@@ -84,7 +86,7 @@ function accBox(sport,D){
  ${aux==='market'&&X.Vegas?`<p class="bmut">For comparison, the betting line alone on the same ${X.Vegas.games.toLocaleString()} games: ${(X.Vegas.picked*100).toFixed(1)}% picked right, log loss ${X.Vegas.logloss.toFixed(3)}. BFS uses the market because, honestly, it is the best single predictor in the NFL.</p>`:''}
  ${a.all&&a.all.n?`<p>This season so far: <b>${a.all.right} of ${a.all.n}</b> games picked right (${a.all.pct}%), log loss ${a.all.ll}. Last 7 days: ${a.d7&&a.d7.n?`${a.d7.right} of ${a.d7.n}`:'no games'}.</p>`:''}</details>`}
 B.render.power=async sport=>{
- if(sport==='all'){const L=['nfl','nba','nhl','mlb','ncaaf','ncaam'];const Ds=await Promise.all(L.map(s=>B.data(s)));
+ if(sport==='all'){const L=B.TEAMS;const Ds=await Promise.all(L.map(s=>B.data(s)));
   return `<div class="bgrid2">${L.map((s,i)=>{const D=Ds[i];if(!D)return '';return `<div class="panel"><h3><a href="#s/${s}/power">${E(SP[s].n)}</a> <small class="bmut">${E(D.slabel)}${D.state==='off'?' final':''}</small></h3><ol class="bmini">${D.order.slice(0,10).map(t=>{const m=D.teams[t];return `<li><a href="#team/${s}/${E(t)}">${tLogo(D,t)}<span>${E(tName(D,t))}</span><small>${E(m.rec)}</small><b>${sg(m.P)}</b></a></li>`}).join('')}</ol><a class="bmore" href="#s/${s}/power">Full rankings →</a></div>`}).join('')}</div>`}
  const D=await B.data(sport);if(!D)return '<div class="panel">The rankings are not available right now.</div>';
  const ap=D.polls&&(D.polls['AP Top 25']||Object.values(D.polls)[0])||null;
