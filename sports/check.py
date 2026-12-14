@@ -68,7 +68,15 @@ def leaders(D):
         for c in v.get("cats", []):
             assert c["rows"] and all(r.get("n") for r in c["rows"]), f"{k} {c.get('k')} has an empty row"
         for a in v.get("awards", []):
-            assert all(math.isfinite(r["idx"]) for r in a["rows"])
+            assert a.get("k") and a.get("n"), f"{k}: an award without a name"
+            if "winners" in a:
+                assert a["winners"] and all(w.get("w") and w.get("n") for w in a["winners"]), f"{k} {a['k']}: a winner without a name"
+                continue
+            assert a.get("rows") and all(r.get("n") and r.get("dv") not in (None, "") for r in a["rows"]), f"{k} {a['k']}: an empty ladder row"
+            for r in a["rows"]:
+                for f in ("idx", "gmsc", "win"):
+                    if f in r: assert math.isfinite(r[f]), f"{k} {a['k']}: {r['n']} has a bad {f}"
+                assert all(x not in str(r.get("line", "")) for x in ("nan", "None", "inf")), f"{k} {a['k']}: {r['n']} has a bad stat line"
 
 
 def fantasy(D, s):

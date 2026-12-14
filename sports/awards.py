@@ -103,6 +103,7 @@ def nfl():
     if d is None or G is None: return []
     d = d[d.season_type == "REG"].copy()
     if d.empty: return []
+    d = d.copy()                                                        # one block in memory (pandas warns on a fragmented frame)
     num = [c for c in d.columns if d[c].dtype.kind in "fi"]; d[num] = d[num].fillna(0)
     d = d.assign(epa=d.passing_epa + d.rushing_epa + d.receiving_epa)
     agg = {"n": ("player_display_name", "last"), "team": ("team", "last"), "pos": ("position", "last"), "gp": ("week", "nunique"), "img": ("headshot_url", "last"),
