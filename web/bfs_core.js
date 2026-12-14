@@ -45,7 +45,7 @@ const SEC={
  team:[['news','News'],['scores','Scores'],['power','Power Rankings'],['standings','Standings'],['leaders','Leaders & Awards'],
   ['fantasy','Fantasy',null,1],['fstart','Start / Sit',null,1],['fwaiver','Waivers',null,1],['ftrade','Trades',null,1],['fdraft','Draft',null,1],['fleague','My League',null,1],['flearn','Learn',null,1]],
  nfl:[['news','News'],['scores','Scores','live'],['power','Power Rankings'],['standings','Standings'],['leaders','Leaders & Awards'],
-  ['fantasy','Fantasy','players',1],['league','My League','league',1],['draft','Draft','draft',1],['help','Help','help',1],['learn','Learn','learn',1]],
+  ['fantasy','Fantasy','players',1],['fstart','Start / Sit','help/calls',1],['fwaiver','Waivers','help/tg',1],['ftrade','Trades','help/mta',1],['fdraft','Draft','draft',1],['fleague','My League','league',1],['flearn','Learn','learn',1]],
  mma:[['news','News'],['events','Fights'],['rankings','Rankings']],
  boxing:[['news','News'],['champs','Champions']],
  soc:[['news','News'],['scores','Scores'],['power','Power & Odds'],['standings','Table'],['leaders','Top Scorers']],
@@ -130,8 +130,12 @@ function chip(sport,g,D){
 function views(sport){if(sport==='soccer')sport=lastSoc();if(isSoc(sport))return SP[sport].cup?SEC.cup:SEC.soc;return SEC[sport]||SEC.team.filter(v=>!v[3]||(SP[sport]||{}).fant)}
 const FLAB={fantasy:'Rankings'};
 function lastSoc(){const v=lsG('bfs_soc');return SOC.includes(v)?v:'epl'}
-const PANE_SEC={players:'fantasy',live:'scores',news:'fnews',league:'league',draft:'draft',help:'help',learn:'learn'};
-function curSec(){const tab=document.body.dataset.tab;if(tab==='hub')return st.view;if(st.sport==='nfl')return PANE_SEC[tab]||'';return ''}
+const PANE_SEC={players:'fantasy',live:'scores',news:'news',league:'fleague',draft:'fdraft',learn:'flearn'};
+// the NFL's fantasy sections are panes of the NFL page (and the Start / Sit, Waivers and Trades sections are tabs of its Help pane)
+function curSec(){const tab=document.body.dataset.tab;if(tab==='hub')return st.view;if(st.sport!=='nfl')return '';
+ const h=(location.hash||'').slice(1),m=SEC.nfl.find(v=>v[2]&&v[2].includes('/')&&(h===v[2]||h.startsWith(v[2]+'/')));if(m)return m[0];
+ if(tab==='help'){const k=typeof SUBSEL!=='undefined'&&SUBSEL.help||'calls';return k==='tg'?'fwaiver':k==='mta'?'ftrade':'fstart'}
+ return PANE_SEC[tab]||''}
 function secHref(sport,v){return v[2]?'#'+v[2]:`#s/${sport}/${v[0]}`}
 function shell(){
  const top=document.querySelector('header.top');if(!top||$('subnav'))return;
@@ -152,7 +156,9 @@ function shell(){
   if(k==='scores'){e.preventDefault();const s=st.sport==='community'||st.sport==='play'?'all':st.sport;location.hash=s==='nfl'?'live':s==='mma'?'s/mma/events':s==='boxing'?'s/boxing/champs':`s/${s}/scores`}
   else if(k==='search'){e.preventDefault();BFS.search.open()}
   else if(k==='ask'){e.preventDefault();const a=$('askbtn')||$('botfab');if(a)a.click()}});
- new MutationObserver(()=>paint()).observe(document.body,{attributes:true,attributeFilter:['data-tab','data-sport']})}
+ new MutationObserver(()=>paint()).observe(document.body,{attributes:true,attributeFilter:['data-tab','data-sport']});
+ // a tab inside an NFL pane (Help's Waivers & trades, say) changes which section is lit
+ addEventListener('hashchange',()=>setTimeout(paint,0));document.addEventListener('click',e=>{if(e.target.closest('.subtabs [data-sub]'))setTimeout(paint,60)})}
 function bar(){
  const b=$('sportbar');if(!b)return;shell();
  b.innerHTML=ORDER.map(k=>`<a href="${k==='nfl'?'#s/nfl/news':k==='soccer'?`#s/${lastSoc()}/news`:`#s/${k}/${views(k)[0][0]}`}" data-sport="${k}" class="${st.sport===k||(k==='soccer'&&isSoc(st.sport))?'on':''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span>${k==='all'?'Home':E(SP[k].s||SP[k].n)}</span></a>`).join('')
@@ -168,13 +174,14 @@ function paint(){
   // inside Fantasy: a back link to the sport and the fantasy sections; elsewhere: the sport's sections and one Fantasy link
   const items=inF?vs.filter(v=>v[3]):vs.filter(v=>!v[3]||v[0]==='fantasy');
   const head2=inF?`<a class="snt snback" href="${secHref(sp,vs[0])}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[sp]||ICON.soccer}</svg>${E(SP[sp].s||SP[sp].n)}</a><span class="snf">Fantasy</span>`:lead;
-  sn.innerHTML=head2+items.map(v=>`<a href="${secHref(sp,v)}" class="${v[0]===cs?'on':''}">${E(inF?(v[0]==='fantasy'?(sp==='nfl'?'Players':'Rankings'):v[1]):v[1])}</a>`).join('');
+  sn.innerHTML=head2+items.map(v=>`<a href="${secHref(sp,v)}" class="${v[0]===cs?'on':''}">${E(inF?(v[0]==='fantasy'?'Rankings':v[1]):v[1])}</a>`).join('');
   const o=sn.querySelector('a.on');if(o&&sn.scrollWidth>sn.clientWidth){const r=o.getBoundingClientRect(),R=sn.getBoundingClientRect();if(r.left<R.left||r.right>R.right)sn.scrollLeft+=r.left-R.left-24}}}
  const tab=document.body.dataset.tab;document.body.dataset.nflx=sp==='nfl'&&['players','news','league','draft','help','learn'].includes(tab)?'1':'';
  const ab=$('appbar');if(ab){const k=sp==='play'&&tab==='hub'?'play':tab==='community'?'comm':(tab==='hub'&&st.view==='scores')||tab==='live'||(tab==='hub'&&['events','champs'].includes(st.view))?'scores':sp==='all'&&tab==='hub'&&st.view==='news'?'home':'';
   ab.querySelectorAll('[data-ab]').forEach(x=>x.classList.toggle('on',x.dataset.ab===k))}}
 function go(sport,view){
- if(sport==='nfl'){const v=(SEC.nfl.find(x=>x[0]===view)||SEC.nfl[0]);if(v[2]){st.sport='nfl';document.body.dataset.sport='nfl';ROUTING=true;try{showTab(v[2])}finally{ROUTING=false}setHash(v[2],false);paint();return}}
+ if(sport==='nfl')view={help:'fstart',league:'fleague',draft:'fdraft',learn:'flearn',fnews:'news'}[view]||view;   // old links keep working
+ if(sport==='nfl'){const v=(SEC.nfl.find(x=>x[0]===view)||SEC.nfl[0]);if(v[2]&&v[2].includes('/')){location.hash=v[2];return}if(v[2]){st.sport='nfl';document.body.dataset.sport='nfl';ROUTING=true;try{showTab(v[2])}finally{ROUTING=false}setHash(v[2],false);paint();return}}
  openHub(sport,view)}
 function openHub(sport,view,opt={}){
  view=OLDV[view]||view;if(sport==='boxing'&&view==='headlines')view='news';if(sport==='soccer')sport=lastSoc();if(isSoc(sport))lsS('bfs_soc',sport);

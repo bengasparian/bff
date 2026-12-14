@@ -677,3 +677,17 @@ html[data-bfsth="gold"]{--acc:#facc15;--acc-ink:#1a1402;--acc2:#fde68a;--acc3:#f
 .lawl li small{overflow-wrap:anywhere}
 .lawd .bsech{flex-wrap:wrap;row-gap:6px}
 .lcat li b{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a player cell stays a table cell (display:flex on a <td> breaks the row's height and borders) */
+td.bpl{display:table-cell;vertical-align:middle;white-space:nowrap}
+td.bpl>.bface{vertical-align:middle;margin-right:8px}
+td.bpl>span{display:inline-flex;vertical-align:middle;white-space:normal;max-width:calc(100% - 46px)}
+td.bpl .sm2{display:block}
+/* fantasy player page */
+.plx{margin-top:12px}.plx h3{margin:0 0 8px}
+.plline{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.plline div{background:var(--bg2);border-radius:10px;padding:6px 8px;text-align:center}.plline small{display:block;font:700 .68rem var(--cond);letter-spacing:.05em;color:var(--mute)}.plline b{font:800 1.05rem var(--cond)}
+.plsch{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.plsch a{display:flex;flex-direction:column;gap:1px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);color:inherit;text-decoration:none}
+.plsch small{color:var(--mute);font-size:.72rem}.plsch b{font:800 1rem var(--cond)}.plsch em{font-style:normal;font-size:.72rem;font-weight:700}
+.plsch .tough em{color:#ff6b6b}.plsch .soft em{color:#3ddc97}.plsch .avg em{color:var(--mute)}
+.plsch .tough{border-color:color-mix(in srgb,#ff6b6b 45%,var(--line))}.plsch .soft{border-color:color-mix(in srgb,#3ddc97 45%,var(--line))}
