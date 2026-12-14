@@ -873,3 +873,10 @@ details.blearn{padding:8px 14px}details.blearn>summary{cursor:pointer;font:800 .
 #appbar .hasnew::after{content:'';position:absolute;top:6px;right:22%;width:8px;height:8px;border-radius:50%;background:#e11d48;box-shadow:0 0 0 2px var(--bg)}
 @media (prefers-reduced-motion:reduce){.cmexp section,.cmprof,.cmbadge{animation:none}}
 @media (max-width:480px){.cmtop .cmtb{font-size:.56rem;letter-spacing:.01em;min-width:0}.cmtop .cmtb span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+/* the NFL fantasy card in the NBA card's format */
+.nflfch .nfltags{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:2px 0 6px}
+.nflfch .rkline{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+.nflfch .pfacts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.nflfch .pfnfl{margin:0}
+.nflmeta{color:var(--mute);font-size:.88rem;margin:-4px 2px 12px;display:flex;flex-direction:column;gap:2px}
+.nflmeta .pmeta{color:inherit}
