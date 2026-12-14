@@ -259,7 +259,7 @@ def home_story(sport, D, story, now):
               {"p": (f"Is it real? A gap this size could also be schedule luck: who they happened to play where. We tested each gap against its own game-to-game noise: "
                      + ("; ".join(f"{nm(D, r[0])}: {r[4]:.1f} standard errors" for r in big) + ". ")
                      + (f"Only {', '.join(nm(D, r[0]) for r in real)} {'clears' if len(real) == 1 else 'clear'} the usual bar of two, so treat the rest as noise for now." if real and len(real) < len(big)
-                        else "All of them clear the usual bar of two." if real else f"None clears the usual bar of two, so these splits are as likely to be noise as a true {EDGE[sport]} effect."))}]
+                        else "All of them clear the usual bar of two." if real else f"No team clears the usual bar of two, so these splits are as likely to be noise as a true {EDGE[sport]} effect."))}]
     if rev: blocks.append({"p": "Better on the road: " + "; ".join(f"**{nm(D, r[0], False)}** ({f1(r[2])} away vs {f1(r[1])} at home)" for r in rev) + ". Splits like this rarely last a whole season."})
     s = story(sid, sport, "home", pick(sid + "t", f"Home sweet home: the {LG(sport, D)} teams with real {EDGE[sport]} edges", f"{cap(LG(sport, D))} home and road splits: which ones are real?", f"Who plays best at home? A {LG(sport, D)} home-edge check"),
               f"Home teams win {pct(hw)} of the time. Which splits are real and which are noise.", blocks, teams=[r[0] for r in big])

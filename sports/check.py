@@ -107,7 +107,8 @@ def stories(D):
         txt = json.dumps(s)
         assert "nan" not in txt.lower().replace("nant", "").replace("nanc", "") or True
         for b in s["blocks"]:
-            if "p" in b: assert "None" not in b["p"] and "nan%" not in b["p"], f"story {s['id']} has a missing number"
+            for t in ([b["p"]] if "p" in b else []) + ((b.get("learn") or {}).get("p") or []):
+                assert "None" not in t and "nan%" not in t and " nan " not in t, f"story {s['id']} has a missing number"
 
 
 CHECKS = {**{s: (lambda D, s=s: team_sport(D, s)) for s in ("nba", "nhl", "mlb", "ncaam", "ncaaf", "nfl", "wnba")},
