@@ -585,6 +585,15 @@ def build():
     for s in new: s["first"] = first_of.get(s["id"], s["at"]); s.pop("score", None)
     kept = [s for s in old if s["id"] not in ids and s.get("first", s["at"]) >= cut]
     allst = sorted(new + kept, key=lambda s: s["first"], reverse=True)[:400]
+    # every story teaches: how to read each chart (worked through with its own numbers), the idea behind it, and the terms it uses
+    from .explain import enrich
+    DS = {}
+    for s in allst:
+        sp = s.get("sport")
+        if sp not in DS:
+            try: DS[sp] = json.load(open(os.path.join(OUT, f"{sp}.json")))
+            except Exception: DS[sp] = None
+        enrich(s, DS[sp])
     out = {"at": NOW.isoformat(timespec="minutes"), "stories": allst}
     os.makedirs(OUT, exist_ok=True)
     S.dump(out, os.path.join(OUT, "stories.json"))

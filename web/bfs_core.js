@@ -246,7 +246,7 @@ function aiFacts(q){const lo=' '+String(q||'').toLowerCase()+' ',out=[];const f=
   F.forEach(x=>out.push(`UFC: ${x.n}, record ${x.rec||'n/a'}, BFS rating ${Math.round(x.elo)}, UFC record ${x.w}-${x.l}, ${x.wc||''}, last fight ${x.last||'n/a'}.`));
   if(!F.length&&SPW.mma.test(lo)&&(M.upcoming||[])[0]){const e=M.upcoming[0];out.push(`Next UFC event: ${e.name}. `+e.bouts.slice(0,5).map(b=>`${(M.fighters[b.a]||{}).n} vs ${(M.fighters[b.b]||{}).n}: BFS gives ${(M.fighters[b.a]||{}).n} ${Math.round((b.p||.5)*100)}%`).join('; '))}}
  const S=st.D.stories;if(S&&S.stories){const words=lo.split(/[^a-z0-9']+/).filter(w=>w.length>3);const hits=S.stories.filter(s=>words.filter(w=>(s.title+' '+(s.dek||'')).toLowerCase().includes(w)).length>=2).slice(0,2);
-  hits.forEach(s=>out.push(`BFS story (${(SP[s.sport]||{}).n||s.sport}, ${new Date(s.first||s.at).toDateString()}): "${s.title}". ${s.dek||''} ${(s.blocks||[]).filter(b=>b.p).slice(0,2).map(b=>b.p.replace(/\*\*/g,'')).join(' ')}`.slice(0,900)))}
+  hits.forEach(s=>out.push(`BFS story (${(SP[s.sport]||{}).n||s.sport}, ${new Date(s.first||s.at).toDateString()}): "${s.title}". ${s.dek||''} ${(s.blocks||[]).filter(b=>b.p&&!b.x).slice(0,2).map(b=>b.p.replace(/\*\*/g,'')).join(' ')}`.slice(0,900)))}
  return out.join('\n')}
 return {SP,ORDER,TEAMS,SOC,isSoc,lastSoc,bfsOdds3,odds3Bar,SEC,st,data,scoreboard,headlines,bfsOdds,gameCard,chip,logo,etDay,addDays,niceDay,bar,paint,go,openHub,refresh,ov,closeOv,route,render:{},pctS,tid,views,prefetch,aiFacts,ICON,
  showStory(){},showTeam(){},showGame(){},showFighter(){},search:{open(){},results(){}}};   // the show* functions are filled in by bfs_views.js, search by bfs_news.js

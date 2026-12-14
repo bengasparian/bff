@@ -234,8 +234,8 @@ body:not([data-nflx="1"]) #ticker,body:not([data-nflx="1"]) .ctrl,body:not([data
  body.bfs2 main{padding-bottom:110px}
  .hm,.bxt .hm{display:none!important}
  .hm2{display:none!important}
- .bfsov{padding:0!important;align-items:stretch}
- .bfsovbox{border-radius:0!important;width:100%;min-height:100%;padding:52px 14px 90px!important;border:0}
+ .bfsov{padding:0!important;align-items:flex-start}
+ .bfsovbox{border-radius:0!important;width:100%;min-height:100%;height:auto;flex:none;padding:52px 14px 90px!important;border:0}
  .bfsx{position:fixed!important;top:8px;right:10px;z-index:5}
 }
 @media (min-width:761px){.sm2{display:none!important}}
@@ -746,3 +746,11 @@ html[data-bfsth="goat"]{--acc:#facc15;--acc-ink:#1a1402;--acc2:#ff4fd8;--acc3:#f
 .instapp{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:12px 14px;border:1px solid var(--line2);border-radius:14px;background:color-mix(in srgb,var(--acc) 8%,transparent)}
 .instapp b{font:800 1.05rem var(--cond)}.instapp p{flex:1 1 260px;margin:0;color:var(--mute);font-size:.86rem}
 .insto{line-height:1.8;padding-left:1.2em}
+/* ---- story teaching notes */
+.blearn{margin:10px 0 18px;padding:12px 14px 4px;border-left:4px solid var(--acc2);background:color-mix(in srgb,var(--acc2) 8%,var(--bg2));border-radius:0 12px 12px 0}
+.blearn>b{display:block;font:800 .8rem var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--acc2);margin-bottom:4px}
+.blearn p{font-size:.96rem!important;line-height:1.55!important;margin:0 0 9px}
+.bterms{margin:12px 0 6px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;display:grid;gap:8px}
+.bterms .btt{font:800 .8rem var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.bterms div{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:10px}.bterms dt{font-weight:800}.bterms dd{margin:0;color:var(--mute)}
+@media(max-width:600px){.bterms div{grid-template-columns:1fr;gap:2px}}
