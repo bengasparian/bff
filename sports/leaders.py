@@ -140,6 +140,9 @@ def build():
     awards.add(res)
     S.dump(res, os.path.join(OUT, "leaders.json"))
     print("leaders:", {k: (len(v.get("cats", [])), len(v.get("awards", []))) for k, v in res["sports"].items()}, "failures:", S.STATS["fail"][:6])
+    from . import advanced
+    try: advanced.build()
+    except Exception as e: print("advanced stats failed:", e)
 
 
 if __name__ == "__main__":

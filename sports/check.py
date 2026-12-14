@@ -79,6 +79,21 @@ def leaders(D):
                 assert all(x not in str(r.get("line", "")) for x in ("nan", "None", "inf")), f"{k} {a['k']}: {r['n']} has a bad stat line"
 
 
+def adv(D):
+    """advanced stats: values finite, percentiles 0-100, past-season rows the width of their header"""
+    assert D.get("players") and len(D["players"]) >= 50, "too few players"
+    for e, p in D["players"].items():
+        assert p.get("n"), f"{e}: no name"
+        for k, v in p["s"].items():
+            assert math.isfinite(v[0]), f"{p['n']} {k}: not a number"
+            assert v[1] is None or 0 <= v[1] <= 100, f"{p['n']} {k}: percentile {v[1]}"
+    H = D.get("hist")
+    if H:
+        n = len(H["cols"])
+        for e, rows in H["rows"].items():
+            for r in rows: assert len(r) == n and all(x is None or isinstance(x, str) or math.isfinite(x) for x in r), f"{e}: bad past-season row {r}"
+
+
 def fantasy(D, s):
     P = D["players"]; assert len(P) >= 100, f"only {len(P)} players"
     for p in P:
@@ -114,6 +129,7 @@ def stories(D):
 CHECKS = {**{s: (lambda D, s=s: team_sport(D, s)) for s in ("nba", "nhl", "mlb", "ncaam", "ncaaf", "nfl", "wnba")},
           **{f"{s}_fantasy": (lambda D, s=s: fantasy(D, s)) for s in ("nba", "nhl", "mlb")},
           **{s: (lambda D, s=s: soccer(D, s)) for s in ("epl", "laliga", "bund", "seriea", "ligue1", "mls")},
+          **{f"adv_{s}": adv for s in ("nba", "wnba", "nfl", "nhl")},
           "mma": mma, "boxing": boxing, "stories": stories, "leaders": leaders}
 
 for name, fn in CHECKS.items():

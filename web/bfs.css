@@ -786,3 +786,15 @@ html[data-bfsth="goat"]{--acc:#facc15;--acc-ink:#1a1402;--acc2:#ff4fd8;--acc3:#f
 .btalk{font:800 1rem var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--acc2);margin:14px 0 4px}
 .bvoice{display:block;font-size:.74rem;color:var(--mute);font-style:italic}
 details.blearn{padding:8px 14px}details.blearn>summary{cursor:pointer;font:800 .8rem var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--acc2)}details.blearn[open]>summary{margin-bottom:6px}
+/* advanced stats and past seasons on the profile card */
+.pfadv .bfsst{border-color:color-mix(in srgb,var(--acc) 55%,var(--line));background:color-mix(in srgb,var(--acc) 8%,var(--panel))}
+.bfstag{font:800 .62rem var(--cond);letter-spacing:.06em;font-style:normal;background:var(--acc);color:#000;border-radius:4px;padding:0 4px;margin-left:3px;vertical-align:1px}
+.pftabs,.pffilt{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.pftabs button,.pfseg button{font:700 .78rem var(--cond);letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--line);background:var(--panel);color:var(--mute);border-radius:999px;padding:5px 11px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.pftabs button.on,.pfseg button.on{background:var(--acc);color:#000;border-color:var(--acc)}
+.pfseg{display:inline-flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:999px}
+.pfseg button{border:0;padding:4px 10px}
+.pfpane{animation:pfin .25s ease}
+.pftot td{border-top:2px solid var(--line2)}
+@keyframes pfin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pfpane{animation:none}}
