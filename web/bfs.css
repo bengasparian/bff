@@ -992,3 +992,14 @@ body[data-tab=players] #ticker,body[data-tab=help] #ticker,body[data-tab=draft] 
 .hcsw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
 .hcsw:checked{background:var(--acc)}.hcsw:checked::after{transform:translateX(18px)}
 .nwrap2.noside{display:block}
+/* knowledge games */
+.trbar{height:4px;border-radius:3px;background:var(--line);overflow:hidden;margin:0 0 14px}.trbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--acc),#22d3ee);transition:width .25s linear}
+.trhd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.trd{font:800 .7rem var(--cond);letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 10px}
+.trd.d1{background:#16a34a33;color:#4ade80}.trd.d2{background:#eab30833;color:#facc15}.trd.d3{background:#e11d4833;color:#fb7185}
+.trex{min-height:2.6em;margin-top:12px;font-size:.9rem;color:var(--mute);text-align:center}.trex b{color:var(--ink)}
+.tro button{transition:transform .12s,background .2s,border-color .2s}.tro button.good{animation:cmpop .35s ease}.tro button.bad{animation:shake .35s ease}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.hltier{font:700 .72rem var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);text-align:center;margin:-4px 0 10px}
+.hlrow.good .hlc:last-child{border-color:#22c55e;box-shadow:0 0 0 2px #22c55e55}.hlrow.bad .hlc:last-child{border-color:#ef4444;box-shadow:0 0 0 2px #ef444455}
+.hlc img{width:44px;height:44px;object-fit:contain}

@@ -298,53 +298,109 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function card(el,html){el.innerHTML=`<div class="pq">${html}</div>`}
 
 // ---- Higher or Lower
+// ---- Guess the Player
+
+// ---- the knowledge-game question bank: real, current numbers from BFS (leaders, award races, team ratings, advanced stats) and
+// the history in Moments, in many question types, with easy, medium and hard versions (closer choices, deeper players)
+const LGN={nfl:'NFL',nba:'NBA',nhl:'NHL',mlb:'MLB',wnba:'WNBA',ncaaf:'college football',ncaam:'college basketball',epl:'Premier League',laliga:'La Liga',bund:'Bundesliga',seriea:'Serie A',ligue1:'Ligue 1',mls:'MLS'};
+const lsOf=sp=>sp==='all'?['nfl','nba','nhl','mlb','wnba','ncaaf','ncaam','epl','laliga','bund','seriea','ligue1','mls']:sp==='soccer'?['epl','laliga','bund','seriea','ligue1','mls']:sp==='college'?['ncaaf','ncaam']:[sp];
+const catName=c=>String(c.n||'').replace(/^Average /,'').replace(/^3 points field goal percentage$/,'3-point percentage').replace(/Free Throws Percentage/,'free-throw percentage').toLowerCase();
+const low=c=>/goals against|earned run|walks plus hits|personal fouls/i.test(c.n||'');     // categories where lower leads
+const pick3=(L,a,n=3)=>shuffle(L.filter(x=>x!==a)).slice(0,n);
+const uniq=a=>[...new Set(a)];
+async function qbank(sp){const LS_=lsOf(sp);const [L,Ds,ADV]=await Promise.all([B.data('leaders'),Promise.all(LS_.map(s=>B.data(s).catch(()=>null))),Promise.all(['nba','nfl','nhl'].filter(s=>LS_.includes(s)).map(s=>B.data('adv_'+s).then(a=>[s,a]).catch(()=>[s,null])))]);
+ const Q=[];let TY='';const add=(d,q,a,o,ex,s)=>{o=uniq(o);if(o.length<2||!o.includes(a))return;Q.push({d,q,a,o:shuffle(o),ex,s,ty:TY})};
+ LS_.forEach((s,i)=>{const X=L&&L.sports&&L.sports[s],D=Ds[i],lg=LGN[s];
+  // leaders: who leads, who ranks Nth, how much, who has more, which team
+  (X&&X.cats||[]).filter(c=>(c.rows||[]).length>=6&&!/kickoff|punt|personal fouls|^points$|double double|total points|interception yards/i.test(c.n||'')).forEach(c=>{const R=c.rows,cn=catName(c),nm=R.map(r=>r.n),rate=/percent|average|per game|rating|per inning|era$/i.test(c.n||'');
+   TY='lead';add(1,`Who leads the ${lg} in ${cn}?`,R[0].n,[R[0].n,...pick3(nm.slice(1,6))],`${R[0].n} (${R[0].tm||''}): ${R[0].dv}`,s);
+   const k=2+Math.floor(Math.random()*3);TY='rank';if(R[k])add(3,`Who ranks ${qord(k+1)} in the ${lg} in ${cn}?`,R[k].n,[R[k].n,...pick3(nm.slice(0,Math.min(9,R.length)),R[k].n)],`${R[k].n}: ${R[k].dv} (${qord(k+1)})`,s);
+   const j=Math.floor(Math.random()*Math.min(8,R.length)),r=R[j],vals=uniq(R.map(x=>x.dv)).filter(v=>v!==r.dv);
+   TY='value';if(vals.length>=3)add(2,`${r.n} (${r.tm||''}): how much in ${cn}?`,r.dv,[r.dv,...shuffle(vals.slice(Math.max(0,j-3),j+4)).slice(0,3)],`${r.n}: ${r.dv}${', '+qord(j+1)} in the ${lg}`,s);
+   const a=Math.floor(Math.random()*(R.length-1)),b=Math.min(R.length-1,a+1+Math.floor(Math.random()*2));if(R[a].dv!==R[b].dv){const hi=low(c)?(R[a].v<R[b].v?R[a]:R[b]):(R[a].v>R[b].v?R[a]:R[b]);
+    TY='pair';add(b-a<=1?3:2,rate?`${low(c)?'Lower':'Higher'} ${cn}: ${R[a].n} or ${R[b].n}?`:`More ${cn}: ${R[a].n} or ${R[b].n}?`,hi.n,[R[a].n,R[b].n],`${R[a].n} ${R[a].dv} · ${R[b].n} ${R[b].dv}`,s)}
+   const t=R[Math.min(R.length-1,3+Math.floor(Math.random()*Math.max(1,R.length-3)))];if(t&&t.tm&&D&&D.teams){const tn=ab=>{const m=Object.values(D.teams).find(x=>x.ab===ab);return m?m.n:ab};
+    const others=shuffle(Object.values(D.teams).map(x=>x.n).filter(n=>n!==tn(t.tm))).slice(0,3);TY='team';add(2,`Which team does ${t.n} play for?`,tn(t.tm),[tn(t.tm),...others],`${t.n} plays for the ${tn(t.tm)}`,s)}});
+  // award races and winners
+  TY='award';(X&&X.awards||[]).forEach(w=>{const nm=String(w.n||'').replace(/ ladder$/,'');
+   if((w.rows||[]).length>=5){const R=w.rows;add(2,`Who is No. 1 in BFS's ${lg} ${nm} race right now?`,R[0].n,[R[0].n,...pick3(R.slice(1,6).map(x=>x.n))],`${R[0].n} leads: ${R[0].line||''}`,s);
+    if(R[2])add(3,`Who is No. 3 in BFS's ${lg} ${nm} race?`,R[2].n,[R[2].n,...pick3(R.slice(0,7).map(x=>x.n),R[2].n)],`No. 3: ${R[2].n}`,s)}
+   (w.winners||[]).forEach(x=>{const pool_=(w.winners||[]).map(y=>y.w).concat(x.also||[]).map(z=>String(z).replace(/ \(.*$/,''));if(uniq(pool_).length>=3)add(2,`Who won the ${w.season||''} ${x.n}?`.replace('  ',' '),x.w,[x.w,...pick3(uniq(pool_),x.w)],`${x.w}${x.tm?' ('+x.tm+')':''}`,s)})});
+  // teams: ratings, records, luck, schedule
+  TY='teams';if(D&&D.order&&D.order.length>=8){const T=D.order.map(t=>Object.assign({id:t},D.teams[t])),nm=T.map(t=>t.n);
+   add(1,`Who is No. 1 in BFS ${lg} Power right now?`,T[0].n,[T[0].n,...pick3(nm.slice(1,8))],`${T[0].n}: ${sgn(T[0].P)} BFS Power`,s);
+   const by=(k,dir)=>T.filter(t=>t[k]!=null).sort((a,b)=>dir*(b[k]-a[k]));
+   const off=by('off',1),def=by('def',1),lk=by('luck',1),so=by('sos',1);
+   if(off.length>5)add(2,`Which ${lg} team has the best offense by BFS's ratings (scoring vs average, schedule removed)?`,off[0].n,[off[0].n,...pick3(off.slice(1,7).map(t=>t.n))],`${off[0].n}: ${sgn(off[0].off)} a game`,s);
+   if(def.length>5)add(2,`Which ${lg} team has the best defense by BFS's ratings?`,def[0].n,[def[0].n,...pick3(def.slice(1,7).map(t=>t.n))],`${def[0].n}: ${sgn(def[0].def)} a game`,s);
+   if(lk.length>5)add(3,`Which ${lg} team has won the most games beyond what its scoring margin predicts (the "luckiest")?`,lk[0].n,[lk[0].n,...pick3(lk.slice(1,8).map(t=>t.n))],`${lk[0].n}: ${sgn(lk[0].luck)} wins vs expected`,s);
+   if(so.length>5)add(3,`Which ${lg} team has faced the toughest schedule so far by BFS Power?`,so[0].n,[so[0].n,...pick3(so.slice(1,8).map(t=>t.n))],`${so[0].n}: opponents average ${sgn(so[0].sos)}`,s);
+   const r=T[Math.floor(Math.random()*Math.min(T.length,20))];if(r.rec){const recs=uniq(T.map(t=>t.rec).filter(x=>x&&x!==r.rec));if(recs.length>=3)add(2,`${r.n}: what is their record?`,r.rec,[r.rec,...shuffle(recs.filter(x=>Math.abs(+String(x).split('-')[0]-+String(r.rec).split('-')[0])<=3)).slice(0,3)],`${r.n}: ${r.rec}`,s)}
+   const a=T[Math.floor(Math.random()*Math.min(T.length,16))],b=T[Math.floor(Math.random()*Math.min(T.length,16))];if(a!==b&&a.P!=null&&b.P!=null)add(Math.abs(a.P-b.P)<2?3:2,`Who is better by BFS Power: ${a.n} or ${b.n}?`,a.P>b.P?a.n:b.n,[a.n,b.n],`${a.n} ${sgn(a.P)} · ${b.n} ${sgn(b.P)}`,s)}});
+ // advanced stats
+ TY='adv';ADV.forEach(([s,A])=>{if(!A||!A.players)return;const P_=Object.values(A.players).filter(p=>p.q);const lg=LGN[s];
+  const top=(k,f)=>P_.filter(p=>p.s&&p.s[k]&&(!f||f(p))).sort((a,b)=>b.s[k][0]-a.s[k][0]);
+  const ask=(k,label,f,fmtv)=>{const L_=top(k,f);if(L_.length<8)return;add(3,`Who leads the ${lg} in ${label} this season (among regulars)?`,L_[0].n,[L_[0].n,...pick3(L_.slice(1,7).map(p=>p.n))],`${L_[0].n}: ${fmtv(L_[0].s[k][0])}`,s)};
+  if(s==='nba'){ask('vorp','VORP (value over a replacement player)',null,v=>v.toFixed(1));ask('bpm','Box Plus/Minus',null,v=>(v>0?'+':'')+v.toFixed(1));ask('ts','true shooting %',null,v=>(100*v).toFixed(1)+'%')}
+  if(s==='nfl'){ask('epa_db','EPA per dropback (QBs)',p=>p.pos==='QB',v=>v.toFixed(2));ask('wopr','WOPR (receiver opportunity)',p=>p.pos==='WR'||p.pos==='TE',v=>v.toFixed(2));ask('havoc','BFS havoc plays',p=>['DL','LB','DB'].includes(p.pos),v=>String(v))}
+  if(s==='nhl'){ask('p60','points per 60 minutes',p=>p.pos==='F',v=>v.toFixed(2));ask('gsaa','goals saved above average (goalies)',p=>p.pos==='G',v=>v.toFixed(1))}});
+ // history: the Moments, by year
+ if(sp==='all'||['nfl','nba','nhl','mlb','soccer','wnba','college','mma','boxing'].includes(sp)){const SPOF={'🏈':['nfl','college'],'🏀':['nba','wnba','college'],'🏒':['nhl'],'⚾':['mlb'],'⚽':['soccer'],'🥊':['mma','boxing']};
+  TY='hist';MOMENTS.forEach(m=>{const y=+(String(m[4]).match(/(\d{4})$/)||[])[1];if(!y||(sp!=='all'&&!(SPOF[m[3]]||[]).includes(sp)))return;
+   const o=uniq([y,...shuffle([y-8,y-5,y-3,y-2,y-1,y+1,y+2,y+3,y+5,y+8]).slice(0,3)]).map(String);add(m[1]>=5000?3:2,`${m[2]}: what year? ${m[5]}`,String(y),o,`${m[2]}: ${m[4]}`,'hist')})}
+ return Q}
+// ten questions: 3 warm-ups, 4 pros, 3 experts, never more than two of one kind and never the same question twice
+function quizSet(Q,n=10){const out=[],used=new Set(),per={};const ok=q=>!used.has(q.q)&&(per[q.ty]||0)<2;
+ const take=(L,k)=>{for(const q of shuffle(L.slice())){if(k<=0||out.length>=n)break;if(!ok(q))continue;used.add(q.q);per[q.ty]=(per[q.ty]||0)+1;out.push(q);k--}};
+ take(Q.filter(q=>q.d===1),3);take(Q.filter(q=>q.d===2),4);take(Q.filter(q=>q.d===3),3);if(out.length<n){Object.keys(per).forEach(k=>per[k]=0);take(Q,n-out.length)}
+ return out.sort((a,b)=>a.d-b.d)}
+const sgn=v=>(v>0?'+':'')+(+v).toFixed(1);
+const qord=n=>n+(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'})[n%10]||'th');
+const DL=['','Warm-up','Pro','Expert'];
+// ---- Trivia Blitz: 10 questions, warm-ups first, experts last, 90 seconds
+function TR(el,done,hud,sp){let alive=true,score=0,i=0,end=0,timer=0,streak=0;
+ (async()=>{const Q=await qbank(sp);const qs=quizSet(Q,10);if(qs.length<5){card(el,'<p>Not enough live numbers for this sport right now. Try All sports.</p>');return}
+  end=performance.now()+90000;
+  const clock=()=>{if(!alive)return;const left=Math.max(0,Math.ceil((end-performance.now())/1000));hud(`${left}s · ${i}/${qs.length} · ${score} pts`);const b=el.querySelector('.trbar i');if(b)b.style.width=(100*left/90)+'%';if(left<=0){alive=false;done(score,`${score/10} right before the clock ran out.`);return}timer=setTimeout(clock,250)};clock();
+  const ask=()=>{if(!alive)return;if(i>=qs.length){alive=false;clearTimeout(timer);done(score,`${score/10} of ${qs.length} right.`);return}const q=qs[i];
+   card(el,`<div class="trbar"><i></i></div><div class="trhd"><span class="trd d${q.d}">${DL[q.d]}</span><span class="bmut">Question ${i+1} of ${qs.length}${streak>1?` · ${streak} in a row 🔥`:''}</span></div><div class="trq">${E(q.q)}</div><div class="tro">${q.o.map(o=>`<button class="ghost" type="button" data-o="${E(o)}">${E(o)}</button>`).join('')}</div><div class="trex" aria-live="polite"></div>`);
+   el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const ok=b.dataset.o===q.a;b.classList.add(ok?'good':'bad');if(ok){score+=10;streak++}else{streak=0;const r=[...el.querySelectorAll('[data-o]')].find(x=>x.dataset.o===q.a);if(r)r.classList.add('good')}
+    el.querySelectorAll('[data-o]').forEach(x=>x.disabled=true);const ex=el.querySelector('.trex');if(ex&&q.ex)ex.innerHTML=`<b>${ok?'Right.':'Not quite.'}</b> ${E(q.ex)}`;i++;setTimeout(ask,ok?1100:1900)})};
+  ask()})();return {stop(){alive=false;clearTimeout(timer)}}}
+
+// ---- Higher or Lower: real stat lines from the league leaders; the pairs get closer as your streak grows
 function HL(el,done,hud,sp){let streak=0,alive=true;
- (async()=>{const P=await pool(sp);
-  const stats=[{n:'BFS Power',u:o=>o.m.P,f:v=>BFSC.sgn(v,2),src:'teams',sub:o=>`${B.SP[o.s].s||B.SP[o.s].n} · ${o.m.rec}`},{n:'Wins this season',u:o=>o.m.w,f:v=>v,src:'teams',filter:o=>o.m.w!=null&&!B.isSoc(o.s),sub:o=>`${B.SP[o.s].s||B.SP[o.s].n}`},
-   {n:'Points this season',u:o=>o.m.pts,f:v=>v,src:'teams',filter:o=>B.isSoc(o.s)&&o.m.pts!=null,sub:o=>B.SP[o.s].n},{n:'Fantasy points per game',u:p=>p.fp,f:v=>(+v).toFixed(1),src:'players',sub:p=>`${(p.s||'').toUpperCase()} · ${p.tm||''} ${p.pos||''}`}];
-  const draw=()=>{if(!alive)return;const OK=stats.map(S=>[S,(S.src==='teams'?P.teams:P.players).filter(o=>(!S.filter||S.filter(o))&&S.u(o)!=null)]).filter(x=>x[1].length>=2);
-   if(!OK.length){card(el,'<p>Not enough numbers for this sport right now. Pick another sport.</p>');return}const [S,L]=rnd(OK);
-   const sameSport=S.src==='teams'?rnd(L).s:null;let L2=sameSport?L.filter(o=>o.s===sameSport):L;if(L2.length<2)L2=L;let a=rnd(L2),b=rnd(L2),k=0;while((b===a||S.u(a)===S.u(b))&&k++<30)b=rnd(L2);
-   const name=o=>o.n,img=o=>o.logo?`<img src="${E(o.logo)}" alt="" loading="lazy" onerror="this.remove()">`:'';
+ (async()=>{const LS_=lsOf(sp);const [L,Ds]=await Promise.all([B.data('leaders'),Promise.all(LS_.map(s=>B.data(s).catch(()=>null)))]);
+  const sets=[];LS_.forEach((s,i)=>{const X=L&&L.sports&&L.sports[s];(X&&X.cats||[]).filter(c=>(c.rows||[]).length>=10&&!/kickoff/i.test(c.n||'')).forEach(c=>sets.push({lab:`${LGN[s]} · ${c.n}`,items:c.rows.map((r,k)=>({n:r.n,sub:`${r.tm||''} · ${qord(k+1)} in the ${LGN[s]}`,v:r.v,dv:r.dv,img:null}))}));
+   const D=Ds[i];if(D&&D.order&&D.order.length>=10){const T=D.order.map(t=>D.teams[t]);sets.push({lab:`${LGN[s]} · BFS Power`,items:T.map((t,k)=>({n:t.n,sub:`${t.rec||''} · No. ${k+1}`,v:t.P,dv:sgn(t.P),img:t.logo}))});
+    const off=T.filter(t=>t.off!=null).sort((a,b)=>b.off-a.off);if(off.length>=10)sets.push({lab:`${LGN[s]} · BFS offense rating`,items:off.map((t,k)=>({n:t.n,sub:`No. ${k+1} offense`,v:t.off,dv:sgn(t.off),img:t.logo}))})}});
+  if(!sets.length){card(el,'<p>Not enough live numbers for this sport right now.</p>');return}
+  const draw=()=>{if(!alive)return;const S=rnd(sets),N=S.items.length,gap=streak<3?5+Math.floor(Math.random()*6):streak<7?2+Math.floor(Math.random()*3):1;
+   let i=Math.floor(Math.random()*Math.max(1,N-gap)),a=S.items[i],b=S.items[Math.min(N-1,i+gap)];if(Math.random()<.5)[a,b]=[b,a];if(a.v===b.v){setTimeout(draw,0);return}
+   const img=o=>o.img?`<img src="${E(o.img)}" alt="" loading="lazy" onerror="this.remove()">`:'';
    hud(`Streak ${streak} · ${Math.min(150,streak*10)} pts`);
-   card(el,`<div class="hlstat">${E(S.n)}</div><div class="hlrow"><div class="hlc">${img(a)}<b>${E(name(a))}</b><small>${E(S.sub(a))}</small><span class="hlv">${E(String(S.f(S.u(a))))}</span></div><div class="hlvs">vs</div><div class="hlc">${img(b)}<b>${E(name(b))}</b><small>${E(S.sub(b))}</small><span class="hlv">?</span></div></div>
+   card(el,`<div class="hlstat">${E(S.lab)}</div><div class="hltier">${streak<3?'Warm-up: far apart':streak<7?'Pro: getting close':'Expert: neighbors in the rankings'}</div><div class="hlrow"><div class="hlc">${img(a)}<b>${E(a.n)}</b><small>${E(a.sub)}</small><span class="hlv">${E(String(a.dv))}</span></div><div class="hlvs">vs</div><div class="hlc">${img(b)}<b>${E(b.n)}</b><small>${E(b.sub.replace(/ · .*$/,''))}</small><span class="hlv">?</span></div></div>
    <div class="pgbtns"><button class="btn" data-hl="1" type="button">Higher</button><button class="btn" data-hl="-1" type="button">Lower</button></div>`);
-   el.querySelectorAll('[data-hl]').forEach(x=>x.onclick=()=>{const up=+x.dataset.hl>0,ok=up?S.u(b)>S.u(a):S.u(b)<S.u(a);el.querySelectorAll('.hlv')[1].textContent=String(S.f(S.u(b)));el.querySelectorAll('[data-hl]').forEach(y=>y.disabled=true);
-    el.querySelector('.hlrow').classList.add(ok?'good':'bad');if(ok){streak++;if(streak>=15){setTimeout(()=>done(150,'A perfect 15 in a row.'),700);return}setTimeout(draw,800)}else setTimeout(()=>done(streak*10,`${streak} in a row.`),1000)})};
+   el.querySelectorAll('[data-hl]').forEach(x=>x.onclick=()=>{const up=+x.dataset.hl>0,ok=up?b.v>a.v:b.v<a.v;el.querySelectorAll('.hlv')[1].textContent=String(b.dv);el.querySelectorAll('.hlc small')[1].textContent=b.sub;el.querySelectorAll('[data-hl]').forEach(y=>y.disabled=true);
+    el.querySelector('.hlrow').classList.add(ok?'good':'bad');if(ok){streak++;if(streak>=15){setTimeout(()=>done(150,'A perfect 15 in a row.'),800);return}setTimeout(draw,1000)}else setTimeout(()=>done(streak*10,`${streak} in a row.`),1300)})};
   draw()})();return {stop(){alive=false}}}
 
-// ---- Guess the Player
+// ---- Guess the Player: clues from where he ranks among the leaders, the obscure ones first
 function GP(el,done,hud,sp){let alive=true;
- (async()=>{const P=await pool(sp);const L=P.players.filter(p=>p.n&&p.tm);if(!L.length){card(el,'<p>Player data is not loaded right now.</p>');return}
-  const p=rnd(L.slice(0,150));const SK={nba:['PTS','REB','AST'],nhl:['G','A','SOG','W','SV%'],mlb:['HR','RBI','AVG','W','ERA','K'],nfl:['GP']}[p.s]||[];
-  const line=SK.filter(k=>(p.season||{})[k]!=null).slice(0,3).map(k=>`${k} ${(+p.season[k]).toFixed(k==='AVG'||k==='SV%'?3:k==='ERA'?2:1)}`).join(' · ');
-  const statTxt=(line?`This season: ${line}${p.s==='nba'?' a game':''}`:'')+(p.fp!=null?` · ${(+p.fp).toFixed(1)} fantasy points a game`:'');
-  const clues=[`${p.s.toUpperCase()} · ${p.pos||'player'}`,`Plays for ${p.tm}`,statTxt+(p.rk_pa?` · ranked ${p.rk_pa} in BFS fantasy`:''),`Initials: ${p.n.split(' ').map(x=>x[0]).join('. ')}.`,`Last name has ${p.n.split(' ').slice(-1)[0].length} letters and starts with ${p.n.split(' ').slice(-1)[0][0]}`];
-  let shown=1;const pts=()=>Math.max(20,100-(shown-1)*20);
-  const paint=(msg)=>{if(!alive)return;hud(`Clue ${shown}/5 · worth ${pts()} pts`);
-   card(el,`<ol class="gpc">${clues.slice(0,shown).map(c=>`<li>${E(c)}</li>`).join('')}</ol><div class="gpin"><input id="gpq" placeholder="Type a name" autocomplete="off"><div id="gpac" class="gpac"></div></div>${msg?`<p class="bmut">${msg}</p>`:''}<div class="pgbtns"><button class="ghost" id="gpmore" type="button"${shown>=5?' disabled':''}>Next clue</button><button class="ghost" id="gpgive" type="button">Give up</button></div>`);
+ (async()=>{const LS_=lsOf(sp).filter(s=>!['ncaam','ncaaf'].includes(s)||sp==='college');const [L,Ds]=await Promise.all([B.data('leaders'),Promise.all(LS_.map(s=>B.data(s).catch(()=>null)))]);
+  const by={};LS_.forEach((s,i)=>{const X=L&&L.sports&&L.sports[s];(X&&X.cats||[]).filter(c=>!/kickoff|personal fouls/i.test(c.n||'')).forEach(c=>(c.rows||[]).forEach((r,k)=>{const key=s+'|'+r.n;const o=by[key]=by[key]||{s,n:r.n,tm:r.tm,pos:r.pos,id:r.id,D:Ds[i],ranks:[]};o.ranks.push({c:c.n,k:k+1,dv:r.dv})}))});
+  const C=Object.values(by).filter(o=>o.ranks.length>=2&&o.tm);if(C.length<10){card(el,'<p>Not enough live numbers for this sport right now. Try All sports.</p>');return}
+  const p=rnd(C),lg=LGN[p.s],team=p.D&&Object.values(p.D.teams||{}).find(t=>t.ab===p.tm),R=p.ranks.slice().sort((a,b)=>b.k-a.k);
+  const clues=[`Ranks ${qord(R[0].k)} in the ${lg} in ${R[0].c.toLowerCase()} (${R[0].dv})`,`Ranks ${qord(R[1].k)} in ${R[1].c.toLowerCase()} (${R[1].dv})`,
+   ...(R[2]?[`Ranks ${qord(R[2].k)} in ${R[2].c.toLowerCase()} (${R[2].dv})`]:[]),p.pos?`Position: ${p.pos}`:`Plays in the ${lg}`,team&&team.conf?`His team plays in the ${team.conf}`:`League: ${lg}`,`Team: ${team?team.n:p.tm}`,`Initials: ${p.n.split(' ').map(x=>x[0]).join('. ')}.`];
+  const names=uniq(Object.values(by).map(o=>o.n));let shown=1;const pts=()=>Math.max(20,100-(shown-1)*15);
+  const paint=msg=>{if(!alive)return;hud(`Clue ${shown}/${clues.length} · worth ${pts()} pts`);
+   card(el,`<ol class="gpc">${clues.slice(0,shown).map(c=>`<li>${E(c)}</li>`).join('')}</ol><div class="gpin"><input id="gpq" placeholder="Type a name" autocomplete="off"><div id="gpac" class="gpac"></div></div>${msg?`<p class="bmut">${msg}</p>`:''}<div class="pgbtns"><button class="ghost" id="gpmore" type="button"${shown>=clues.length?' disabled':''}>Next clue (−15)</button><button class="ghost" id="gpgive" type="button">Give up</button></div>`);
    const q=$('gpq'),ac=$('gpac');q.focus();
-   q.oninput=()=>{const v=q.value.toLowerCase().trim();ac.innerHTML=v.length<2?'':L.filter(x=>x.n.toLowerCase().includes(v)).slice(0,6).map(x=>`<button type="button" data-n="${E(x.id)}">${E(x.n)} <small>${E(x.s.toUpperCase())} ${E(x.tm)}</small></button>`).join('');
-    ac.querySelectorAll('[data-n]').forEach(bn=>bn.onclick=()=>{if(String(bn.dataset.n)===String(p.id)){done(pts(),`${p.n}, in ${shown} clue${shown>1?'s':''}.`)}else{if(shown<5)shown++;paint(`Not ${E(bn.textContent.split(' ').slice(0,2).join(' '))}.`)}})};
-   $('gpmore').onclick=()=>{shown=Math.min(5,shown+1);paint()};$('gpgive').onclick=()=>done(0,`It was ${p.n} (${p.tm}).`)};
+   q.oninput=()=>{const v=q.value.toLowerCase().trim();ac.innerHTML=v.length<2?'':names.filter(x=>x.toLowerCase().includes(v)).slice(0,6).map(x=>`<button type="button" data-n="${E(x)}">${E(x)}</button>`).join('');
+    ac.querySelectorAll('[data-n]').forEach(bn=>bn.onclick=()=>{if(bn.dataset.n===p.n){done(pts(),`${p.n}, in ${shown} clue${shown>1?'s':''}.`)}else{if(shown<clues.length)shown++;paint(`Not ${E(bn.dataset.n)}.`)}})};
+   $('gpmore').onclick=()=>{shown=Math.min(clues.length,shown+1);paint()};$('gpgive').onclick=()=>done(0,`It was ${p.n} (${team?team.n:p.tm}).`)};
   paint()})();return {stop(){alive=false}}}
-
-// ---- Trivia Blitz: questions computed from today's data
-function TR(el,done,hud,sp){let alive=true,score=0,i=0,end=0,timer=0;
- (async()=>{const P=await pool(sp);const Q=[];
-  P.T.forEach((s,k)=>{const D=P.Ds[k];if(!D||!D.order||D.order.length<4)return;const nm=t=>D.teams[t].n,lab=B.SP[s].s||B.SP[s].n;
-   const opts=a=>shuffle([a,...shuffle(D.order.filter(t=>t!==a).slice(0,12)).slice(0,3)]).map(nm);
-   Q.push({q:`Who is No. 1 in BFS ${lab} Power right now?`,a:nm(D.order[0]),o:opts(D.order[0])});
-   if(!B.isSoc(s)&&D.teams[D.order[0]].w!=null){const bw=D.order.slice().sort((x,y)=>(D.teams[y].w-D.teams[y].l)-(D.teams[x].w-D.teams[x].l))[0];Q.push({q:`Which ${lab} team has the best record (wins minus losses)?`,a:nm(bw),o:opts(bw)})}
-   if(B.isSoc(s)){const lp=D.order.slice().sort((x,y)=>(D.teams[y].pts-D.teams[x].pts)||(D.teams[y].gd-D.teams[x].gd))[0];Q.push({q:`Who is top of the ${B.SP[s].n} table on points?`,a:nm(lp),o:opts(lp)})}
-   const lo=D.order[D.order.length-1];Q.push({q:`Who is last in BFS ${lab} Power?`,a:nm(lo),o:opts(lo)})});
-  PLAYS.forEach(s=>{const L=P.players.filter(p=>p.s===s);if(L.length<8)return;const b=L.slice().sort((x,y)=>y.fp-x.fp)[0];Q.push({q:`Who leads ${s.toUpperCase()} players in ${s==='nfl'?'fantasy points per game (PPR)':'BFS fantasy points per game'}?`,a:b.n,o:shuffle([b.n,...shuffle(L.slice(1,25)).slice(0,3).map(x=>x.n)])})});
-  const qs=shuffle(Q).slice(0,10);end=performance.now()+60000;
-  const clock=()=>{if(!alive)return;const left=Math.max(0,Math.ceil((end-performance.now())/1000));hud(`${left}s · ${i}/10 · ${score} pts`);if(left<=0){alive=false;done(score,`${score/10} right in 60 seconds.`);return}timer=setTimeout(clock,250)};clock();
-  const ask=()=>{if(!alive)return;if(i>=qs.length){alive=false;clearTimeout(timer);done(score,`${score/10} of ${qs.length} right.`);return}const q=qs[i];
-   card(el,`<div class="trq">${E(q.q)}</div><div class="tro">${[...new Set(q.o)].map(o=>`<button class="ghost" type="button" data-o="${E(o)}">${E(o)}</button>`).join('')}</div>`);
-   el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const ok=b.dataset.o===q.a;b.classList.add(ok?'good':'bad');if(ok)score+=10;else{const r=[...el.querySelectorAll('[data-o]')].find(x=>x.dataset.o===q.a);if(r)r.classList.add('good')}el.querySelectorAll('[data-o]').forEach(x=>x.disabled=true);i++;setTimeout(ask,ok?450:900)})};
-  ask()})();return {stop(){alive=false;clearTimeout(timer)}}}
 
 // ---- Daily Grid (NBA): rows are teams, columns are stat lines; one puzzle a day, the same for everyone
 function GR(el,done,hud){let alive=true;
@@ -389,12 +445,12 @@ async function savePicks(day,mine,games,odds){if(!signedIn()||!(await rulesLive(
  for(const [k,w] of Object.entries(mine)){const x=games.find(y=>y.s+':'+y.g.id===k);if(!x)continue;const o=odds(x);W2.push(upd(`picks/${uid()}/p/${k.replace(':','_')}`,{s:x.s,g:String(x.g.id),w,p:o?(w==='h'?o.h:w==='a'?o.a:o.d):null,day},null,['at']))}
  if(W2.length)await fsCommit(W2)}
 function DFS(el){card(el,`<p><b>Daily Draft is almost ready.</b> It scores lineups on real box scores after the games, which needs BFS's scoring job switched on. Until then, try Spin Draft in the NFL tools or the arcade.</p><div class="pgbtns"><a class="btn" href="#draft">Spin Draft</a></div>`);return {stop(){}}}
-const GAMES={hl:withSport(HL),gp:withSport(GP,true),tr:withSport(TR),gr:GR,pick:PICK,dfs:DFS};
+const GAMES={hl:withSport(HL),gp:withSport(GP),tr:withSport(TR),gr:GR,pick:PICK,dfs:DFS};
 
 // ------------------------------------------------------------------ the header points badge and sign-in refresh
 function badge(){const acc=$('accbtn');if(!acc||$('ptsbadge'))return;const a=document.createElement('a');a.id='ptsbadge';a.className='ptsb';a.href='#s/play/games';a.hidden=true;a.title='Your BFS points';acc.before(a)}
 badge();let lastU=null;setInterval(()=>{const u=signedIn()?uid():null;if(u!==lastU){lastU=u;W.doc=null;W.best=null;if(u)wallet().catch(()=>{});else{paintPts();applyMine()}}},1500);
-window.BFSPLAY={trophyHtml,teamItems,G,ITEM,SHOP,wallet,award,cos,nameHtml,framed,walletOf,openGame,weekNow,live:()=>W.live===true};
+window.BFSPLAY={qbank,trophyHtml,teamItems,G,ITEM,SHOP,wallet,award,cos,nameHtml,framed,walletOf,openGame,weekNow,live:()=>W.live===true};
 rulesLive().catch(()=>{});
 // this file loads after the first page is drawn: if that page was a Play page, draw it again now that its views exist
 if(st.sport==='play'&&document.body.dataset.tab==='hub')B.refresh();
