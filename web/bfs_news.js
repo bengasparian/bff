@@ -40,15 +40,22 @@ async function strip(sports){
 
 // ---------------------------------------------------------------- News (home = every sport)
 const ALLS=B.TEAMS.concat(['ucl','mma','boxing']);
+// your home page (per browser): which sports, which sections, which kinds of stories
+const HP0={sports:null,scores:1,top:1,latest:1,heads:1,side:1,kinds:{perf:1,analysis:1,preview:1,power:1,fantasy:1}};
+const HK={perf:['perf'],preview:['preview','upset','recap'],power:['power','poll'],fantasy:['player']};
+const kindGroup=k=>Object.keys(HK).find(g=>HK[g].includes(k))||'analysis';
+function homePrefs(){try{const v=JSON.parse(localStorage.getItem('bfs_home')||'null');return v?Object.assign({},HP0,v,{kinds:Object.assign({},HP0.kinds,v.kinds||{})}):HP0}catch(e){return HP0}}
+B.homePrefs=homePrefs;
 // the sports filter on the home page: one entry per sport bar item (soccer opens the last league used)
 const NAVS=()=>B.ORDER.filter(k=>k!=='all').map(k=>k==='soccer'?[B.lastSoc(),'Soccer']:[k,SPS(k)]);
 B.render.news=async(sport,req)=>{
- const sports=sport==='all'?ALLS:[sport];
+ const HP=sport==='all'?homePrefs():HP0;
+ const sports=sport==='all'?(HP.sports&&HP.sports.length?ALLS.filter(x=>HP.sports.includes(x)||(x==='ucl'&&HP.sports.includes('soccer'))||(B.isSoc(x)&&HP.sports.includes('soccer'))):ALLS):[sport];
  const [S,Ds,strp]=await Promise.all([B.data('stories'),Promise.all(sports.map(s=>SP[s]&&SP[s].team?B.data(s):null)),strip(sports.filter(s=>s!=='boxing'))]);
  const DM={};sports.forEach((s,i)=>DM[s]=Ds[i]);
- let L=(S&&S.stories||[]).filter(s=>sports.includes(s.sport));
+ let L=(S&&S.stories||[]).filter(s=>sports.includes(s.sport)&&(sport!=='all'||HP.kinds[kindGroup(s.kind)]!==0));
  // what leads: the newest important story (fresh power rankings, upsets, previews and streaks ahead of evergreen pieces)
- const W={upset:1.6,preview:1.5,power:1.4,streak:1.3,skid:1.3,sim:1.3,market:1.3,recap:1.2,player:1.1,turn:1.1};
+ const W={perf:1.7,upset:1.6,preview:1.5,power:1.4,streak:1.3,skid:1.3,sim:1.3,market:1.3,recap:1.2,player:1.1,turn:1.1};
  const age=s=>(Date.now()-new Date(s.first||s.at))/36e5;
  L=L.slice().sort((a,b)=>new Date(b.first||b.at)-new Date(a.first||a.at));
  const pick=L.slice(0,30).sort((a,b)=>(W[b.kind]||1)/(1+age(b)/18)-(W[a.kind]||1)/(1+age(a)/18));
@@ -57,19 +64,21 @@ B.render.news=async(sport,req)=>{
  for(const s of pick){if(sec.length>=2)break;if(s!==ld&&!sec.includes(s))sec.push(s)}
  const used=new Set([ld,...sec].filter(Boolean).map(s=>s.id));
  let feed=L.filter(s=>!used.has(s.id)).map(s=>({t:new Date(s.first||s.at),h:storyRow(s,DM[s.sport])}));
- if((sport==='all'||sport==='nfl')&&hasNFL())feed=feed.concat(ART.slice(0,sport==='nfl'?40:12).map(a=>({t:new Date(a.upd||a.pub||0),h:artRow(a)})));
+ if((sport==='all'&&HP.kinds.fantasy!==0&&sports.includes('nfl')||sport==='nfl')&&hasNFL())feed=feed.concat(ART.slice(0,sport==='nfl'?40:12).map(a=>({t:new Date(a.upd||a.pub||0),h:artRow(a)})));
  feed.sort((a,b)=>b.t-a.t);
  const n0=st.nmore||30,shown=feed.slice(0,n0);
- const filt=sport==='all'?`<nav class="nwfilt" aria-label="Sports">${NAVS().map(([s,n])=>`<a href="#s/${s}/news">${E(n)}</a>`).join('')}</nav>`:'';
+ const filt=sport==='all'?`<nav class="nwfilt" aria-label="Sports"><button type="button" class="nwcust" data-homecust>⚙ Customize</button>${NAVS().map(([s,n])=>`<a href="#s/${s}/news">${E(n)}</a>`).join('')}</nav>`:'';
  const side=`<aside class="nwside"><div class="panel nhl" id="nheads"><h3>Around the ${sport==='all'?'leagues':E(SPS(sport))}</h3><div class="bload">Loading headlines…</div></div><div id="nside2"></div></aside>`;
  const fav=await B.favStrip(sports).catch(()=>'');
- const html=`${fav}${strp}${filt}<div class="nwrap2"><div class="nmain">${ld?lead(ld,DM[ld.sport]):''}${sec.length?`<div class="nsecs">${sec.map(s=>second(s,DM[s.sport])).join('')}</div>`:''}
-  <h3 class="nfh">Latest from BFS</h3><div class="nlist">${shown.map(x=>x.h).join('')||'<div class="panel">No stories yet. BFS writes them as games are played.</div>'}</div>${feed.length>n0?'<button class="ghost nwmore" type="button" onclick="BFS.st.nmore=(BFS.st.nmore||30)+30;BFS.refresh()">More stories</button>':''}</div>${side}</div>`;
+ const top=HP.top?`${ld?lead(ld,DM[ld.sport]):''}${sec.length?`<div class="nsecs">${sec.map(s=>second(s,DM[s.sport])).join('')}</div>`:''}`:'';
+ const latest=HP.latest||!HP.top?`<h3 class="nfh">Latest from BFS</h3><div class="nlist">${(HP.top?shown:L.slice(0,n0).map(s=>({h:storyRow(s,DM[s.sport])}))).map(x=>x.h).join('')||'<div class="panel">No stories yet. BFS writes them as games are played.</div>'}</div>${feed.length>n0?'<button class="ghost nwmore" type="button" onclick="BFS.st.nmore=(BFS.st.nmore||30)+30;BFS.refresh()">More stories</button>':''}`:'';
+ const html=`${fav}${HP.scores?strp:''}${filt}<div class="nwrap2${HP.heads||HP.side?'':' noside'}"><div class="nmain">${top}
+  ${latest}</div>${HP.heads||HP.side?side:''}</div>`;
  // after the page is in: headlines and the side panels (they load from ESPN and the data files)
  setTimeout(async()=>{if(req!==st.req)return;
   const H=(await Promise.all(sports.filter(s=>sport!=='all'||(s!=='ncaam'&&(!B.isSoc(s)||s==='epl'))).map(s=>B.headlines(s,sport==='all'?3:12).catch(()=>[])))).flat().sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,sport==='all'?14:12);
-  const el=$('nheads');if(el&&req===st.req)el.innerHTML=`<h3>Around the ${sport==='all'?'leagues':E(SPS(sport))}</h3>${H.length?H.map(hlRow).join(''):'<p class="bmut">No headlines right now.</p>'}<small class="bmut nsrc">Headlines link to ESPN.</small>`},0);
- setTimeout(async()=>{const s2=$('nside2');if(!s2||req!==st.req)return;let h='';
+  const el=$('nheads');if(el&&!HP.heads){el.remove();return}if(el&&req===st.req)el.innerHTML=`<h3>Around the ${sport==='all'?'leagues':E(SPS(sport))}</h3>${H.length?H.map(hlRow).join(''):'<p class="bmut">No headlines right now.</p>'}<small class="bmut nsrc">Headlines link to ESPN.</small>`},0);
+ setTimeout(async()=>{const s2=$('nside2');if(!s2||req!==st.req||!HP.side)return;let h='';
   if(sport==='all'){h=`<div class="panel"><h3>No. 1 in BFS Power</h3>${B.TEAMS.map(s=>{const D=DM[s];if(!D||!D.order||!D.order.length)return '';const t=D.teams[D.order[0]];return `<a class="ntop" href="#s/${s}/power"><small>${E(SPS(s))}</small>${B.logo(t.logo,t.ab)}<b>${E(t.s||t.n)}</b><span>${E(t.rec)}</span></a>`}).join('')}</div>`}
   else if(DM[sport]&&DM[sport].order){const D=DM[sport];h=`<div class="panel"><h3>BFS Power top 10</h3><ol class="bmini">${D.order.slice(0,10).map(t=>{const m=D.teams[t];return `<li><a href="#team/${sport}/${E(t)}">${B.logo(m.logo,m.ab)}<span>${E(m.s||m.n)}</span><small>${E(m.rec)}</small><b>${BFSC.sgn(m.P)}</b></a></li>`}).join('')}</ol><a class="bmore" href="#s/${sport}/power">Full rankings →</a></div>`}
   else if(sport==='mma'){const M=await B.data('mma');const e=M&&(M.upcoming||[])[0];if(e)h=`<div class="panel"><h3>Next: ${E(e.name)}</h3>${e.bouts.slice(0,5).map(b=>`<div class="nfight"><span>${E((M.fighters[b.a]||{}).n||'?')}</span><b>${b.p!=null?Math.round(b.p*100)+'%':''}</b><span>${E((M.fighters[b.b]||{}).n||'?')}</span></div>`).join('')}<a class="bmore" href="#s/mma/events">BFS picks for every fight →</a></div>`}
@@ -168,3 +177,19 @@ B.favStrip=async sports=>{const o=FV();const T=o.t.filter(x=>sports.includes(x.s
  const pl=P.map(x=>{const [s,id]=x.split(':'),F=Fs[s],p=F&&F.players.find(y=>String(y.id)===id);return p?`<a class="fvp" href="#p/${s}/${E(id)}"><b>${E(p.n)}</b><small>${E(p.tm||'')} · ${BFSC.fmt(p.fp,1)} BFS pts</small></a>`:''}).join('');
  return cards||pl?`<section class="fvs"><div class="bsech"><h3>Following</h3><span class="bmut">Star any team or player to add them here</span></div><div class="fvrow">${cards}${pl}</div></section>`:''};
 })();
+
+// ---------------------------------------------------------------- customize the home page
+(()=>{const SPN=[['nfl','NFL'],['nba','NBA'],['nhl','NHL'],['mlb','MLB'],['soccer','Soccer'],['wnba','WNBA'],['ncaaf','College football'],['ncaam','College hoops'],['mma','UFC'],['boxing','Boxing']];
+ const SEC=[['scores','Live scores strip'],['top','Top stories'],['latest','Latest from BFS'],['heads','Headlines from around the leagues'],['side','Side panels (No. 1 teams, trending)']];
+ const KN=[['perf','Big games (insane performances)'],['preview','Previews, upsets and fight recaps'],['power','Power rankings and polls'],['analysis','Analysis (luck, streaks, projections)'],['fantasy','Fantasy (player form, NFL fantasy articles)']];
+ function open(){const P=BFS.homePrefs(),on=s=>!P.sports||P.sports.includes(s);
+  BFS.ov(`<h2>Customize your home</h2><p class="bmut">Pick what your home page shows. This is saved on this device.</p>
+  <h3>Sports</h3><div class="hcsp">${SPN.map(([k,n])=>`<label class="hcchip"><input type="checkbox" data-hs="${k}"${on(k)?' checked':''}><span>${n}</span></label>`).join('')}</div>
+  <h3>Sections</h3><div class="hclist">${SEC.map(([k,n])=>`<label class="hcrow"><span>${n}</span><input type="checkbox" class="hcsw" data-hsec="${k}"${P[k]?' checked':''}></label>`).join('')}</div>
+  <h3>Kinds of stories</h3><div class="hclist">${KN.map(([k,n])=>`<label class="hcrow"><span>${n}</span><input type="checkbox" class="hcsw" data-hk="${k}"${P.kinds[k]!==0?' checked':''}></label>`).join('')}</div>
+  <div class="pgbtns"><button class="btn" type="button" data-hcsave>Save</button><button class="ghost" type="button" data-hcreset>Reset to everything</button></div>`,'story')}
+ document.addEventListener('click',e=>{if(e.target.closest('[data-homecust]')){e.preventDefault();open();return}
+  if(e.target.closest('[data-hcreset]')){try{localStorage.removeItem('bfs_home')}catch(x){}BFS.closeOv();BFS.refresh();return}
+  if(e.target.closest('[data-hcsave]')){const box=document.getElementById('bfsovc');const sp=[...box.querySelectorAll('[data-hs]')].filter(x=>x.checked).map(x=>x.dataset.hs);
+   const P={sports:sp.length===SPN.length||!sp.length?null:sp,kinds:{}};box.querySelectorAll('[data-hsec]').forEach(x=>P[x.dataset.hsec]=x.checked?1:0);box.querySelectorAll('[data-hk]').forEach(x=>P.kinds[x.dataset.hk]=x.checked?1:0);
+   try{localStorage.setItem('bfs_home',JSON.stringify(P))}catch(x){}BFS.closeOv();if(window.toast)toast('Home page saved','ok');BFS.refresh()}})})();

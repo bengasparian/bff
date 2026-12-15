@@ -979,3 +979,16 @@ body[data-tab=players] #ticker,body[data-tab=help] #ticker,body[data-tab=draft] 
 #help .subtabs,#draft .subtabs,#league .subtabs,#learn .subtabs{gap:2px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
 #help .subtabs button,#draft .subtabs button,#league .subtabs button,#learn .subtabs button{flex:none;background:transparent!important;color:var(--mute)!important;border:0!important;border-radius:999px!important;box-shadow:none!important;transform:none!important;font:500 .92rem Inter,system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important;padding:6px 14px!important}
 #help .subtabs button.on,#draft .subtabs button.on,#league .subtabs button.on,#learn .subtabs button.on{background:var(--ink)!important;color:var(--bg)!important}
+/* customize your home */
+.nwcust{flex:none;font:700 .78rem var(--cond);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);background:color-mix(in srgb,var(--acc) 16%,var(--panel));border:1px solid color-mix(in srgb,var(--acc) 50%,var(--line));border-radius:999px;padding:5px 11px;cursor:pointer}
+.hcsp{display:flex;flex-wrap:wrap;gap:8px}
+.hcchip{position:relative;cursor:pointer}.hcchip input{position:absolute;opacity:0;pointer-events:none}
+.hcchip span{display:inline-block;padding:7px 13px;border-radius:999px;border:1px solid var(--line2);color:var(--mute);font:700 .82rem var(--cond);letter-spacing:.04em;text-transform:uppercase;transition:all .15s}
+.hcchip input:checked+span{background:var(--acc);border-color:var(--acc);color:#000}
+.hcchip input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.hclist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.hcrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}.hcrow:last-child{border-bottom:0}
+.hcsw{appearance:none;-webkit-appearance:none;width:42px;height:24px;border-radius:999px;background:var(--line2);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.hcsw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.hcsw:checked{background:var(--acc)}.hcsw:checked::after{transform:translateX(18px)}
+.nwrap2.noside{display:block}
