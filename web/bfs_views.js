@@ -264,7 +264,7 @@ B.render.fantasy=async sport=>{const F=await B.data(sport+'_fantasy');if(!F)retu
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fv]');if(!b)return;st.fview=b.dataset.fv;B.refresh()});
 
 // ---------------------------------------------------------------- a BFS story, opened
-const KIND={power:'Power Rankings',streak:'Streak check',skid:'Streak check',luck:'Luck report',upset:'Upset',preview:'Game preview',poll:'BFS vs the poll',player:'Player form',recap:'Fight recap',belts:'Belt tracker',sim:'Season projection',calib:'Accuracy check',corr:'What wins',home:'Home and road',quad:'Offense vs defense',turn:'Turning point',sched:'Schedule ahead',market:'BFS vs Vegas',conf:'Conference strength',profile:'Player profile'};
+const KIND={perf:'Big game',power:'Power Rankings',streak:'Streak check',skid:'Streak check',luck:'Luck report',upset:'Upset',preview:'Game preview',poll:'BFS vs the poll',player:'Player form',recap:'Fight recap',belts:'Belt tracker',sim:'Season projection',calib:'Accuracy check',corr:'What wins',home:'Home and road',quad:'Offense vs defense',turn:'Turning point',sched:'Schedule ahead',market:'BFS vs Vegas',conf:'Conference strength',profile:'Player profile'};
 B.KIND=KIND;
 B.showStory=async id=>{B.ov('<div class="bload">Loading…</div>','story');const S=await B.data('stories');const s=(S&&S.stories||[]).find(x=>x.id===id);
  if(!s){B.ov('<div class="panel">That story is no longer available.</div>','story');return}

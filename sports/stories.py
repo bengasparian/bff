@@ -18,6 +18,7 @@ from .stories_more import pick
 OUT = os.environ.get("BFS_OUT", "data")
 NOW = datetime.datetime.now(datetime.timezone.utc)
 KEEP_DAYS = 45
+PERF_DAY = 15                                       # new big-game stories a day, at most
 STREAK = {"nba": 5, "wnba": 5, "nhl": 5, "mlb": 6, "ncaam": 7, "ncaaf": 5, "nfl": 4}
 SLUMP = {"nba": 5, "wnba": 5, "nhl": 5, "mlb": 6, "ncaam": 5, "ncaaf": 4, "nfl": 4}
 CLOSE = {"nba": 5, "wnba": 5, "nhl": 1, "mlb": 1, "ncaam": 5, "ncaaf": 8, "nfl": 8}
@@ -578,6 +579,18 @@ def build():
     for f, fn in (("mma.json", mma_stories), ("boxing.json", boxing_stories)):
         try: new += fn(json.load(open(os.path.join(OUT, f))))
         except Exception as e: S.STATS["fail"].append(f"stories {f}: {e}")
+    # the night's insane individual games (sports/stories_perf.py): every one that clears the bar, at most PERF_DAY new a day, rarest first
+    try:
+        from .stories_perf import perf_stories
+        P = perf_stories(story, NOW)
+        today = NOW.astimezone(ET).date().isoformat()
+        done_today = sum(1 for s in old if s.get("kind") == "perf" and datetime.datetime.fromisoformat(s.get("first", s["at"])).astimezone(ET).date().isoformat() == today)
+        room = max(0, PERF_DAY - done_today)
+        for s in sorted(P, key=lambda s: -s.get("score", 0)):
+            if s["id"] in first_of: new.append(s)
+            elif room > 0: new.append(s); room -= 1
+    except Exception as e:
+        import traceback; traceback.print_exc(); S.STATS["fail"].append(f"perf stories: {e}")
     seen = set(); new = [s for s in new if not (s["id"] in seen or seen.add(s["id"]))]
     ids = {s["id"] for s in new}
     cut = (NOW - datetime.timedelta(days=KEEP_DAYS)).isoformat()
