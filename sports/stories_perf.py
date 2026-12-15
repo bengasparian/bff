@@ -7,7 +7,7 @@ same box-score data:
   NHL: NHL box scores (sportsdataverse), rarity since 2011-12.
   NFL: nflverse weekly player stats and play-by-play (down-by-down splits, deep throws, expected points), rarity since 2016.
 Nothing is written that the data does not show; every number is computed here. Called by sports/stories.py."""
-import os, math, datetime, warnings
+import os, re, math, datetime, warnings
 import numpy as np, pandas as pd
 from . import sources as S
 from .stories_more import pick
@@ -409,7 +409,7 @@ def soccer_stories(story, now, recent_days=3):
                     nm = g["a"].get("displayName") or g["a"].get("fullName") or "a player"
                     res = "won" if ms > os_ else "drew" if ms == os_ else "lost"
                     n = len(g["m"]); word = {3: "hat trick", 4: "four-goal game", 5: "five-goal game"}.get(n, f"{n}-goal game")
-                    mins = [int(num(x.rstrip("'").split("+")[0])) for x in g["m"] if x]
+                    mins = [int(m.group(1)) for m in (re.match(r"\s*(\d+)", x or "") for x in g["m"]) if m]
                     span = (max(mins) - min(mins)) if len(mins) >= 2 else None
                     blocks = [{"p": f"**{nm}** scored {n} times for {me['team'].get('displayName')} against {op['team'].get('displayName')} on {nice_date(ev.get('date'))} "
                                     f"({', '.join(g['m'])}{', ' + plural(g['pk'], 'penalty', 'penalties') if g['pk'] else ''}), and {me['team'].get('shortDisplayName') or me['team'].get('displayName')} {res} {ms}-{os_}."},
